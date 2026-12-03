@@ -4,7 +4,7 @@ Thanks for helping. Issues and pull requests are welcome; for a security problem
 
 ## Set up
 
-You need [uv](https://docs.astral.sh/uv/) and a C compiler (the Apex grammar builds from source; see D-005 in [docs/DECISIONS.md](docs/DECISIONS.md)).
+You need [uv](https://docs.astral.sh/uv/) and a C compiler (the Apex grammar builds from source; see D-005 in [docs/DECISIONS.md](docs/DECISIONS.md)). The Mermaid check also needs Node.js and Chrome.
 
 ```bash
 uv sync --locked

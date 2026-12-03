@@ -63,6 +63,7 @@ All notable changes to this project are documented here. Output schema changes a
 - Unused root SFDX/LWC template: empty `force-app/`, `config/`, `manifest/`, `scripts/`, `sfdx-project.json`, `.forceignore`, `package.json`, ESLint/Jest/Prettier config and `.husky/`.
 
 ### Changed
+- README: the pipeline diagram renders on GitHub (no node named after a Mermaid keyword), the title is "Agentforce Blast Radius", and the automation bullet is reworded; a hook renders every Mermaid diagram. pyproject gains project URLs.
 - The command line exits with 1 when a scan fails (was 2), so 2 means only an invalid command line. Errors go through `logging` to stderr.
 - Functions over complexity 10 were split; the sample's reports are byte-identical before and after.
 - The runtime-context pre-check passes every Id through its Id check before putting it into SOQL.
