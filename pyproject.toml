@@ -23,13 +23,17 @@ classifiers = [
     "Topic :: Software Development :: Quality Assurance",
 ]
 # Each runtime dependency is justified in docs/DECISIONS.md (D-004, D-005, D-028).
-# [project.urls] is added when the public repository exists.
 dependencies = [
     "jsonschema==4.26.0",
     "lxml==6.2.1",
     "tree-sitter==0.27.0",
     "tree-sitter-sfapex==0.1.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/ManishPatil159/AgentforceBlastRadius"
+Issues = "https://github.com/ManishPatil159/AgentforceBlastRadius/issues"
+Changelog = "https://github.com/ManishPatil159/AgentforceBlastRadius/blob/main/CHANGELOG.md"
 
 [project.scripts]
 blast-radius = "blast_radius.cli:main"

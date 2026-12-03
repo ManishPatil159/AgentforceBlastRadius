@@ -62,6 +62,15 @@ repos:
         types: [text]
         exclude: *generated
 
+      # Every Mermaid diagram in staged Markdown must render (GitHub shows an error
+      # otherwise). Files without a Mermaid block are ignored; see the script for
+      # what happens when Node.js or Chrome is missing.
+      - id: mermaid
+        name: Mermaid diagrams render (scripts/check_mermaid.py)
+        entry: uv run --frozen python scripts/check_mermaid.py
+        language: system
+        types: [markdown]
+
       # Secrets and identifiers.
       - id: gitleaks
         name: gitleaks (staged changes)

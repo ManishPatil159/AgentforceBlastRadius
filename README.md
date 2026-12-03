@@ -1,4 +1,4 @@
-# blast-radius
+# Agentforce Blast Radius
 
 **See what your Agentforce agents can actually do, and as whom.**
 
@@ -26,12 +26,12 @@ Exit codes: `0` reports written (findings don't change it), `1` scan failed and 
 
 ```mermaid
 flowchart LR
-    org[("Salesforce org<br/>(read-only, planned)")] -. "sf CLI retrieve<br/>and queries" .-> snap
-    snap["Snapshot<br/>metadata + permission records<br/>manifest with content hash"] --> parse
-    parse["Parse<br/>agents, topics, actions<br/>Flows, Apex (tree-sitter)<br/>permission sets"] --> graph
-    graph["Graph<br/>every reachable step<br/>with its run mode<br/>and confidence"] --> rules
-    rules["Rules<br/>R1 system-mode escalation<br/>R2 destructive reach"] --> report
-    report["Report<br/>JSON (versioned schema)<br/>HTML (offline, strict CSP)"]
+    org[("Salesforce org<br/>(read-only, planned)")] -.->|"sf CLI retrieve<br/>and queries"| snap
+    snap["Snapshot<br/>metadata + permission records<br/>manifest with content hash"] --> parseStep
+    parseStep["Parse<br/>agents, topics, actions<br/>Flows, Apex (tree-sitter)<br/>permission sets"] --> graphStep
+    graphStep["Graph<br/>every reachable step<br/>with its run mode<br/>and confidence"] --> rulesStep
+    rulesStep["Rules<br/>R1 system-mode escalation<br/>R2 destructive reach"] --> reportStep
+    reportStep["Report<br/>JSON (versioned schema)<br/>HTML (offline, strict CSP)"]
 ```
 
 Each stage passes plain JSON to the next; there is no database or server. The run mode of every database operation is decided where it happens: the Flow's run context, the Apex class's sharing declaration and API version, and explicit `WITH USER_MODE` or `AccessLevel` arguments ([ARCHITECTURE §5.1](docs/ARCHITECTURE.md)). Every edge carries a confidence label (`declared`, `inferred`, `ai-resolved` or `unbounded`), and every finding carries its full path with file and line for each step. Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Decisions: [docs/DECISIONS.md](docs/DECISIONS.md). Salesforce behaviour it relies on, with sources: [docs/SOURCES.md](docs/SOURCES.md).
@@ -52,7 +52,7 @@ Each stage passes plain JSON to the next; there is no database or server. The ru
 - Record-level sharing (org-wide defaults, roles, sharing rules) isn't evaluated, so object-level reach is an upper bound.
 - Apex is read per class, not per method: every operation in a reachable class counts. Calls into classes outside the snapshot, such as managed packages, aren't followed, and neither are calls on a value a method returns (`getService().run()`). A call to an interface or a virtual class also reaches its implementations in the snapshot.
 - Flows are analyzed at object level, not field level. Prompt templates aren't analyzed.
-- **Automation that writes trigger isn't followed:** Apex triggers and record-triggered Flows on an object the agent creates, edits or deletes run too, but aren't part of the reach yet.
+- Automation triggered by the agent's writes isn't followed: Apex triggers and record-triggered Flows on objects the agent creates, edits or deletes also run, but aren't part of the reach yet.
 - **Outbound and asynchronous Apex beyond callouts:** `setEndpoint` callouts are shown; `Messaging.sendEmail`, platform events (`EventBus.publish`) and queued or future jobs aren't detected yet, and aren't counted as unresolved.
 - Rules R3–R8 (over-privileged agent user, untrusted input to outbound paths, sensitive fields, external reach, unresolved reach, shared agent users), the least-privilege diff, and `blast-radius.config.json`.
 - Employee Agents, and extraction from a live org.
