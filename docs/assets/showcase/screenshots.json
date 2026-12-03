@@ -1,0 +1,12 @@
+{
+  "asOf": "2026-12-01",
+  "report": "blast-radius-report.html",
+  "reportSha256": "b57f3c01e817427381085589166ec000f19b6b2e43cc249d0e814c3644367d0b",
+  "screenshots": {
+    "findings-dark.png": "tab=findings",
+    "overview-dark.png": "tab=overview",
+    "overview-light.png": "tab=overview&theme=light",
+    "paths-dark.png": "tab=paths"
+  },
+  "viewport": "1440x900"
+}

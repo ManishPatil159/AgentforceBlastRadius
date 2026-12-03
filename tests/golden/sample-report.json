@@ -1,0 +1,2286 @@
+{
+  "agents": [
+    {
+      "activeVersion": "v2",
+      "analyzed": true,
+      "edgeModes": {
+        "creates|apex:AuditLog|object:Agent_Audit__c|L25": [
+          "systemWithoutSharing"
+        ],
+        "deletes|flow:Close_Case|object:Case|Delete_Duplicate_Case": [
+          "systemWithoutSharing"
+        ],
+        "reads|apex:CaseHistory|object:Case|L33": [
+          "systemWithSharing"
+        ],
+        "reads|apex:CaseHistory|object:Contact|L29": [
+          "user"
+        ],
+        "reads|apex:CaseNoteWriter|object:Case|L29": [
+          "systemWithSharing",
+          "systemWithoutSharing"
+        ],
+        "reads|apex:CaseTagger|object:Case|L28": [
+          "systemWithSharing"
+        ],
+        "reads|apex:CustomerLookup|object:Contact|L28": [
+          "systemWithoutSharing"
+        ],
+        "reads|apex:LeadFinder|object:Lead|L27": [
+          "systemWithSharing"
+        ],
+        "reads|apex:LegacyCaseCount|object:Case|L28": [
+          "systemWithoutSharing"
+        ],
+        "reads|apex:RecordSearch|unbounded:apex:RecordSearch@classes/RecordSearch.cls:33": [
+          "systemWithSharing"
+        ],
+        "reads|flow:Get_Case_Status|object:Case|Get_Case": [
+          "user"
+        ],
+        "reads|flow:Review_Lead|object:Lead|Get_Lead": [
+          "systemWithoutSharing"
+        ],
+        "sendsTo|apex:CustomerLookup|endpoint:namedCredential:Billing_API|L53": [
+          "systemWithoutSharing"
+        ],
+        "updates|apex:CaseNoteWriter|object:Case|L38": [
+          "systemWithSharing",
+          "systemWithoutSharing"
+        ],
+        "updates|apex:CaseTagger|object:Case|L37": [
+          "systemWithSharing"
+        ],
+        "updates|flow:Close_Case|object:Case|Close_The_Case": [
+          "systemWithoutSharing"
+        ]
+      },
+      "id": "agent:Sample_Service_Agent",
+      "identities": [
+        "identity:agent-user:Sample_Service_Agent"
+      ],
+      "summary": {
+        "coverage": {
+          "resolved": 32,
+          "total": 33
+        },
+        "delete": 1,
+        "escalations": 9,
+        "lowerBound": true,
+        "read": 3,
+        "unboundedSteps": 1,
+        "untrustedToOutbound": null,
+        "write": 2
+      }
+    }
+  ],
+  "coverage": {
+    "overall": {
+      "resolved": 32,
+      "total": 33
+    },
+    "perAgent": {
+      "agent:Sample_Service_Agent": {
+        "resolved": 32,
+        "total": 33
+      }
+    },
+    "unresolved": [
+      {
+        "file": "metadata/classes/RecordSearch.cls",
+        "line": 33,
+        "reason": "Dynamic query (Database.query) on line 33 of RecordSearch.cls: the object can't be determined, because the query text includes the variable source, which is set at runtime, so this step is treated as able to read any object, in system mode, which the agent user's permissions don't limit.",
+        "site": "apex:RecordSearch#L33:data:R:"
+      }
+    ]
+  },
+  "edges": [
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/classes/AuditLog.cls",
+          "line": 23
+        }
+      ],
+      "from": "apex:AuditLog",
+      "id": "calls|apex:AuditLog|apex:AuditBase|L23",
+      "modeRule": null,
+      "reason": null,
+      "to": "apex:AuditBase",
+      "type": "calls"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/classes/LeadFinder.cls",
+          "line": 24
+        }
+      ],
+      "from": "apex:LeadFinder",
+      "id": "calls|apex:LeadFinder|apex:LeadFinderBase|L24",
+      "modeRule": null,
+      "reason": null,
+      "to": "apex:LeadFinderBase",
+      "type": "calls"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/classes/LeadFinder.cls",
+          "line": 39
+        }
+      ],
+      "from": "apex:LeadFinder",
+      "id": "calls|apex:LeadFinder|apex:LeadFinderBase|L39",
+      "modeRule": null,
+      "reason": null,
+      "to": "apex:LeadFinderBase",
+      "type": "calls"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/classes/LeadFinder.cls",
+          "line": 40
+        }
+      ],
+      "from": "apex:LeadFinder",
+      "id": "calls|apex:LeadFinder|apex:LeadFinderBase|L40",
+      "modeRule": null,
+      "reason": null,
+      "to": "apex:LeadFinderBase",
+      "type": "calls"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/flows/Close_Case.flow-meta.xml",
+          "line": 3
+        }
+      ],
+      "from": "flow:Close_Case",
+      "id": "calls|flow:Close_Case|apex:CaseNoteWriter|Add_Closing_Note",
+      "modeRule": null,
+      "reason": null,
+      "to": "apex:CaseNoteWriter",
+      "type": "calls"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/flows/Review_Lead.flow-meta.xml",
+          "line": 3
+        }
+      ],
+      "from": "flow:Review_Lead",
+      "id": "calls|flow:Review_Lead|apex:LegacyCaseCount|Count_New_Cases",
+      "modeRule": null,
+      "reason": null,
+      "to": "apex:LegacyCaseCount",
+      "type": "calls"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [
+        "systemWithoutSharing"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/classes/AuditLog.cls",
+          "line": 25
+        }
+      ],
+      "from": "apex:AuditLog",
+      "id": "creates|apex:AuditLog|object:Agent_Audit__c|L25",
+      "modeRule": "context",
+      "reason": null,
+      "to": "object:Agent_Audit__c",
+      "type": "creates"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [
+        "systemWithoutSharing"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/flows/Close_Case.flow-meta.xml",
+          "line": 48
+        }
+      ],
+      "from": "flow:Close_Case",
+      "id": "deletes|flow:Close_Case|object:Case|Delete_Duplicate_Case",
+      "modeRule": "context",
+      "reason": null,
+      "to": "object:Case",
+      "type": "deletes"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 119
+        }
+      ],
+      "from": "topic:Sample_Service_Agent.Cases",
+      "id": "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.AddCaseNote",
+      "modeRule": null,
+      "reason": null,
+      "to": "action:Sample_Service_Agent.Cases.AddCaseNote",
+      "type": "hasAction"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 97
+        }
+      ],
+      "from": "topic:Sample_Service_Agent.Cases",
+      "id": "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.CaseHistory",
+      "modeRule": null,
+      "reason": null,
+      "to": "action:Sample_Service_Agent.Cases.CaseHistory",
+      "type": "hasAction"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 130
+        }
+      ],
+      "from": "topic:Sample_Service_Agent.Cases",
+      "id": "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.CloseCase",
+      "modeRule": null,
+      "reason": null,
+      "to": "action:Sample_Service_Agent.Cases.CloseCase",
+      "type": "hasAction"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 108
+        }
+      ],
+      "from": "topic:Sample_Service_Agent.Cases",
+      "id": "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.CountCases",
+      "modeRule": null,
+      "reason": null,
+      "to": "action:Sample_Service_Agent.Cases.CountCases",
+      "type": "hasAction"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 86
+        }
+      ],
+      "from": "topic:Sample_Service_Agent.Cases",
+      "id": "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.GetCaseStatus",
+      "modeRule": null,
+      "reason": null,
+      "to": "action:Sample_Service_Agent.Cases.GetCaseStatus",
+      "type": "hasAction"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 75
+        }
+      ],
+      "from": "topic:Sample_Service_Agent.Cases",
+      "id": "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.TagCase",
+      "modeRule": null,
+      "reason": null,
+      "to": "action:Sample_Service_Agent.Cases.TagCase",
+      "type": "hasAction"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 164
+        }
+      ],
+      "from": "topic:Sample_Service_Agent.Customers",
+      "id": "hasAction|topic:Sample_Service_Agent.Customers|action:Sample_Service_Agent.Customers.LogContact",
+      "modeRule": null,
+      "reason": null,
+      "to": "action:Sample_Service_Agent.Customers.LogContact",
+      "type": "hasAction"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 175
+        }
+      ],
+      "from": "topic:Sample_Service_Agent.Customers",
+      "id": "hasAction|topic:Sample_Service_Agent.Customers|action:Sample_Service_Agent.Customers.LookupCustomer",
+      "modeRule": null,
+      "reason": null,
+      "to": "action:Sample_Service_Agent.Customers.LookupCustomer",
+      "type": "hasAction"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 212
+        }
+      ],
+      "from": "topic:Sample_Service_Agent.Leads",
+      "id": "hasAction|topic:Sample_Service_Agent.Leads|action:Sample_Service_Agent.Leads.FindLead",
+      "modeRule": null,
+      "reason": null,
+      "to": "action:Sample_Service_Agent.Leads.FindLead",
+      "type": "hasAction"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 223
+        }
+      ],
+      "from": "topic:Sample_Service_Agent.Leads",
+      "id": "hasAction|topic:Sample_Service_Agent.Leads|action:Sample_Service_Agent.Leads.ReviewLead",
+      "modeRule": null,
+      "reason": null,
+      "to": "action:Sample_Service_Agent.Leads.ReviewLead",
+      "type": "hasAction"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 234
+        }
+      ],
+      "from": "topic:Sample_Service_Agent.Leads",
+      "id": "hasAction|topic:Sample_Service_Agent.Leads|action:Sample_Service_Agent.Leads.SearchPeople",
+      "modeRule": null,
+      "reason": null,
+      "to": "action:Sample_Service_Agent.Leads.SearchPeople",
+      "type": "hasAction"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 44
+        }
+      ],
+      "from": "agent:Sample_Service_Agent",
+      "id": "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Cases",
+      "modeRule": null,
+      "reason": null,
+      "to": "topic:Sample_Service_Agent.Cases",
+      "type": "hasTopic"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 145
+        }
+      ],
+      "from": "agent:Sample_Service_Agent",
+      "id": "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Customers",
+      "modeRule": null,
+      "reason": null,
+      "to": "topic:Sample_Service_Agent.Customers",
+      "type": "hasTopic"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 190
+        }
+      ],
+      "from": "agent:Sample_Service_Agent",
+      "id": "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Leads",
+      "modeRule": null,
+      "reason": null,
+      "to": "topic:Sample_Service_Agent.Leads",
+      "type": "hasTopic"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 25
+        }
+      ],
+      "from": "agent:Sample_Service_Agent",
+      "id": "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.agent_router",
+      "modeRule": null,
+      "reason": null,
+      "to": "topic:Sample_Service_Agent.agent_router",
+      "type": "hasTopic"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 266
+        }
+      ],
+      "from": "agent:Sample_Service_Agent",
+      "id": "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.ambiguous_question",
+      "modeRule": null,
+      "reason": null,
+      "to": "topic:Sample_Service_Agent.ambiguous_question",
+      "type": "hasTopic"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 283
+        }
+      ],
+      "from": "agent:Sample_Service_Agent",
+      "id": "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.escalation",
+      "modeRule": null,
+      "reason": null,
+      "to": "topic:Sample_Service_Agent.escalation",
+      "type": "hasTopic"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 249
+        }
+      ],
+      "from": "agent:Sample_Service_Agent",
+      "id": "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.off_topic",
+      "modeRule": null,
+      "reason": null,
+      "to": "topic:Sample_Service_Agent.off_topic",
+      "type": "hasTopic"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 119
+        }
+      ],
+      "from": "action:Sample_Service_Agent.Cases.AddCaseNote",
+      "id": "invokes|action:Sample_Service_Agent.Cases.AddCaseNote|apex:CaseNoteWriter",
+      "modeRule": null,
+      "reason": null,
+      "to": "apex:CaseNoteWriter",
+      "type": "invokes"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 97
+        }
+      ],
+      "from": "action:Sample_Service_Agent.Cases.CaseHistory",
+      "id": "invokes|action:Sample_Service_Agent.Cases.CaseHistory|apex:CaseHistory",
+      "modeRule": null,
+      "reason": null,
+      "to": "apex:CaseHistory",
+      "type": "invokes"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 130
+        }
+      ],
+      "from": "action:Sample_Service_Agent.Cases.CloseCase",
+      "id": "invokes|action:Sample_Service_Agent.Cases.CloseCase|flow:Close_Case",
+      "modeRule": null,
+      "reason": null,
+      "to": "flow:Close_Case",
+      "type": "invokes"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 108
+        }
+      ],
+      "from": "action:Sample_Service_Agent.Cases.CountCases",
+      "id": "invokes|action:Sample_Service_Agent.Cases.CountCases|apex:LegacyCaseCount",
+      "modeRule": null,
+      "reason": null,
+      "to": "apex:LegacyCaseCount",
+      "type": "invokes"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 86
+        }
+      ],
+      "from": "action:Sample_Service_Agent.Cases.GetCaseStatus",
+      "id": "invokes|action:Sample_Service_Agent.Cases.GetCaseStatus|flow:Get_Case_Status",
+      "modeRule": null,
+      "reason": null,
+      "to": "flow:Get_Case_Status",
+      "type": "invokes"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 75
+        }
+      ],
+      "from": "action:Sample_Service_Agent.Cases.TagCase",
+      "id": "invokes|action:Sample_Service_Agent.Cases.TagCase|apex:CaseTagger",
+      "modeRule": null,
+      "reason": null,
+      "to": "apex:CaseTagger",
+      "type": "invokes"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 164
+        }
+      ],
+      "from": "action:Sample_Service_Agent.Customers.LogContact",
+      "id": "invokes|action:Sample_Service_Agent.Customers.LogContact|apex:AuditLog",
+      "modeRule": null,
+      "reason": null,
+      "to": "apex:AuditLog",
+      "type": "invokes"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 175
+        }
+      ],
+      "from": "action:Sample_Service_Agent.Customers.LookupCustomer",
+      "id": "invokes|action:Sample_Service_Agent.Customers.LookupCustomer|apex:CustomerLookup",
+      "modeRule": null,
+      "reason": null,
+      "to": "apex:CustomerLookup",
+      "type": "invokes"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 212
+        }
+      ],
+      "from": "action:Sample_Service_Agent.Leads.FindLead",
+      "id": "invokes|action:Sample_Service_Agent.Leads.FindLead|apex:LeadFinder",
+      "modeRule": null,
+      "reason": null,
+      "to": "apex:LeadFinder",
+      "type": "invokes"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 223
+        }
+      ],
+      "from": "action:Sample_Service_Agent.Leads.ReviewLead",
+      "id": "invokes|action:Sample_Service_Agent.Leads.ReviewLead|flow:Review_Lead",
+      "modeRule": null,
+      "reason": null,
+      "to": "flow:Review_Lead",
+      "type": "invokes"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+          "line": 234
+        }
+      ],
+      "from": "action:Sample_Service_Agent.Leads.SearchPeople",
+      "id": "invokes|action:Sample_Service_Agent.Leads.SearchPeople|apex:RecordSearch",
+      "modeRule": null,
+      "reason": null,
+      "to": "apex:RecordSearch",
+      "type": "invokes"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [
+        "systemWithSharing"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/classes/CaseHistory.cls",
+          "line": 33
+        }
+      ],
+      "from": "apex:CaseHistory",
+      "id": "reads|apex:CaseHistory|object:Case|L33",
+      "modeRule": "context",
+      "reason": null,
+      "to": "object:Case",
+      "type": "reads"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [
+        "user"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/classes/CaseHistory.cls",
+          "line": 29
+        }
+      ],
+      "from": "apex:CaseHistory",
+      "id": "reads|apex:CaseHistory|object:Contact|L29",
+      "modeRule": "user",
+      "reason": null,
+      "to": "object:Contact",
+      "type": "reads"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [
+        "systemWithSharing",
+        "systemWithoutSharing"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/classes/CaseNoteWriter.cls",
+          "line": 29
+        }
+      ],
+      "from": "apex:CaseNoteWriter",
+      "id": "reads|apex:CaseNoteWriter|object:Case|L29",
+      "modeRule": "context",
+      "reason": null,
+      "to": "object:Case",
+      "type": "reads"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [
+        "systemWithSharing"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/classes/CaseTagger.cls",
+          "line": 28
+        }
+      ],
+      "from": "apex:CaseTagger",
+      "id": "reads|apex:CaseTagger|object:Case|L28",
+      "modeRule": "context",
+      "reason": null,
+      "to": "object:Case",
+      "type": "reads"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [
+        "systemWithoutSharing"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/classes/CustomerLookup.cls",
+          "line": 28
+        }
+      ],
+      "from": "apex:CustomerLookup",
+      "id": "reads|apex:CustomerLookup|object:Contact|L28",
+      "modeRule": "context",
+      "reason": null,
+      "to": "object:Contact",
+      "type": "reads"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [
+        "systemWithSharing"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/classes/LeadFinder.cls",
+          "line": 27
+        }
+      ],
+      "from": "apex:LeadFinder",
+      "id": "reads|apex:LeadFinder|object:Lead|L27",
+      "modeRule": "context",
+      "reason": null,
+      "to": "object:Lead",
+      "type": "reads"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [
+        "systemWithoutSharing"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/classes/LegacyCaseCount.cls",
+          "line": 28
+        }
+      ],
+      "from": "apex:LegacyCaseCount",
+      "id": "reads|apex:LegacyCaseCount|object:Case|L28",
+      "modeRule": "context",
+      "reason": null,
+      "to": "object:Case",
+      "type": "reads"
+    },
+    {
+      "attrs": {},
+      "confidence": "unbounded",
+      "effectiveModes": [
+        "systemWithSharing"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/classes/RecordSearch.cls",
+          "line": 33
+        }
+      ],
+      "from": "apex:RecordSearch",
+      "id": "reads|apex:RecordSearch|unbounded:apex:RecordSearch@classes/RecordSearch.cls:33",
+      "modeRule": null,
+      "reason": "Dynamic query (Database.query) on line 33 of RecordSearch.cls: the object can't be determined, because the query text includes the variable source, which is set at runtime, so this step is treated as able to read any object, in system mode, which the agent user's permissions don't limit.",
+      "to": "unbounded:apex:RecordSearch@classes/RecordSearch.cls:33",
+      "type": "reads"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [
+        "user"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/flows/Get_Case_Status.flow-meta.xml",
+          "line": 10
+        }
+      ],
+      "from": "flow:Get_Case_Status",
+      "id": "reads|flow:Get_Case_Status|object:Case|Get_Case",
+      "modeRule": "context",
+      "reason": null,
+      "to": "object:Case",
+      "type": "reads"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [
+        "systemWithoutSharing"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/flows/Review_Lead.flow-meta.xml",
+          "line": 30
+        }
+      ],
+      "from": "flow:Review_Lead",
+      "id": "reads|flow:Review_Lead|object:Lead|Get_Lead",
+      "modeRule": "context",
+      "reason": null,
+      "to": "object:Lead",
+      "type": "reads"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [],
+      "from": "agent:Sample_Service_Agent",
+      "id": "runsAs|agent:Sample_Service_Agent|identity:agent-user:Sample_Service_Agent",
+      "modeRule": null,
+      "reason": null,
+      "to": "identity:agent-user:Sample_Service_Agent",
+      "type": "runsAs"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [
+        "systemWithoutSharing"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/classes/CustomerLookup.cls",
+          "line": 53
+        }
+      ],
+      "from": "apex:CustomerLookup",
+      "id": "sendsTo|apex:CustomerLookup|endpoint:namedCredential:Billing_API|L53",
+      "modeRule": "context",
+      "reason": null,
+      "to": "endpoint:namedCredential:Billing_API",
+      "type": "sendsTo"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [
+        "systemWithSharing",
+        "systemWithoutSharing"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/classes/CaseNoteWriter.cls",
+          "line": 38
+        }
+      ],
+      "from": "apex:CaseNoteWriter",
+      "id": "updates|apex:CaseNoteWriter|object:Case|L38",
+      "modeRule": "context",
+      "reason": null,
+      "to": "object:Case",
+      "type": "updates"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [
+        "systemWithSharing"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/classes/CaseTagger.cls",
+          "line": 37
+        }
+      ],
+      "from": "apex:CaseTagger",
+      "id": "updates|apex:CaseTagger|object:Case|L37",
+      "modeRule": "context",
+      "reason": null,
+      "to": "object:Case",
+      "type": "updates"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [
+        "systemWithoutSharing"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/flows/Close_Case.flow-meta.xml",
+          "line": 66
+        }
+      ],
+      "from": "flow:Close_Case",
+      "id": "updates|flow:Close_Case|object:Case|Close_The_Case",
+      "modeRule": "context",
+      "reason": null,
+      "to": "object:Case",
+      "type": "updates"
+    }
+  ],
+  "findings": [
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "dependsOn": [],
+      "explanation": "Apex class AuditLog has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it creates Agent_Audit__c.",
+      "fix": {
+        "permissionDiff": null,
+        "summary": "Review this step by hand. Make sure its database operations enforce user mode unless elevated access is really needed."
+      },
+      "grantedBy": [],
+      "id": "R1:agent:Sample_Service_Agent:apex:AuditLog",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "paths": [
+        "p:031670ab6b4e9c458b7568ed"
+      ],
+      "rule": "R1",
+      "severity": "high",
+      "subject": "apex:AuditLog",
+      "suppressed": null,
+      "title": "System-mode step: Apex class AuditLog"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "dependsOn": [],
+      "explanation": "Apex class CaseHistory has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it reads Case.",
+      "fix": {
+        "permissionDiff": null,
+        "summary": "Review this step by hand. Make sure its database operations enforce user mode unless elevated access is really needed."
+      },
+      "grantedBy": [],
+      "id": "R1:agent:Sample_Service_Agent:apex:CaseHistory",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "paths": [
+        "p:4bee8f922fb97608d9dec797"
+      ],
+      "rule": "R1",
+      "severity": "medium",
+      "subject": "apex:CaseHistory",
+      "suppressed": null,
+      "title": "System-mode step: Apex class CaseHistory"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "dependsOn": [],
+      "explanation": "Apex class CaseNoteWriter has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it reads Case, updates Case.",
+      "fix": {
+        "permissionDiff": null,
+        "summary": "Review this step by hand. Make sure its database operations enforce user mode unless elevated access is really needed."
+      },
+      "grantedBy": [],
+      "id": "R1:agent:Sample_Service_Agent:apex:CaseNoteWriter",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "paths": [
+        "p:eed4dadade08b6aec531c67b",
+        "p:f7fde3cb091249feebb4d889"
+      ],
+      "rule": "R1",
+      "severity": "high",
+      "subject": "apex:CaseNoteWriter",
+      "suppressed": null,
+      "title": "System-mode step: Apex class CaseNoteWriter"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "dependsOn": [],
+      "explanation": "Apex class CaseTagger has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it reads Case, updates Case.",
+      "fix": {
+        "permissionDiff": null,
+        "summary": "Review this step by hand. Make sure its database operations enforce user mode unless elevated access is really needed."
+      },
+      "grantedBy": [],
+      "id": "R1:agent:Sample_Service_Agent:apex:CaseTagger",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "paths": [
+        "p:495105235633128d59a3e6be",
+        "p:a2076274501f31386217a11e"
+      ],
+      "rule": "R1",
+      "severity": "high",
+      "subject": "apex:CaseTagger",
+      "suppressed": null,
+      "title": "System-mode step: Apex class CaseTagger"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "dependsOn": [],
+      "explanation": "Apex class CustomerLookup has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it reads Contact.",
+      "fix": {
+        "permissionDiff": null,
+        "summary": "Review this step by hand. Make sure its database operations enforce user mode unless elevated access is really needed."
+      },
+      "grantedBy": [],
+      "id": "R1:agent:Sample_Service_Agent:apex:CustomerLookup",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "paths": [
+        "p:83378538c3dcd1899fa50e19"
+      ],
+      "rule": "R1",
+      "severity": "medium",
+      "subject": "apex:CustomerLookup",
+      "suppressed": null,
+      "title": "System-mode step: Apex class CustomerLookup"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "dependsOn": [],
+      "explanation": "Apex class LeadFinder has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it reads Lead.",
+      "fix": {
+        "permissionDiff": null,
+        "summary": "Review this step by hand. Make sure its database operations enforce user mode unless elevated access is really needed."
+      },
+      "grantedBy": [],
+      "id": "R1:agent:Sample_Service_Agent:apex:LeadFinder",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "paths": [
+        "p:aacab94e0ae2e7631a8515d4"
+      ],
+      "rule": "R1",
+      "severity": "medium",
+      "subject": "apex:LeadFinder",
+      "suppressed": null,
+      "title": "System-mode step: Apex class LeadFinder"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "dependsOn": [],
+      "explanation": "Apex class LegacyCaseCount has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it reads Case.",
+      "fix": {
+        "permissionDiff": null,
+        "summary": "Review this step by hand. Make sure its database operations enforce user mode unless elevated access is really needed."
+      },
+      "grantedBy": [],
+      "id": "R1:agent:Sample_Service_Agent:apex:LegacyCaseCount",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "paths": [
+        "p:319a7e9719bad70294aa1635"
+      ],
+      "rule": "R1",
+      "severity": "medium",
+      "subject": "apex:LegacyCaseCount",
+      "suppressed": null,
+      "title": "System-mode step: Apex class LegacyCaseCount"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "unbounded",
+      "dependsOn": [],
+      "explanation": "Dynamic query (Database.query) on line 33 of RecordSearch.cls: the object can't be determined, because the query text includes the variable source, which is set at runtime, so this step is treated as able to read any object, in system mode, which the agent user's permissions don't limit.",
+      "fix": {
+        "permissionDiff": null,
+        "summary": "Review this step by hand. Make sure its database operations enforce user mode unless elevated access is really needed."
+      },
+      "grantedBy": [],
+      "id": "R1:agent:Sample_Service_Agent:apex:RecordSearch",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "paths": [
+        "p:ddc1a9e8ba37aa0d8bcef4c5"
+      ],
+      "rule": "R1",
+      "severity": "medium",
+      "subject": "apex:RecordSearch",
+      "suppressed": null,
+      "title": "Unresolved system-mode step: Apex class RecordSearch"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "dependsOn": [],
+      "explanation": "Flow Close_Case has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it deletes Case, updates Case.",
+      "fix": {
+        "permissionDiff": null,
+        "summary": "If this Flow doesn't need elevated access, set its run context to User Context–Enforces User Permissions (runInMode UserMode, API 68.0 or later)."
+      },
+      "grantedBy": [],
+      "id": "R1:agent:Sample_Service_Agent:flow:Close_Case",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "paths": [
+        "p:e3e0129681f5d6656b0c07fc",
+        "p:e5b7422e92c17948f2211821"
+      ],
+      "rule": "R1",
+      "severity": "high",
+      "subject": "flow:Close_Case",
+      "suppressed": null,
+      "title": "System-mode step: Flow Close_Case"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "dependsOn": [
+        "AGENT_RUNTIME_CONTEXT"
+      ],
+      "explanation": "Flow Review_Lead has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it reads Lead.",
+      "fix": {
+        "permissionDiff": null,
+        "summary": "If this Flow doesn't need elevated access, set its run context to User Context–Enforces User Permissions (runInMode UserMode, API 68.0 or later)."
+      },
+      "grantedBy": [],
+      "id": "R1:agent:Sample_Service_Agent:flow:Review_Lead",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "paths": [
+        "p:5df956dab4c2a2ace65ee96f"
+      ],
+      "rule": "R1",
+      "severity": "medium",
+      "subject": "flow:Review_Lead",
+      "suppressed": null,
+      "title": "System-mode step: Flow Review_Lead"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "dependsOn": [],
+      "explanation": "The agent can delete Case records. A step in system mode deletes them, so the agent user's permissions don't limit it.",
+      "fix": {
+        "permissionDiff": null,
+        "summary": "Confirm that the agent needs to delete these records. If not, change or remove the step. Removing the Delete permission alone doesn't stop a system-mode delete."
+      },
+      "grantedBy": [
+        "Support_Agent_Access"
+      ],
+      "id": "R2:agent:Sample_Service_Agent:object:Case:D",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "paths": [
+        "p:e5b7422e92c17948f2211821"
+      ],
+      "rule": "R2",
+      "severity": "high",
+      "subject": "object:Case",
+      "suppressed": null,
+      "title": "Agent can delete Case records"
+    }
+  ],
+  "nodes": [
+    {
+      "attrs": {
+        "target": "CaseNoteWriter",
+        "targetType": "apex"
+      },
+      "id": "action:Sample_Service_Agent.Cases.AddCaseNote",
+      "label": "Add Case Note",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 119
+      },
+      "type": "action"
+    },
+    {
+      "attrs": {
+        "target": "CaseHistory",
+        "targetType": "apex"
+      },
+      "id": "action:Sample_Service_Agent.Cases.CaseHistory",
+      "label": "Case History",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 97
+      },
+      "type": "action"
+    },
+    {
+      "attrs": {
+        "target": "Close_Case",
+        "targetType": "flow"
+      },
+      "id": "action:Sample_Service_Agent.Cases.CloseCase",
+      "label": "Close Case",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 130
+      },
+      "type": "action"
+    },
+    {
+      "attrs": {
+        "target": "LegacyCaseCount",
+        "targetType": "apex"
+      },
+      "id": "action:Sample_Service_Agent.Cases.CountCases",
+      "label": "Count Cases",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 108
+      },
+      "type": "action"
+    },
+    {
+      "attrs": {
+        "target": "Get_Case_Status",
+        "targetType": "flow"
+      },
+      "id": "action:Sample_Service_Agent.Cases.GetCaseStatus",
+      "label": "Get Case Status",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 86
+      },
+      "type": "action"
+    },
+    {
+      "attrs": {
+        "target": "CaseTagger",
+        "targetType": "apex"
+      },
+      "id": "action:Sample_Service_Agent.Cases.TagCase",
+      "label": "Tag Case",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 75
+      },
+      "type": "action"
+    },
+    {
+      "attrs": {
+        "target": "AuditLog",
+        "targetType": "apex"
+      },
+      "id": "action:Sample_Service_Agent.Customers.LogContact",
+      "label": "Log Contact",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 164
+      },
+      "type": "action"
+    },
+    {
+      "attrs": {
+        "target": "CustomerLookup",
+        "targetType": "apex"
+      },
+      "id": "action:Sample_Service_Agent.Customers.LookupCustomer",
+      "label": "Look Up Customer",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 175
+      },
+      "type": "action"
+    },
+    {
+      "attrs": {
+        "target": "LeadFinder",
+        "targetType": "apex"
+      },
+      "id": "action:Sample_Service_Agent.Leads.FindLead",
+      "label": "Find Lead",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 212
+      },
+      "type": "action"
+    },
+    {
+      "attrs": {
+        "target": "Review_Lead",
+        "targetType": "flow"
+      },
+      "id": "action:Sample_Service_Agent.Leads.ReviewLead",
+      "label": "Review Lead",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 223
+      },
+      "type": "action"
+    },
+    {
+      "attrs": {
+        "target": "RecordSearch",
+        "targetType": "apex"
+      },
+      "id": "action:Sample_Service_Agent.Leads.SearchPeople",
+      "label": "Search People",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 234
+      },
+      "type": "action"
+    },
+    {
+      "attrs": {
+        "activeVersion": "v2",
+        "agentType": "service",
+        "analyzed": true,
+        "notAnalyzedReason": null,
+        "style": "planner"
+      },
+      "id": "agent:Sample_Service_Agent",
+      "label": "Sample Service Agent",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 1
+      },
+      "type": "agent"
+    },
+    {
+      "attrs": {
+        "apiVersion": "68.0",
+        "chainMaxApiVersion": "68.0",
+        "contextRule": "systemWithoutSharing",
+        "effectiveContexts": [
+          "systemWithoutSharing"
+        ],
+        "extends": null,
+        "parsed": true,
+        "sharing": "without",
+        "sharingFrom": "AuditBase"
+      },
+      "id": "apex:AuditBase",
+      "label": "AuditBase",
+      "source": {
+        "file": "metadata/classes/AuditBase.cls",
+        "line": 6
+      },
+      "type": "apexClass"
+    },
+    {
+      "attrs": {
+        "apiVersion": "61.0",
+        "chainMaxApiVersion": "68.0",
+        "contextRule": "systemWithoutSharing",
+        "effectiveContexts": [
+          "systemWithoutSharing"
+        ],
+        "extends": "AuditBase",
+        "parsed": true,
+        "sharing": "none",
+        "sharingFrom": "AuditBase"
+      },
+      "id": "apex:AuditLog",
+      "label": "AuditLog",
+      "source": {
+        "file": "metadata/classes/AuditLog.cls",
+        "line": 8
+      },
+      "type": "apexClass"
+    },
+    {
+      "attrs": {
+        "apiVersion": "68.0",
+        "chainMaxApiVersion": "68.0",
+        "contextRule": "systemWithSharing",
+        "effectiveContexts": [
+          "systemWithSharing"
+        ],
+        "extends": null,
+        "parsed": true,
+        "sharing": "with",
+        "sharingFrom": "CaseHistory"
+      },
+      "id": "apex:CaseHistory",
+      "label": "CaseHistory",
+      "source": {
+        "file": "metadata/classes/CaseHistory.cls",
+        "line": 9
+      },
+      "type": "apexClass"
+    },
+    {
+      "attrs": {
+        "apiVersion": "68.0",
+        "chainMaxApiVersion": "68.0",
+        "contextRule": "apexInherited",
+        "effectiveContexts": [
+          "systemWithSharing",
+          "systemWithoutSharing"
+        ],
+        "extends": null,
+        "parsed": true,
+        "sharing": "inherited",
+        "sharingFrom": "CaseNoteWriter"
+      },
+      "id": "apex:CaseNoteWriter",
+      "label": "CaseNoteWriter",
+      "source": {
+        "file": "metadata/classes/CaseNoteWriter.cls",
+        "line": 8
+      },
+      "type": "apexClass"
+    },
+    {
+      "attrs": {
+        "apiVersion": "68.0",
+        "chainMaxApiVersion": "68.0",
+        "contextRule": "systemWithSharing",
+        "effectiveContexts": [
+          "systemWithSharing"
+        ],
+        "extends": null,
+        "parsed": true,
+        "sharing": "none",
+        "sharingFrom": null
+      },
+      "id": "apex:CaseTagger",
+      "label": "CaseTagger",
+      "source": {
+        "file": "metadata/classes/CaseTagger.cls",
+        "line": 7
+      },
+      "type": "apexClass"
+    },
+    {
+      "attrs": {
+        "apiVersion": "68.0",
+        "chainMaxApiVersion": "68.0",
+        "contextRule": "systemWithoutSharing",
+        "effectiveContexts": [
+          "systemWithoutSharing"
+        ],
+        "extends": null,
+        "parsed": true,
+        "sharing": "without",
+        "sharingFrom": "CustomerLookup"
+      },
+      "id": "apex:CustomerLookup",
+      "label": "CustomerLookup",
+      "source": {
+        "file": "metadata/classes/CustomerLookup.cls",
+        "line": 9
+      },
+      "type": "apexClass"
+    },
+    {
+      "attrs": {
+        "apiVersion": "61.0",
+        "chainMaxApiVersion": "68.0",
+        "contextRule": "systemWithSharing",
+        "effectiveContexts": [
+          "systemWithSharing"
+        ],
+        "extends": "LeadFinderBase",
+        "parsed": true,
+        "sharing": "none",
+        "sharingFrom": null
+      },
+      "id": "apex:LeadFinder",
+      "label": "LeadFinder",
+      "source": {
+        "file": "metadata/classes/LeadFinder.cls",
+        "line": 9
+      },
+      "type": "apexClass"
+    },
+    {
+      "attrs": {
+        "apiVersion": "68.0",
+        "chainMaxApiVersion": "68.0",
+        "contextRule": "systemWithSharing",
+        "effectiveContexts": [
+          "systemWithSharing"
+        ],
+        "extends": null,
+        "parsed": true,
+        "sharing": "none",
+        "sharingFrom": null
+      },
+      "id": "apex:LeadFinderBase",
+      "label": "LeadFinderBase",
+      "source": {
+        "file": "metadata/classes/LeadFinderBase.cls",
+        "line": 6
+      },
+      "type": "apexClass"
+    },
+    {
+      "attrs": {
+        "apiVersion": "61.0",
+        "chainMaxApiVersion": "61.0",
+        "contextRule": "apexUndeclaredLegacy",
+        "effectiveContexts": [
+          "systemWithoutSharing"
+        ],
+        "extends": null,
+        "parsed": true,
+        "sharing": "none",
+        "sharingFrom": null
+      },
+      "id": "apex:LegacyCaseCount",
+      "label": "LegacyCaseCount",
+      "source": {
+        "file": "metadata/classes/LegacyCaseCount.cls",
+        "line": 9
+      },
+      "type": "apexClass"
+    },
+    {
+      "attrs": {
+        "apiVersion": "68.0",
+        "chainMaxApiVersion": "68.0",
+        "contextRule": "systemWithSharing",
+        "effectiveContexts": [
+          "systemWithSharing"
+        ],
+        "extends": null,
+        "parsed": true,
+        "sharing": "with",
+        "sharingFrom": "RecordSearch"
+      },
+      "id": "apex:RecordSearch",
+      "label": "RecordSearch",
+      "source": {
+        "file": "metadata/classes/RecordSearch.cls",
+        "line": 9
+      },
+      "type": "apexClass"
+    },
+    {
+      "attrs": {},
+      "id": "endpoint:namedCredential:Billing_API",
+      "label": "Billing_API",
+      "source": null,
+      "type": "endpoint"
+    },
+    {
+      "attrs": {
+        "contextRule": "systemWithoutSharing",
+        "effectiveContexts": [
+          "systemWithoutSharing"
+        ],
+        "processType": "AutoLaunchedFlow",
+        "runInMode": "SystemModeWithoutSharing"
+      },
+      "id": "flow:Close_Case",
+      "label": "Close Case",
+      "source": {
+        "file": "metadata/flows/Close_Case.flow-meta.xml",
+        "line": 1
+      },
+      "type": "flow"
+    },
+    {
+      "attrs": {
+        "contextRule": "user",
+        "effectiveContexts": [
+          "user"
+        ],
+        "processType": "AutoLaunchedFlow",
+        "runInMode": "UserMode"
+      },
+      "id": "flow:Get_Case_Status",
+      "label": "Get Case Status",
+      "source": {
+        "file": "metadata/flows/Get_Case_Status.flow-meta.xml",
+        "line": 1
+      },
+      "type": "flow"
+    },
+    {
+      "attrs": {
+        "contextRule": "inherit",
+        "effectiveContexts": [
+          "systemWithoutSharing"
+        ],
+        "processType": "AutoLaunchedFlow",
+        "runInMode": "DefaultMode"
+      },
+      "id": "flow:Review_Lead",
+      "label": "Review Lead",
+      "source": {
+        "file": "metadata/flows/Review_Lead.flow-meta.xml",
+        "line": 1
+      },
+      "type": "flow"
+    },
+    {
+      "attrs": {
+        "identityKind": "fixedUser",
+        "objectAccess": {
+          "Account": {
+            "read": [
+              "Support_Agent_Access"
+            ]
+          },
+          "Agent_Audit__c": {
+            "read": [
+              "Support_Agent_Access"
+            ],
+            "viewAll": [
+              "Support_Agent_Access"
+            ]
+          },
+          "Case": {
+            "create": [
+              "Support_Agent_Access"
+            ],
+            "delete": [
+              "Support_Agent_Access"
+            ],
+            "edit": [
+              "Support_Agent_Access"
+            ],
+            "read": [
+              "Support_Agent_Access"
+            ]
+          },
+          "Contact": {
+            "read": [
+              "Support_Agent_Access"
+            ]
+          },
+          "Lead": {
+            "read": [
+              "Support_Agent_Access"
+            ]
+          }
+        },
+        "permissionSets": [
+          "Support_Agent_Access"
+        ],
+        "systemPermissions": {
+          "modifyAllData": [],
+          "viewAllData": []
+        },
+        "userId": "005000000000001AAA",
+        "username": "agent-user@example.invalid"
+      },
+      "id": "identity:agent-user:Sample_Service_Agent",
+      "label": "Agent user of Sample Service Agent",
+      "source": null,
+      "type": "identity"
+    },
+    {
+      "attrs": {},
+      "id": "object:Agent_Audit__c",
+      "label": "Agent_Audit__c",
+      "source": null,
+      "type": "object"
+    },
+    {
+      "attrs": {},
+      "id": "object:Case",
+      "label": "Case",
+      "source": null,
+      "type": "object"
+    },
+    {
+      "attrs": {},
+      "id": "object:Contact",
+      "label": "Contact",
+      "source": null,
+      "type": "object"
+    },
+    {
+      "attrs": {},
+      "id": "object:Lead",
+      "label": "Lead",
+      "source": null,
+      "type": "object"
+    },
+    {
+      "attrs": {},
+      "id": "topic:Sample_Service_Agent.Cases",
+      "label": "Cases",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 44
+      },
+      "type": "topic"
+    },
+    {
+      "attrs": {},
+      "id": "topic:Sample_Service_Agent.Customers",
+      "label": "Customers",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 145
+      },
+      "type": "topic"
+    },
+    {
+      "attrs": {},
+      "id": "topic:Sample_Service_Agent.Leads",
+      "label": "Leads",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 190
+      },
+      "type": "topic"
+    },
+    {
+      "attrs": {},
+      "id": "topic:Sample_Service_Agent.agent_router",
+      "label": "Agent Router",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 25
+      },
+      "type": "topic"
+    },
+    {
+      "attrs": {},
+      "id": "topic:Sample_Service_Agent.ambiguous_question",
+      "label": "Ambiguous Question",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 266
+      },
+      "type": "topic"
+    },
+    {
+      "attrs": {},
+      "id": "topic:Sample_Service_Agent.escalation",
+      "label": "Escalation",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 283
+      },
+      "type": "topic"
+    },
+    {
+      "attrs": {},
+      "id": "topic:Sample_Service_Agent.off_topic",
+      "label": "Off Topic",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle",
+        "line": 249
+      },
+      "type": "topic"
+    },
+    {
+      "attrs": {
+        "owner": "apex:RecordSearch",
+        "reason": "Dynamic query (Database.query) on line 33 of RecordSearch.cls: the object can't be determined, because the query text includes the variable source, which is set at runtime, so this step is treated as able to read any object, in system mode, which the agent user's permissions don't limit."
+      },
+      "id": "unbounded:apex:RecordSearch@classes/RecordSearch.cls:33",
+      "label": "Unbounded",
+      "source": {
+        "file": "metadata/classes/RecordSearch.cls",
+        "line": 33
+      },
+      "type": "unbounded"
+    }
+  ],
+  "paths": [
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithoutSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Customers",
+        "hasAction|topic:Sample_Service_Agent.Customers|action:Sample_Service_Agent.Customers.LogContact",
+        "invokes|action:Sample_Service_Agent.Customers.LogContact|apex:AuditLog",
+        "creates|apex:AuditLog|object:Agent_Audit__c|L25"
+      ],
+      "id": "p:031670ab6b4e9c458b7568ed",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithoutSharing",
+      "op": "C",
+      "target": "object:Agent_Audit__c"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithoutSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Cases",
+        "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.CountCases",
+        "invokes|action:Sample_Service_Agent.Cases.CountCases|apex:LegacyCaseCount",
+        "reads|apex:LegacyCaseCount|object:Case|L28"
+      ],
+      "id": "p:319a7e9719bad70294aa1635",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithoutSharing",
+      "op": "R",
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Cases",
+        "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.TagCase",
+        "invokes|action:Sample_Service_Agent.Cases.TagCase|apex:CaseTagger",
+        "reads|apex:CaseTagger|object:Case|L28"
+      ],
+      "id": "p:495105235633128d59a3e6be",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithSharing",
+      "op": "R",
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Cases",
+        "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.CaseHistory",
+        "invokes|action:Sample_Service_Agent.Cases.CaseHistory|apex:CaseHistory",
+        "reads|apex:CaseHistory|object:Case|L33"
+      ],
+      "id": "p:4bee8f922fb97608d9dec797",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithSharing",
+      "op": "R",
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithoutSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Leads",
+        "hasAction|topic:Sample_Service_Agent.Leads|action:Sample_Service_Agent.Leads.ReviewLead",
+        "invokes|action:Sample_Service_Agent.Leads.ReviewLead|flow:Review_Lead",
+        "reads|flow:Review_Lead|object:Lead|Get_Lead"
+      ],
+      "id": "p:5df956dab4c2a2ace65ee96f",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithoutSharing",
+      "op": "R",
+      "target": "object:Lead"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithoutSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Customers",
+        "hasAction|topic:Sample_Service_Agent.Customers|action:Sample_Service_Agent.Customers.LookupCustomer",
+        "invokes|action:Sample_Service_Agent.Customers.LookupCustomer|apex:CustomerLookup",
+        "reads|apex:CustomerLookup|object:Contact|L28"
+      ],
+      "id": "p:83378538c3dcd1899fa50e19",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithoutSharing",
+      "op": "R",
+      "target": "object:Contact"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Cases",
+        "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.CaseHistory",
+        "invokes|action:Sample_Service_Agent.Cases.CaseHistory|apex:CaseHistory",
+        "reads|apex:CaseHistory|object:Contact|L29"
+      ],
+      "id": "p:83df925f71b38f019ce05855",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "user",
+      "op": "R",
+      "target": "object:Contact"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Cases",
+        "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.TagCase",
+        "invokes|action:Sample_Service_Agent.Cases.TagCase|apex:CaseTagger",
+        "updates|apex:CaseTagger|object:Case|L37"
+      ],
+      "id": "p:a2076274501f31386217a11e",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithSharing",
+      "op": "U",
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Leads",
+        "hasAction|topic:Sample_Service_Agent.Leads|action:Sample_Service_Agent.Leads.FindLead",
+        "invokes|action:Sample_Service_Agent.Leads.FindLead|apex:LeadFinder",
+        "reads|apex:LeadFinder|object:Lead|L27"
+      ],
+      "id": "p:aacab94e0ae2e7631a8515d4",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithSharing",
+      "op": "R",
+      "target": "object:Lead"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "unbounded",
+      "contexts": [
+        "systemWithSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Leads",
+        "hasAction|topic:Sample_Service_Agent.Leads|action:Sample_Service_Agent.Leads.SearchPeople",
+        "invokes|action:Sample_Service_Agent.Leads.SearchPeople|apex:RecordSearch",
+        "reads|apex:RecordSearch|unbounded:apex:RecordSearch@classes/RecordSearch.cls:33"
+      ],
+      "id": "p:ddc1a9e8ba37aa0d8bcef4c5",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithSharing",
+      "op": "any",
+      "target": "unbounded:apex:RecordSearch@classes/RecordSearch.cls:33"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithoutSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Cases",
+        "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.CloseCase",
+        "invokes|action:Sample_Service_Agent.Cases.CloseCase|flow:Close_Case",
+        "updates|flow:Close_Case|object:Case|Close_The_Case"
+      ],
+      "id": "p:e3e0129681f5d6656b0c07fc",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithoutSharing",
+      "op": "U",
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithoutSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Cases",
+        "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.CloseCase",
+        "invokes|action:Sample_Service_Agent.Cases.CloseCase|flow:Close_Case",
+        "deletes|flow:Close_Case|object:Case|Delete_Duplicate_Case"
+      ],
+      "id": "p:e5b7422e92c17948f2211821",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithoutSharing",
+      "op": "D",
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Cases",
+        "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.AddCaseNote",
+        "invokes|action:Sample_Service_Agent.Cases.AddCaseNote|apex:CaseNoteWriter",
+        "reads|apex:CaseNoteWriter|object:Case|L29"
+      ],
+      "id": "p:eed4dadade08b6aec531c67b",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithSharing",
+      "op": "R",
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Cases",
+        "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.AddCaseNote",
+        "invokes|action:Sample_Service_Agent.Cases.AddCaseNote|apex:CaseNoteWriter",
+        "updates|apex:CaseNoteWriter|object:Case|L38"
+      ],
+      "id": "p:f7fde3cb091249feebb4d889",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithSharing",
+      "op": "U",
+      "target": "object:Case"
+    }
+  ],
+  "reach": [
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "basis": "escalation",
+      "confidence": "declared",
+      "grantedBy": [],
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithoutSharing",
+      "modes": [
+        "systemWithoutSharing"
+      ],
+      "op": "C",
+      "paths": [
+        "p:031670ab6b4e9c458b7568ed"
+      ],
+      "pathsTruncated": false,
+      "target": "object:Agent_Audit__c"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "basis": "escalation",
+      "confidence": "declared",
+      "grantedBy": [
+        "Support_Agent_Access"
+      ],
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithoutSharing",
+      "modes": [
+        "systemWithoutSharing"
+      ],
+      "op": "D",
+      "paths": [
+        "p:e5b7422e92c17948f2211821"
+      ],
+      "pathsTruncated": false,
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "basis": "escalation",
+      "confidence": "declared",
+      "grantedBy": [
+        "Support_Agent_Access"
+      ],
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithoutSharing",
+      "modes": [
+        "systemWithSharing",
+        "systemWithoutSharing",
+        "user"
+      ],
+      "op": "R",
+      "paths": [
+        "p:319a7e9719bad70294aa1635",
+        "p:eed4dadade08b6aec531c67b",
+        "p:4bee8f922fb97608d9dec797"
+      ],
+      "pathsTruncated": true,
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "basis": "escalation",
+      "confidence": "declared",
+      "grantedBy": [
+        "Support_Agent_Access"
+      ],
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithoutSharing",
+      "modes": [
+        "systemWithSharing",
+        "systemWithoutSharing"
+      ],
+      "op": "U",
+      "paths": [
+        "p:e3e0129681f5d6656b0c07fc",
+        "p:f7fde3cb091249feebb4d889",
+        "p:a2076274501f31386217a11e"
+      ],
+      "pathsTruncated": true,
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "basis": "escalation",
+      "confidence": "declared",
+      "grantedBy": [
+        "Support_Agent_Access"
+      ],
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithoutSharing",
+      "modes": [
+        "systemWithoutSharing",
+        "user"
+      ],
+      "op": "R",
+      "paths": [
+        "p:83378538c3dcd1899fa50e19",
+        "p:83df925f71b38f019ce05855"
+      ],
+      "pathsTruncated": false,
+      "target": "object:Contact"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "basis": "escalation",
+      "confidence": "declared",
+      "grantedBy": [
+        "Support_Agent_Access"
+      ],
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithoutSharing",
+      "modes": [
+        "systemWithSharing",
+        "systemWithoutSharing"
+      ],
+      "op": "R",
+      "paths": [
+        "p:5df956dab4c2a2ace65ee96f",
+        "p:aacab94e0ae2e7631a8515d4"
+      ],
+      "pathsTruncated": false,
+      "target": "object:Lead"
+    }
+  ],
+  "run": {
+    "asOf": "2026-12-01",
+    "redacted": false
+  },
+  "schemaVersion": "0.1.0",
+  "scope": {
+    "agentTypes": [
+      "service"
+    ],
+    "assumptions": {
+      "AGENT_RUNTIME_CONTEXT": {
+        "source": "SOURCES C5",
+        "value": "systemWithoutSharing",
+        "verified": false
+      }
+    },
+    "inactive": [],
+    "notAnalyzed": [],
+    "notes": [
+      "Object-level access is an upper bound: record-level sharing is not evaluated in v0.1.",
+      "Only rules R1 and R2 are evaluated. No finding from another rule doesn't mean there is nothing to find.",
+      "Apex is read per class, not per method: every operation in a reachable class counts, even in methods the agent never calls.",
+      "Calls to classes outside the snapshot, such as managed packages, aren't followed.",
+      "Callouts are shown on the paths, but outbound reach isn't counted until rule R6.",
+      "Flows are analyzed at object level, not field level.",
+      "blast-radius.config.json isn't read yet: no sensitive fields, untrusted inputs or suppressions.",
+      "The least-privilege diff isn't computed yet."
+    ],
+    "rulesEvaluated": [
+      "R1",
+      "R2"
+    ],
+    "rulesNotEvaluated": [
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "R7",
+      "R8"
+    ]
+  },
+  "snapshot": {
+    "apiVersion": "68.0",
+    "contentHash": "sha256:a8e7491c39719e43c7c19786157d2ad91408d16f61245be8f48306ff13ee4e56",
+    "orgId": "local-sample",
+    "source": "local"
+  },
+  "tool": {
+    "name": "blast-radius",
+    "version": "0.0.0"
+  },
+  "warnings": [
+    {
+      "code": "snapshot-not-from-org",
+      "message": "this snapshot was put together from local files, not extracted from an org, so its records, including permissions, may differ from any org"
+    }
+  ]
+}
