@@ -1,0 +1,13 @@
+{
+  "properties": {
+    "orderNumber": {
+      "description": "SYNTHETIC input of CancelOrder.",
+      "title": "orderNumber",
+      "type": "string"
+    }
+  },
+  "required": [
+    "orderNumber"
+  ],
+  "type": "object"
+}

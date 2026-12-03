@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Bot xmlns="http://soap.sforce.com/2006/04/metadata">
+    <agentType>EinsteinServiceAgent</agentType>
+    <botUser>agent-user@example.invalid</botUser>
+    <description>SYNTHETIC test agent. Two agents here share one agent user (rule R8).</description>
+    <label>Lab Agent</label>
+    <type>ExternalCopilot</type>
+</Bot>

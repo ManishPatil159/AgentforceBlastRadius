@@ -1,0 +1,13 @@
+{
+  "properties": {
+    "status": {
+      "description": "SYNTHETIC output of LookUpOrder.",
+      "title": "status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "type": "object"
+}

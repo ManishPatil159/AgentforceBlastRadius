@@ -1,0 +1,79 @@
+# What never goes into git: secrets, real org data, scan output and local caches.
+# The only generated output in git is docs/assets/showcase/ (scripts/build_showcase.py).
+# Personal, editor- or tool-specific files belong in .git/info/exclude, not here.
+
+# Design mockups are kept outside the repository.
+mockups/
+
+# ---------------------------------------------------------------
+# Salesforce CLI state, auth and secrets
+# ---------------------------------------------------------------
+.sf/
+.sfdx/
+.localdevserver/
+deploy-options.json
+*.key
+*.pem
+*.crt
+*.p12
+*.jks
+*sfdxurl*
+*auth-url*
+*authUrl*
+.env
+.env.*
+.sf-auth*
+
+# ---------------------------------------------------------------
+# Scan output, extracted snapshots and experiment evidence.
+# These may contain real org data. The only committed snapshot is the
+# synthetic one under samples/vulnerable-org/.
+# ---------------------------------------------------------------
+out/
+# The real-format fixture keeps a Salesforce template's structure: local only
+# (scripts/build_fixtures.py). The committed fixture is the SYNTHETIC tests/fixtures/synth/.
+fx/real/
+blast-radius-out/
+blast-radius-demo/
+.blast-radius/
+/snapshots/
+samples/runtime-context-probe/evidence/
+**/agent-preview/
+logs/
+*.log
+
+# ---------------------------------------------------------------
+# Python environments, caches and build output
+# ---------------------------------------------------------------
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.import_linter_cache/
+.tools/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# ---------------------------------------------------------------
+# Editors and tools: shared recommendations only
+# ---------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# ---------------------------------------------------------------
+# Operating system files
+# ---------------------------------------------------------------
+.DS_Store
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/

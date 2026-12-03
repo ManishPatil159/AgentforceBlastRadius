@@ -1,0 +1,18 @@
+[
+  {
+    "AgentType": "EinsteinServiceAgent",
+    "BotUserId": "005000000000001AAA",
+    "DeveloperName": "Lab_Agent",
+    "Id": "0Xx000000000001CAA",
+    "MasterLabel": "Lab Agent",
+    "Type": "ExternalCopilot"
+  },
+  {
+    "AgentType": "EinsteinServiceAgent",
+    "BotUserId": "005000000000001AAA",
+    "DeveloperName": "Sample_Service_Agent",
+    "Id": "0Xx000000000002CAA",
+    "MasterLabel": "Sample Service Agent",
+    "Type": "ExternalCopilot"
+  }
+]

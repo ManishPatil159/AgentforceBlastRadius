@@ -1,0 +1,14 @@
+{
+  "answerKeyVersion": 1,
+  "about": "SYNTHETIC. Only rule R8 is asserted here. R8 is implemented in Milestone 6.",
+  "agents": [
+    "agent:Lab_Agent",
+    "agent:Sample_Service_Agent"
+  ],
+  "mustReport": [
+    {
+      "id": "R8:agents:Lab_Agent,Sample_Service_Agent",
+      "why": "Both agents run as the same user."
+    }
+  ]
+}

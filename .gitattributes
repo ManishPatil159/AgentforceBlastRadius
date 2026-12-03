@@ -1,0 +1,7 @@
+# LF on every platform, so hashes and golden files match byte for byte.
+* text=auto eol=lf
+
+# Binary files: never normalized or diffed as text.
+*.png binary
+*.jpg binary
+*.ico binary

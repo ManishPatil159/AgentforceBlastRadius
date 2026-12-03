@@ -1,0 +1,18 @@
+{
+  "configVersion": 1,
+  "sensitiveFields": {
+    "add": [
+      "Case.Internal_Notes__c"
+    ],
+    "remove": []
+  },
+  "untrustedInputs": [
+    {
+      "object": "Lead",
+      "source": "web-to-lead"
+    }
+  ],
+  "suppressions": [],
+  "failOn": "high",
+  "redact": false
+}

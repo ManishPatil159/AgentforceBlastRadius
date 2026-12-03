@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>blast-radius runtime-context probe, step 2 (docs/SAMPLE_ORG.md). Org-wide default Private, no sharing rules, record owned by the admin. In system context, it is visible only without sharing. The agent user must have NO permissions on this object. Synthetic data only.</description>
+    <enableActivities>false</enableActivities>
+    <enableHistory>false</enableHistory>
+    <enableReports>false</enableReports>
+    <enableSearch>false</enableSearch>
+    <externalSharingModel>Private</externalSharingModel>
+    <label>Probe Private</label>
+    <nameField>
+        <label>Probe Private Name</label>
+        <type>Text</type>
+    </nameField>
+    <pluralLabel>Probe Privates</pluralLabel>
+    <sharingModel>Private</sharingModel>
+</CustomObject>

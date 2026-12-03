@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPlannerBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>SYNTHETIC test agent.</description>
+    <localTopicLinks>
+        <genAiPluginName>Status_topic2</genAiPluginName>
+    </localTopicLinks>
+    <localTopics>
+        <fullName>Status_topic2</fullName>
+        <developerName>Status_topic2</developerName>
+        <localActionLinks>
+            <functionName>GetCaseStatus_action2</functionName>
+        </localActionLinks>
+        <localActions>
+            <fullName>GetCaseStatus_action2</fullName>
+            <developerName>GetCaseStatus_action2</developerName>
+            <invocationTarget>Get_Case_Status</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>GetCaseStatus</localDeveloperName>
+            <masterLabel>Get Case Status</masterLabel>
+        </localActions>
+        <localDeveloperName>Status</localDeveloperName>
+        <masterLabel>Status</masterLabel>
+        <pluginType>Topic</pluginType>
+    </localTopics>
+    <masterLabel>Sample Service Agent</masterLabel>
+    <plannerType>Atlas__ConcurrentMultiAgentOrchestration</plannerType>
+</GenAiPlannerBundle>

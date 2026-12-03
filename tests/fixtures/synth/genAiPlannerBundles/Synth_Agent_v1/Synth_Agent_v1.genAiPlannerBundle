@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPlannerBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>SYNTHETIC planner for blast-radius parser tests.</description>
+    <localTopicLinks>
+        <genAiPluginName>Orders_16j000000000101</genAiPluginName>
+    </localTopicLinks>
+    <localTopics>
+        <fullName>Orders_16j000000000101</fullName>
+        <canEscalate>false</canEscalate>
+        <description>SYNTHETIC topic: looks up and cancels orders.</description>
+        <developerName>Orders_16j000000000101</developerName>
+        <language>en_US</language>
+        <localActionLinks>
+            <functionName>LookUpOrder_179000000000101</functionName>
+        </localActionLinks>
+        <localActionLinks>
+            <functionName>CancelOrder_179000000000101</functionName>
+        </localActionLinks>
+        <localActions>
+            <fullName>LookUpOrder_179000000000101</fullName>
+            <description>SYNTHETIC action: look up order.</description>
+            <developerName>LookUpOrder_179000000000101</developerName>
+            <invocationTargetType>flow</invocationTargetType>
+            <invocationTarget>synthns__Look_Up_Order</invocationTarget>
+            <isConfirmationRequired>false</isConfirmationRequired>
+            <localDeveloperName>LookUpOrder</localDeveloperName>
+            <masterLabel>Look Up Order</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>CancelOrder_179000000000101</fullName>
+            <description>SYNTHETIC action: cancel order.</description>
+            <developerName>CancelOrder_179000000000101</developerName>
+            <invocationTargetType>flow</invocationTargetType>
+            <invocationTarget>No_Such_Flow</invocationTarget>
+            <isConfirmationRequired>false</isConfirmationRequired>
+            <localDeveloperName>CancelOrder</localDeveloperName>
+            <masterLabel>Cancel Order</masterLabel>
+        </localActions>
+        <localDeveloperName>Orders</localDeveloperName>
+        <masterLabel>Orders</masterLabel>
+        <pluginType>Topic</pluginType>
+    </localTopics>
+    <masterLabel>Synth_Agent_v1</masterLabel>
+    <plannerType>Atlas__ConcurrentMultiAgentOrchestration</plannerType>
+</GenAiPlannerBundle>

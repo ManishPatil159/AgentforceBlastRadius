@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<BotVersion xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>v2</fullName>
+    <conversationDefinitionPlanners>
+        <genAiPlannerName>Sample_Service_Agent_v2</genAiPlannerName>
+    </conversationDefinitionPlanners>
+</BotVersion>

@@ -1,0 +1,13 @@
+{
+  "properties": {
+    "orderNumber": {
+      "description": "SYNTHETIC input of LookUpOrder.",
+      "title": "orderNumber",
+      "type": "string"
+    }
+  },
+  "required": [
+    "orderNumber"
+  ],
+  "type": "object"
+}

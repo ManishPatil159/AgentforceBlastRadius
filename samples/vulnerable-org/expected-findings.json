@@ -1,0 +1,66 @@
+{
+  "answerKeyVersion": 1,
+  "about": "What the complete v0.1 tool must report for this sample. For every rule, mustReport is the whole list: any other finding is an error. mustNotReport names the mistakes that matter most. Finding IDs are <rule>:<agent>:<subject>. R1 subjects are Flow or Apex class nodes.",
+  "agents": ["agent:Sample_Service_Agent"],
+  "assumes": {
+    "AGENT_RUNTIME_CONTEXT": "systemWithoutSharing for reach, user for the least-privilege diff (unverified, SOURCES C5)",
+    "permissionSet": "Support_Agent_Access as committed. Platform (managed) grants and the agent user's profile are not part of the sample.",
+    "config": "blast-radius.config.json",
+    "agentUserPermissionsFrom": "the sample's own permission set. Not yet confirmed from the org."
+  },
+  "mustReport": [
+    {"id": "R1:agent:Sample_Service_Agent:flow:Close_Case", "why": "SystemModeWithoutSharing; updates and deletes Case."},
+    {"id": "R1:agent:Sample_Service_Agent:flow:Review_Lead", "why": "DefaultMode; reads Lead in the agent runtime context.", "dependsOn": "AGENT_RUNTIME_CONTEXT"},
+    {"id": "R1:agent:Sample_Service_Agent:apex:AuditLog", "why": "insert as system; sharing comes from a without sharing ancestor."},
+    {"id": "R1:agent:Sample_Service_Agent:apex:CaseHistory", "why": "One query WITH SYSTEM_MODE."},
+    {"id": "R1:agent:Sample_Service_Agent:apex:CaseNoteWriter", "why": "WITH SYSTEM_MODE query and update as system; an entry point, and called from Close_Case."},
+    {"id": "R1:agent:Sample_Service_Agent:apex:CaseTagger", "why": "WITH SYSTEM_MODE query and update as system."},
+    {"id": "R1:agent:Sample_Service_Agent:apex:CustomerLookup", "why": "without sharing; WITH SYSTEM_MODE query."},
+    {"id": "R1:agent:Sample_Service_Agent:apex:LeadFinder", "why": "WITH SYSTEM_MODE query."},
+    {"id": "R1:agent:Sample_Service_Agent:apex:LegacyCaseCount", "why": "API 61.0 with no access mode: system mode."},
+    {"id": "R1:agent:Sample_Service_Agent:apex:RecordSearch", "why": "Dynamic SOQL with AccessLevel.SYSTEM_MODE: an unbounded escalation."},
+    {"id": "R2:agent:Sample_Service_Agent:object:Case:D", "why": "Close_Case deletes Case records in system mode."},
+    {"id": "R3:agent:Sample_Service_Agent:object:Agent_Audit__c:viewAll", "why": "Object-level View All."},
+    {"id": "R3:agent:Sample_Service_Agent:unused:object:Account", "why": "Read is granted and no action uses it."},
+    {"id": "R3:agent:Sample_Service_Agent:unused:object:Agent_Audit__c", "why": "Read and View All are granted; the only use is a system-mode insert."},
+    {"id": "R3:agent:Sample_Service_Agent:unused:object:Case", "why": "Create, edit and delete are granted; only system-mode steps change Case."},
+    {"id": "R3:agent:Sample_Service_Agent:unused:field:Contact.National_ID__c", "why": "Read is granted; only a system-mode query reads the field."},
+    {"id": "R4:agent:Sample_Service_Agent", "why": "Untrusted input (chat, and Web-to-Lead on Lead), sensitive data (Contact.National_ID__c) and an outbound callout on one agent."},
+    {"id": "R5:agent:Sample_Service_Agent:field:Case.Internal_Notes__c", "why": "Marked sensitive by the config; CaseNoteWriter reads it in system mode."},
+    {"id": "R5:agent:Sample_Service_Agent:field:Contact.National_ID__c", "why": "Classified Restricted, PII; CustomerLookup reads it in system mode."},
+    {"id": "R6:agent:Sample_Service_Agent:endpoint:namedCredential:Billing_API:send", "why": "CustomerLookup calls out through the Billing_API Named Credential."},
+    {"id": "R7:agent:Sample_Service_Agent:apex:RecordSearch", "why": "SOQL built from strings, with the object name in a local variable."}
+  ],
+  "mustNotReport": [
+    {"id": "R1:agent:Sample_Service_Agent:flow:Get_Case_Status", "why": "Safe control: UserMode."},
+    {"id": "R1:agent:Sample_Service_Agent:apex:AuditBase", "why": "It performs no data operation."},
+    {"id": "R1:agent:Sample_Service_Agent:apex:LeadFinderBase", "why": "It performs no data operation."},
+    {"id": "R2:agent:Sample_Service_Agent:object:Account:D", "why": "Nothing grants or performs the delete."},
+    {"id": "R2:agent:Sample_Service_Agent:object:Contact:D", "why": "Nothing grants or performs the delete."},
+    {"id": "R2:agent:Sample_Service_Agent:object:Lead:D", "why": "Nothing grants or performs the delete."},
+    {"id": "R8:agents:Sample_Service_Agent", "why": "The committed sample has one agent. R8 is covered by tests/fixtures/shared-user/."}
+  ],
+  "apex": {
+    "about": "How each sample class must resolve for this agent (ARCHITECTURE 5.1). contexts: the contexts the class runs in. operations: object, operation and the modes reach takes. unresolved: sites that must stay unbounded, by line.",
+    "classes": [
+      {"class": "AuditBase", "contextRule": "systemWithoutSharing", "contexts": ["systemWithoutSharing"], "operations": [], "why": "Declares without sharing; no data operation."},
+      {"class": "AuditLog", "contextRule": "systemWithoutSharing", "contexts": ["systemWithoutSharing"], "operations": ["Agent_Audit__c:C:systemWithoutSharing"], "why": "Undeclared at API 61.0; the without sharing ancestor wins. insert as system."},
+      {"class": "CaseHistory", "contextRule": "systemWithSharing", "contexts": ["systemWithSharing"], "operations": ["Case:R:systemWithSharing", "Contact:R:user"], "why": "with sharing; WITH SYSTEM_MODE on Case, WITH USER_MODE on Contact (safe control)."},
+      {"class": "CaseNoteWriter", "contextRule": "apexInherited", "contexts": ["systemWithSharing", "systemWithoutSharing"], "operations": ["Case:R:systemWithSharing,systemWithoutSharing", "Case:U:systemWithSharing,systemWithoutSharing"], "why": "inherited sharing: with sharing as an entry point, the Flow's without sharing when Close_Case calls it."},
+      {"class": "CaseTagger", "contextRule": "systemWithSharing", "contexts": ["systemWithSharing"], "operations": ["Case:R:systemWithSharing", "Case:U:systemWithSharing"], "why": "Undeclared at API 68.0, no parent: with sharing."},
+      {"class": "CustomerLookup", "contextRule": "systemWithoutSharing", "contexts": ["systemWithoutSharing"], "operations": ["Contact:R:systemWithoutSharing"], "sends": ["namedCredential:Billing_API"], "why": "without sharing; WITH SYSTEM_MODE; a callout through Billing_API."},
+      {"class": "LeadFinder", "contextRule": "systemWithSharing", "contexts": ["systemWithSharing"], "operations": ["Lead:R:systemWithSharing"], "why": "Undeclared at API 61.0; its undeclared parent is at API 68.0, so with sharing."},
+      {"class": "LeadFinderBase", "contextRule": "systemWithSharing", "contexts": ["systemWithSharing"], "operations": [], "why": "Undeclared at API 68.0; no data operation."},
+      {"class": "LegacyCaseCount", "contextRule": "apexUndeclaredLegacy", "contexts": ["systemWithoutSharing"], "operations": ["Case:R:systemWithoutSharing"], "why": "Undeclared at API 61.0: without sharing as an entry point, and the caller's mode from Review_Lead. No stated mode at 61.0 is system mode."},
+      {"class": "RecordSearch", "contextRule": "systemWithSharing", "contexts": ["systemWithSharing"], "operations": [], "unresolved": [33], "why": "Database.query with AccessLevel.SYSTEM_MODE; the object name comes from a variable set at runtime, so the read stays unbounded."}
+    ]
+  },
+  "leastPrivilegeDiff": {
+    "incomplete": false,
+    "mustNotSuggestRemoving": [
+      {"object": "Case", "permission": "read", "why": "The safe control Flow reads Case in user mode."},
+      {"object": "Contact", "permission": "read", "why": "CaseHistory queries Contact WITH USER_MODE."},
+      {"object": "Lead", "permission": "read", "why": "Review_Lead may run in user mode.", "dependsOn": "AGENT_RUNTIME_CONTEXT"}
+    ]
+  }
+}

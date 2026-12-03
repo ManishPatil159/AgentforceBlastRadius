@@ -1,0 +1,12 @@
+[
+  {
+    "ParentId": "0PS000000000001GAA",
+    "PermissionsCreate": false,
+    "PermissionsDelete": false,
+    "PermissionsEdit": false,
+    "PermissionsModifyAllRecords": false,
+    "PermissionsRead": true,
+    "PermissionsViewAllRecords": false,
+    "SobjectType": "Case"
+  }
+]

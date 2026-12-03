@@ -1,0 +1,24 @@
+# https://editorconfig.org
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,yaml,toml,xml,md}]
+indent_size = 2
+
+[*.md]
+# A trailing double space is a Markdown line break.
+trim_trailing_whitespace = false
+
+# Salesforce metadata, snapshots, fixtures and golden files are kept exactly as
+# written by their tools: never reformat them.
+[{samples/**,fx/**,tests/fixtures/**,tests/golden/**,docs/assets/showcase/**}]
+trim_trailing_whitespace = false
+insert_final_newline = unset
+indent_size = unset

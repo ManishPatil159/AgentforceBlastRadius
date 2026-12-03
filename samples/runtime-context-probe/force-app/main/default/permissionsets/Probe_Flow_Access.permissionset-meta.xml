@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>blast-radius runtime-context probe: access to the probe Flow only. Deliberately grants NO object or field permissions on the probe objects.</description>
+    <flowAccesses>
+        <enabled>true</enabled>
+        <flow>Probe_Runtime_Context</flow>
+    </flowAccesses>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Probe Flow Access</label>
+</PermissionSet>
