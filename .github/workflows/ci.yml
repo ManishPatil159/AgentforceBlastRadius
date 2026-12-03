@@ -1,0 +1,67 @@
+# Quality gates on every push and pull request. The checks job runs the same
+# pre-commit hooks as a local commit; the test job runs the suite on each supported
+# Python on Linux and Windows. Actions are pinned by commit SHA (Dependabot updates them).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.13.9"
+
+jobs:
+  checks:
+    name: Checks (pre-commit, gitleaks history, pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0  # gitleaks scans the full history
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.13"
+          enable-cache: true
+      - name: Install from the lockfile
+        run: uv sync --locked
+      - name: pre-commit hooks (ruff, mypy, import-linter, vulture, gitleaks, identifiers, file checks)
+        run: uv run --frozen pre-commit run --all-files --show-diff-on-failure
+      - name: gitleaks over the full history
+        run: uv run --frozen pre-commit run gitleaks-history --hook-stage manual
+      - name: pip-audit (every locked dependency)
+        run: |
+          uv export --frozen --all-groups --no-emit-project --format requirements-txt -o requirements-audit.txt
+          uv run --frozen python -m pip_audit -r requirements-audit.txt --disable-pip --progress-spinner off
+
+  test:
+    name: Tests (Python ${{ matrix.python }}, ${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - name: Install from the lockfile
+        # The Apex grammar builds from source: gcc on Linux, MSVC on Windows (D-005).
+        run: uv sync --locked
+      - name: pytest with branch coverage (fails below 85%)
+        run: uv run --frozen python -m pytest --cov --cov-report=term

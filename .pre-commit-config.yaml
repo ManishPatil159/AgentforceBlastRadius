@@ -1,0 +1,114 @@
+# Quality gates. CI runs exactly these hooks (`pre-commit run --all-files`), so local
+# and CI checks are the same.
+#
+# Every hook is local and runs `python -m <tool>` from the project's locked environment
+# (uv.lock, `uv run --frozen`), so tool versions match the lock and pre-commit installs
+# nothing of its own: no per-hook environments, no downloaded toolchains. gitleaks is
+# the official release binary, checked against a pinned SHA-256 by scripts/gitleaks.py.
+#
+#   uv run pre-commit install           # once per clone
+#   uv run pre-commit run --all-files   # everything, as CI does
+
+# The three fixer hooks never rewrite Salesforce metadata, the snapshot (its manifest
+# hashes every byte), fixtures, golden files or the generated showcase. Every other hook
+# sees every file.
+
+repos:
+  - repo: local
+    hooks:
+      # File hygiene (pre-commit-hooks, pinned in uv.lock).
+      - id: check-added-large-files
+        name: no file over 500 KB
+        entry: uv run --frozen python -m pre_commit_hooks.check_added_large_files --maxkb=500 --enforce-all
+        language: system
+      - id: check-json
+        name: check json
+        entry: uv run --frozen python -m pre_commit_hooks.check_json
+        language: system
+        types: [json]
+        # Agent graphs are base64 text in a .json file, as Salesforce retrieves them (C20).
+        exclude: /agentGraph/[^/]+_graph\.json$
+      - id: check-yaml
+        name: check yaml
+        entry: uv run --frozen python -m pre_commit_hooks.check_yaml
+        language: system
+        types: [yaml]
+      - id: check-toml
+        name: check toml
+        entry: uv run --frozen python -m pre_commit_hooks.check_toml
+        language: system
+        types: [toml]
+      - id: check-merge-conflict
+        name: no merge conflict markers
+        entry: uv run --frozen python -m pre_commit_hooks.check_merge_conflict
+        language: system
+        types: [text]
+      - id: end-of-file-fixer
+        name: files end with one newline
+        entry: uv run --frozen python -m pre_commit_hooks.end_of_file_fixer
+        language: system
+        types: [text]
+        exclude: &generated ^(samples/vulnerable-org/(snapshot|force-app)/|samples/runtime-context-probe/force-app/|fx/|tests/fixtures/|tests/golden/|docs/assets/showcase/)
+      - id: trailing-whitespace
+        name: no trailing whitespace
+        entry: uv run --frozen python -m pre_commit_hooks.trailing_whitespace_fixer --markdown-linebreak-ext=md
+        language: system
+        types: [text]
+        exclude: *generated
+      - id: mixed-line-ending
+        name: LF line endings
+        entry: uv run --frozen python -m pre_commit_hooks.mixed_line_ending --fix=lf
+        language: system
+        types: [text]
+        exclude: *generated
+
+      # Secrets and identifiers.
+      - id: gitleaks
+        name: gitleaks (staged changes)
+        entry: uv run --frozen python scripts/gitleaks.py git --pre-commit --staged --redact --max-decode-depth=2 --no-banner
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: gitleaks-history
+        name: gitleaks (full history)
+        entry: uv run --frozen python scripts/gitleaks.py git --redact --max-decode-depth=2 --no-banner
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [manual]  # CI: pre-commit run gitleaks-history --hook-stage manual
+      - id: identifiers
+        name: no org IDs or usernames (scripts/check_identifiers.py)
+        entry: uv run --frozen python scripts/check_identifiers.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      # Code quality.
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --frozen python -m ruff format --check --diff
+        language: system
+        types: [python]
+      - id: ruff-check
+        name: ruff check (S, B, C90 max complexity 10, SIM and more)
+        entry: uv run --frozen python -m ruff check
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy --strict
+        entry: uv run --frozen python -m mypy
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: import-linter
+        name: import-linter (module boundaries)
+        entry: uv run --frozen python -c "import sys; from importlinter.cli import lint_imports; sys.exit(lint_imports())"
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: vulture
+        name: vulture (dead code)
+        entry: uv run --frozen python -m vulture
+        language: system
+        types: [python]
+        pass_filenames: false

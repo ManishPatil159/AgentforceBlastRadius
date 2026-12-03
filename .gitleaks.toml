@@ -1,0 +1,24 @@
+# gitleaks configuration: the default rules plus two Salesforce identifiers that must
+# never be committed (SECURITY.md, DECISIONS D-024, D-027, D-031). scripts/check_identifiers.py
+# runs the same check in Python, including inside base64 files.
+title = "blast-radius"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "salesforce-org-id"
+description = "Salesforce org ID (15 or 18 characters, prefix 00D)"
+regex = '''(?:^|[^A-Za-z0-9])(00D[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?)(?:[^A-Za-z0-9]|$)'''
+secretGroup = 1
+keywords = ["00d"]
+
+  # The all-zero ID is a documented placeholder in tests.
+  [[rules.allowlists]]
+  regexes = ['''^00D0{12}''']
+
+[[rules]]
+id = "salesforce-agent-username"
+description = "Platform-generated agent username, which embeds the org ID"
+regex = '''(?i)[a-z0-9._%+-]+@[a-z0-9.-]*00d[a-z0-9]{12}[a-z0-9.-]*'''
+keywords = ["00d"]
