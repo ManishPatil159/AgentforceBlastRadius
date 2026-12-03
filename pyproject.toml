@@ -1,0 +1,169 @@
+[project]
+name = "blast-radius"
+version = "0.0.0"
+description = "Shows the security blast radius of Salesforce Agentforce agents: what each agent can reach, as which identity, through which path, and why."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+keywords = ["salesforce", "agentforce", "security", "permissions", "least-privilege", "apex", "static-analysis"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Intended Audience :: System Administrators",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+    "Topic :: Software Development :: Quality Assurance",
+]
+# Each runtime dependency is justified in docs/DECISIONS.md (D-004, D-005, D-028).
+# [project.urls] is added when the public repository exists.
+dependencies = [
+    "jsonschema==4.26.0",
+    "lxml==6.2.1",
+    "tree-sitter==0.27.0",
+    "tree-sitter-sfapex==0.1.0",
+]
+
+[project.scripts]
+blast-radius = "blast_radius.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "UP", "B", "S", "C90", "SIM", "RUF",
+    "PTH", "T20", "ERA", "PIE", "RET", "D1", "ANN401",
+]
+# ruff format decides line breaks; it leaves long strings and URLs whole.
+# Module, package, magic-method and __init__ docstrings are optional.
+ignore = ["E501", "D100", "D104", "D105", "D107"]
+# Typographic characters that the report and its tests show on purpose.
+allowed-confusables = ["’", "›", "–", "×"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.per-file-ignores]
+# Tests narrow types with assert. Only package code needs docstrings.
+"tests/**" = ["S101", "D"]
+# Command-line entry points print their results. Scripts run with `python -I`,
+# so they put src/ on the path before importing the package.
+"src/blast_radius/cli.py" = ["T201"]
+"scripts/**" = ["T201", "E402", "D"]
+# The runtime-context pre-check builds read-only SOQL from values it validates first:
+# --agent against an API-name pattern, every Id through _ids(). It runs sf with an
+# argument list, never a shell.
+"samples/**" = ["T201", "S603", "S608", "D"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["src", "tests", "scripts"]
+mypy_path = "src:scripts:tests"
+explicit_package_bases = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "scripts"]
+addopts = "-q --strict-markers"
+
+[tool.coverage.run]
+branch = true
+source = ["blast_radius"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = true
+
+# Module boundaries of ARCHITECTURE §10 and §11 (D-027).
+[tool.importlinter]
+root_package = "blast_radius"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Only parse.apex imports tree-sitter"
+type = "forbidden"
+source_modules = ["blast_radius"]
+forbidden_modules = ["tree_sitter", "tree_sitter_sfapex"]
+ignore_imports = [
+    "blast_radius.parse.apex -> tree_sitter",
+    "blast_radius.parse.apex -> tree_sitter_sfapex",
+]
+
+[[tool.importlinter.contracts]]
+name = "Only extract and ai run subprocesses or open network connections"
+type = "forbidden"
+source_modules = [
+    "blast_radius.cli",
+    "blast_radius.common",
+    "blast_radius.pipeline",
+    "blast_radius.scrub",
+    "blast_radius.parse",
+    "blast_radius.graph",
+    "blast_radius.rules",
+    "blast_radius.report",
+]
+forbidden_modules = ["subprocess", "socket", "http", "urllib", "ssl"]
+# scrub decodes percent-encoded text with urllib.parse only.
+ignore_imports = ["blast_radius.scrub -> urllib"]
+
+[[tool.importlinter.contracts]]
+name = "Rules never import extract"
+type = "forbidden"
+source_modules = ["blast_radius.rules"]
+forbidden_modules = ["blast_radius.extract"]
+
+[[tool.importlinter.contracts]]
+name = "Stages depend downward: report > rules > graph > parse > extract"
+type = "layers"
+layers = [
+    "blast_radius.cli",
+    "blast_radius.pipeline",
+    "blast_radius.report",
+    "blast_radius.rules",
+    "blast_radius.graph",
+    "blast_radius.parse",
+    "blast_radius.extract",
+]
+exhaustive = false
+
+[tool.vulture]
+paths = ["src", "tests", "scripts", "samples/runtime-context-probe/scripts"]
+min_confidence = 60
+# pytest finds these by name.
+ignore_names = ["pytest_addoption", "pytest_configure", "no_network"]
+
+# The Apex grammar has no release with Python bindings, so it is pinned to one commit
+# of aheber/tree-sitter-sfapex (v3.0.2) by its source archive; uv.lock records the
+# archive's hash. Building it needs a C compiler (D-005).
+[tool.uv.sources]
+tree-sitter-sfapex = { url = "https://github.com/aheber/tree-sitter-sfapex/archive/9c07659fb5697b5db8d57a9bd4478e5577baf42c.tar.gz" }
+
+[dependency-groups]
+dev = [
+    "import-linter>=2.17",
+    "lxml-stubs>=0.5.1",
+    "mypy>=2.4.1",
+    "pip-audit>=2.10.1",
+    "pre-commit>=4.7.0",
+    "pre-commit-hooks==6.0.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+    "types-jsonschema>=4.26.0.20261006",
+    "vulture>=2.16",
+]
