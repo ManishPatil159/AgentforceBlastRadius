@@ -1,0 +1,9 @@
+[
+  {
+    "Field": "Contact.National_ID__c",
+    "ParentId": "0PS000000000001GAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Contact"
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "blast-radius snapshot manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["snapshotFormat", "toolVersion", "orgId", "apiVersion", "extractedAt", "source", "fileCounts", "contentHash"],
+  "properties": {
+    "snapshotFormat": {"const": 1},
+    "toolVersion": {"type": "string"},
+    "orgId": {"type": "string"},
+    "apiVersion": {"type": "string", "pattern": "^\\d+\\.0$"},
+    "extractedAt": {"type": "string", "description": "The only volatile field. It is excluded from every hash."},
+    "source": {"enum": ["org", "local"]},
+    "fileCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metadata", "records"],
+      "properties": {"metadata": {"type": "integer", "minimum": 0}, "records": {"type": "integer", "minimum": 0}}
+    },
+    "contentHash": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+  }
+}

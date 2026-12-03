@@ -1,0 +1,32 @@
+[
+  {
+    "ActiveVersionId": "Close_Case-1",
+    "ApiName": "Close_Case",
+    "DurableId": "Close_Case",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "unmanaged",
+    "NamespacePrefix": null,
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "Get_Case_Status-1",
+    "ApiName": "Get_Case_Status",
+    "DurableId": "Get_Case_Status",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "unmanaged",
+    "NamespacePrefix": null,
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "Review_Lead-1",
+    "ApiName": "Review_Lead",
+    "DurableId": "Review_Lead",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "unmanaged",
+    "NamespacePrefix": null,
+    "ProcessType": "AutoLaunchedFlow"
+  }
+]

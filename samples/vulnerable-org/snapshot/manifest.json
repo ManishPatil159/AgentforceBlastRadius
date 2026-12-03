@@ -1,0 +1,13 @@
+{
+  "apiVersion": "68.0",
+  "contentHash": "sha256:a8e7491c39719e43c7c19786157d2ad91408d16f61245be8f48306ff13ee4e56",
+  "extractedAt": "not extracted: built from local files",
+  "fileCounts": {
+    "metadata": 28,
+    "records": 9
+  },
+  "orgId": "local-sample",
+  "snapshotFormat": 1,
+  "source": "local",
+  "toolVersion": "0.0.0"
+}

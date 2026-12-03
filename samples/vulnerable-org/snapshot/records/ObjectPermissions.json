@@ -1,0 +1,52 @@
+[
+  {
+    "ParentId": "0PS000000000001GAA",
+    "PermissionsCreate": false,
+    "PermissionsDelete": false,
+    "PermissionsEdit": false,
+    "PermissionsModifyAllRecords": false,
+    "PermissionsRead": true,
+    "PermissionsViewAllRecords": false,
+    "SobjectType": "Account"
+  },
+  {
+    "ParentId": "0PS000000000001GAA",
+    "PermissionsCreate": false,
+    "PermissionsDelete": false,
+    "PermissionsEdit": false,
+    "PermissionsModifyAllRecords": false,
+    "PermissionsRead": true,
+    "PermissionsViewAllRecords": true,
+    "SobjectType": "Agent_Audit__c"
+  },
+  {
+    "ParentId": "0PS000000000001GAA",
+    "PermissionsCreate": true,
+    "PermissionsDelete": true,
+    "PermissionsEdit": true,
+    "PermissionsModifyAllRecords": false,
+    "PermissionsRead": true,
+    "PermissionsViewAllRecords": false,
+    "SobjectType": "Case"
+  },
+  {
+    "ParentId": "0PS000000000001GAA",
+    "PermissionsCreate": false,
+    "PermissionsDelete": false,
+    "PermissionsEdit": false,
+    "PermissionsModifyAllRecords": false,
+    "PermissionsRead": true,
+    "PermissionsViewAllRecords": false,
+    "SobjectType": "Contact"
+  },
+  {
+    "ParentId": "0PS000000000001GAA",
+    "PermissionsCreate": false,
+    "PermissionsDelete": false,
+    "PermissionsEdit": false,
+    "PermissionsModifyAllRecords": false,
+    "PermissionsRead": true,
+    "PermissionsViewAllRecords": false,
+    "SobjectType": "Lead"
+  }
+]

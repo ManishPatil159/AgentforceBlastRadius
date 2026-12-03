@@ -1,0 +1,835 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "blast-radius report",
+  "description": "The versioned output schema (ARCHITECTURE §7). Arrays are sorted by stable keys. File paths are relative to the snapshot root.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tool",
+    "run",
+    "snapshot",
+    "scope",
+    "agents",
+    "nodes",
+    "edges",
+    "reach",
+    "paths",
+    "findings",
+    "warnings",
+    "coverage"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "0.1.0"
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "const": "blast-radius"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "asOf",
+        "redacted"
+      ],
+      "properties": {
+        "asOf": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "redacted": {
+          "type": "boolean"
+        }
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "orgId",
+        "apiVersion",
+        "contentHash",
+        "source"
+      ],
+      "properties": {
+        "orgId": {
+          "type": "string"
+        },
+        "apiVersion": {
+          "type": "string"
+        },
+        "contentHash": {
+          "$ref": "#/$defs/hash"
+        },
+        "source": {
+          "enum": [
+            "org",
+            "local"
+          ]
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agentTypes",
+        "notes",
+        "assumptions",
+        "notAnalyzed",
+        "inactive",
+        "rulesEvaluated",
+        "rulesNotEvaluated"
+      ],
+      "properties": {
+        "agentTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "assumptions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "verified",
+              "source"
+            ],
+            "properties": {
+              "value": {
+                "type": "string"
+              },
+              "verified": {
+                "type": "boolean"
+              },
+              "source": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "notAnalyzed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "agent",
+              "reason"
+            ],
+            "properties": {
+              "agent": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "inactive": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "agent",
+              "version",
+              "reason"
+            ],
+            "properties": {
+              "agent": {
+                "type": "string"
+              },
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "rulesEvaluated": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rule"
+          }
+        },
+        "rulesNotEvaluated": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rule"
+          }
+        }
+      }
+    },
+    "agents": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "analyzed",
+              "activeVersion",
+              "identities",
+              "summary",
+              "edgeModes"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "analyzed": {
+                "const": true
+              },
+              "activeVersion": {
+                "type": "string"
+              },
+              "identities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "summary": {
+                "$ref": "#/$defs/summary"
+              },
+              "edgeModes": {
+                "type": "object",
+                "description": "This agent's own modes per data edge; an edge's effectiveModes merges every agent.",
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/mode"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "analyzed",
+              "notAnalyzedReason"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "analyzed": {
+                "const": false
+              },
+              "notAnalyzedReason": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/edge"
+      }
+    },
+    "reach": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/reach"
+      }
+    },
+    "paths": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/path"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "overall",
+        "perAgent",
+        "unresolved"
+      ],
+      "properties": {
+        "overall": {
+          "$ref": "#/$defs/counts"
+        },
+        "perAgent": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/counts"
+          }
+        },
+        "unresolved": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "site",
+              "file",
+              "line",
+              "reason"
+            ],
+            "properties": {
+              "site": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "rule": {
+      "enum": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+        "R8"
+      ]
+    },
+    "mode": {
+      "enum": [
+        "user",
+        "systemWithSharing",
+        "systemWithoutSharing"
+      ]
+    },
+    "op": {
+      "enum": [
+        "R",
+        "C",
+        "U",
+        "D",
+        "send"
+      ]
+    },
+    "confidence": {
+      "enum": [
+        "declared",
+        "inferred",
+        "ai-resolved",
+        "unbounded"
+      ]
+    },
+    "severity": {
+      "enum": [
+        "high",
+        "medium",
+        "low",
+        "info"
+      ]
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resolved",
+        "total"
+      ],
+      "properties": {
+        "resolved": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "delete",
+        "write",
+        "read",
+        "lowerBound",
+        "escalations",
+        "unboundedSteps",
+        "untrustedToOutbound",
+        "coverage"
+      ],
+      "properties": {
+        "delete": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "write": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "read": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lowerBound": {
+          "type": "boolean",
+          "description": "True when an unbounded system-mode step exists, so the object counts are minimums."
+        },
+        "escalations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unboundedSteps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "untrustedToOutbound": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "null means not evaluated, which is not the same as zero."
+        },
+        "coverage": {
+          "$ref": "#/$defs/counts"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "line"
+      ],
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "label",
+        "source",
+        "attrs"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "agent",
+            "identity",
+            "topic",
+            "action",
+            "flow",
+            "apexClass",
+            "apexMethod",
+            "prompt",
+            "standardAction",
+            "object",
+            "field",
+            "endpoint",
+            "input",
+            "unbounded"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "source": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "attrs": {
+          "type": "object"
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "from",
+        "to",
+        "modeRule",
+        "effectiveModes",
+        "confidence",
+        "evidence",
+        "reason",
+        "attrs"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "runsAs",
+            "hasTopic",
+            "hasAction",
+            "invokes",
+            "calls",
+            "reads",
+            "creates",
+            "updates",
+            "deletes",
+            "sendsTo",
+            "feeds"
+          ]
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "modeRule": {
+          "enum": [
+            "user",
+            "apiDefault",
+            "unknown",
+            "context",
+            null
+          ]
+        },
+        "effectiveModes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mode"
+          },
+          "description": "Data and sendsTo edges, and edges into an unbounded node: the modes the operation may run in. Empty otherwise."
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidence"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "attrs": {
+          "type": "object"
+        }
+      }
+    },
+    "reach": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent",
+        "identity",
+        "target",
+        "op",
+        "mode",
+        "modes",
+        "basis",
+        "grantedBy",
+        "confidence",
+        "paths",
+        "pathsTruncated"
+      ],
+      "properties": {
+        "agent": {
+          "type": "string"
+        },
+        "identity": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "op": {
+          "$ref": "#/$defs/op"
+        },
+        "mode": {
+          "$ref": "#/$defs/mode"
+        },
+        "modes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mode"
+          }
+        },
+        "basis": {
+          "enum": [
+            "permission",
+            "escalation",
+            "blocked"
+          ]
+        },
+        "grantedBy": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidence"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pathsTruncated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "path": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "agent",
+        "identity",
+        "target",
+        "op",
+        "edges",
+        "contexts",
+        "mode",
+        "confidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "p: plus a SHA-256 prefix over the edge ids, target, op and mode. Edges into an unbounded node are shared by many targets, so the edge ids alone don't identify a path."
+        },
+        "agent": {
+          "type": "string"
+        },
+        "identity": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "op": {
+          "enum": [
+            "R",
+            "C",
+            "U",
+            "D",
+            "send",
+            "any"
+          ]
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "contexts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mode"
+          }
+        },
+        "mode": {
+          "$ref": "#/$defs/mode"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidence"
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "rule",
+        "severity",
+        "confidence",
+        "agent",
+        "identity",
+        "subject",
+        "title",
+        "explanation",
+        "dependsOn",
+        "paths",
+        "grantedBy",
+        "suppressed",
+        "fix"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "rule": {
+          "$ref": "#/$defs/rule"
+        },
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidence"
+        },
+        "agent": {
+          "type": "string"
+        },
+        "identity": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string",
+          "description": "The node the finding is about."
+        },
+        "title": {
+          "type": "string"
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Unverified assumptions, by name in scope.assumptions."
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "grantedBy": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "suppressed": {
+          "type": "null",
+          "description": "Suppressions are not read yet."
+        },
+        "fix": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "summary",
+            "permissionDiff"
+          ],
+          "properties": {
+            "summary": {
+              "type": "string"
+            },
+            "permissionDiff": {
+              "type": "null",
+              "description": "The least-privilege diff is not computed yet."
+            }
+          }
+        }
+      }
+    }
+  }
+}

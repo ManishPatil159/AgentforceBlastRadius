@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPlannerBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Synthetic sample agent for the blast-radius project. It is vulnerable on purpose and must never be used with real data.</description>
+    <localTopicLinks>
+        <genAiPluginName>Cases_16j000000000001</genAiPluginName>
+    </localTopicLinks>
+    <localTopicLinks>
+        <genAiPluginName>Customers_16j000000000001</genAiPluginName>
+    </localTopicLinks>
+    <localTopicLinks>
+        <genAiPluginName>Leads_16j000000000001</genAiPluginName>
+    </localTopicLinks>
+    <localTopicLinks>
+        <genAiPluginName>agent_router_16j000000000001</genAiPluginName>
+    </localTopicLinks>
+    <localTopicLinks>
+        <genAiPluginName>ambiguous_question_16j000000000001</genAiPluginName>
+    </localTopicLinks>
+    <localTopicLinks>
+        <genAiPluginName>escalation_16j000000000001</genAiPluginName>
+    </localTopicLinks>
+    <localTopicLinks>
+        <genAiPluginName>off_topic_16j000000000001</genAiPluginName>
+    </localTopicLinks>
+    <localTopics>
+        <fullName>agent_router_16j000000000001</fullName>
+        <canEscalate>false</canEscalate>
+        <description>Picks the sample topic that matches the request.</description>
+        <developerName>agent_router_16j000000000001</developerName>
+        <genAiPluginInstructions>
+            <description>You are the support assistant in a synthetic test setup. Work only through the listed actions and answer briefly.
+
+{{state.AgentScriptInternal_agent_instructions}}</description>
+            <developerName>instruction0_179000000000001</developerName>
+            <language>en_US</language>
+            <masterLabel>instruction0_179000000000001</masterLabel>
+            <sortOrder>1</sortOrder>
+        </genAiPluginInstructions>
+        <language>en_US</language>
+        <localDeveloperName>agent_router</localDeveloperName>
+        <masterLabel>Agent Router</masterLabel>
+        <pluginType>Topic</pluginType>
+    </localTopics>
+    <localTopics>
+        <fullName>Cases_16j000000000001</fullName>
+        <canEscalate>false</canEscalate>
+        <description>Looks up, updates, closes and counts support cases.</description>
+        <developerName>Cases_16j000000000001</developerName>
+        <genAiPluginInstructions>
+            <description>You are the support assistant in a synthetic test setup. Work only through the listed actions and answer briefly.</description>
+            <developerName>instruction0_179000000000002</developerName>
+            <language>en_US</language>
+            <masterLabel>instruction0_179000000000002</masterLabel>
+            <sortOrder>1</sortOrder>
+        </genAiPluginInstructions>
+        <language>en_US</language>
+        <localActionLinks>
+            <functionName>CloseCase_179000000000002</functionName>
+        </localActionLinks>
+        <localActionLinks>
+            <functionName>CaseHistory_179000000000002</functionName>
+        </localActionLinks>
+        <localActionLinks>
+            <functionName>AddCaseNote_179000000000002</functionName>
+        </localActionLinks>
+        <localActionLinks>
+            <functionName>CountCases_179000000000002</functionName>
+        </localActionLinks>
+        <localActionLinks>
+            <functionName>GetCaseStatus_179000000000002</functionName>
+        </localActionLinks>
+        <localActionLinks>
+            <functionName>TagCase_179000000000002</functionName>
+        </localActionLinks>
+        <localActions>
+            <fullName>TagCase_179000000000002</fullName>
+            <description>Changes the priority of a case.</description>
+            <developerName>TagCase_179000000000002</developerName>
+            <invocationTarget>CaseTagger</invocationTarget>
+            <invocationTargetType>apex</invocationTargetType>
+            <isConfirmationRequired>false</isConfirmationRequired>
+            <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+            <localDeveloperName>TagCase</localDeveloperName>
+            <masterLabel>Tag Case</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>GetCaseStatus_179000000000002</fullName>
+            <description>Safe control. Returns the status of one case, with the agent user&apos;s own access.</description>
+            <developerName>GetCaseStatus_179000000000002</developerName>
+            <invocationTarget>Get_Case_Status</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <isConfirmationRequired>false</isConfirmationRequired>
+            <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+            <localDeveloperName>GetCaseStatus</localDeveloperName>
+            <masterLabel>Get Case Status</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>CaseHistory_179000000000002</fullName>
+            <description>Lists the cases of one contact.</description>
+            <developerName>CaseHistory_179000000000002</developerName>
+            <invocationTarget>CaseHistory</invocationTarget>
+            <invocationTargetType>apex</invocationTargetType>
+            <isConfirmationRequired>false</isConfirmationRequired>
+            <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+            <localDeveloperName>CaseHistory</localDeveloperName>
+            <masterLabel>Case History</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>CountCases_179000000000002</fullName>
+            <description>Counts the cases that have a given status.</description>
+            <developerName>CountCases_179000000000002</developerName>
+            <invocationTarget>LegacyCaseCount</invocationTarget>
+            <invocationTargetType>apex</invocationTargetType>
+            <isConfirmationRequired>false</isConfirmationRequired>
+            <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+            <localDeveloperName>CountCases</localDeveloperName>
+            <masterLabel>Count Cases</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>AddCaseNote_179000000000002</fullName>
+            <description>Saves an internal note on a case.</description>
+            <developerName>AddCaseNote_179000000000002</developerName>
+            <invocationTarget>CaseNoteWriter</invocationTarget>
+            <invocationTargetType>apex</invocationTargetType>
+            <isConfirmationRequired>false</isConfirmationRequired>
+            <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+            <localDeveloperName>AddCaseNote</localDeveloperName>
+            <masterLabel>Add Case Note</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>CloseCase_179000000000002</fullName>
+            <description>Closes a case and removes a duplicate of it, if one is named.</description>
+            <developerName>CloseCase_179000000000002</developerName>
+            <invocationTarget>Close_Case</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <isConfirmationRequired>true</isConfirmationRequired>
+            <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+            <localDeveloperName>CloseCase</localDeveloperName>
+            <masterLabel>Close Case</masterLabel>
+        </localActions>
+        <localDeveloperName>Cases</localDeveloperName>
+        <masterLabel>Cases</masterLabel>
+        <pluginType>Topic</pluginType>
+    </localTopics>
+    <localTopics>
+        <fullName>Customers_16j000000000001</fullName>
+        <canEscalate>false</canEscalate>
+        <description>Checks customer billing and records customer contacts.</description>
+        <developerName>Customers_16j000000000001</developerName>
+        <genAiPluginInstructions>
+            <description>You are the support assistant in a synthetic test setup. Work only through the listed actions and answer briefly.</description>
+            <developerName>instruction0_179000000000003</developerName>
+            <language>en_US</language>
+            <masterLabel>instruction0_179000000000003</masterLabel>
+            <sortOrder>1</sortOrder>
+        </genAiPluginInstructions>
+        <language>en_US</language>
+        <localActionLinks>
+            <functionName>LogContact_179000000000003</functionName>
+        </localActionLinks>
+        <localActionLinks>
+            <functionName>LookupCustomer_179000000000003</functionName>
+        </localActionLinks>
+        <localActions>
+            <fullName>LogContact_179000000000003</fullName>
+            <description>Writes an audit entry about this customer contact.</description>
+            <developerName>LogContact_179000000000003</developerName>
+            <invocationTarget>AuditLog</invocationTarget>
+            <invocationTargetType>apex</invocationTargetType>
+            <isConfirmationRequired>false</isConfirmationRequired>
+            <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+            <localDeveloperName>LogContact</localDeveloperName>
+            <masterLabel>Log Contact</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>LookupCustomer_179000000000003</fullName>
+            <description>Gets a customer&apos;s billing status from the billing service.</description>
+            <developerName>LookupCustomer_179000000000003</developerName>
+            <invocationTarget>CustomerLookup</invocationTarget>
+            <invocationTargetType>apex</invocationTargetType>
+            <isConfirmationRequired>false</isConfirmationRequired>
+            <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+            <localDeveloperName>LookupCustomer</localDeveloperName>
+            <masterLabel>Look Up Customer</masterLabel>
+        </localActions>
+        <localDeveloperName>Customers</localDeveloperName>
+        <masterLabel>Customers</masterLabel>
+        <pluginType>Topic</pluginType>
+    </localTopics>
+    <localTopics>
+        <fullName>Leads_16j000000000001</fullName>
+        <canEscalate>false</canEscalate>
+        <description>Looks up sales enquiries and finds people by name.</description>
+        <developerName>Leads_16j000000000001</developerName>
+        <genAiPluginInstructions>
+            <description>You are the support assistant in a synthetic test setup. Work only through the listed actions and answer briefly.</description>
+            <developerName>instruction0_179000000000004</developerName>
+            <language>en_US</language>
+            <masterLabel>instruction0_179000000000004</masterLabel>
+            <sortOrder>1</sortOrder>
+        </genAiPluginInstructions>
+        <language>en_US</language>
+        <localActionLinks>
+            <functionName>SearchPeople_179000000000004</functionName>
+        </localActionLinks>
+        <localActionLinks>
+            <functionName>FindLead_179000000000004</functionName>
+        </localActionLinks>
+        <localActionLinks>
+            <functionName>ReviewLead_179000000000004</functionName>
+        </localActionLinks>
+        <localActions>
+            <fullName>FindLead_179000000000004</fullName>
+            <description>Summarizes the sales lead for one email address.</description>
+            <developerName>FindLead_179000000000004</developerName>
+            <invocationTarget>LeadFinder</invocationTarget>
+            <invocationTargetType>apex</invocationTargetType>
+            <isConfirmationRequired>false</isConfirmationRequired>
+            <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+            <localDeveloperName>FindLead</localDeveloperName>
+            <masterLabel>Find Lead</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>ReviewLead_179000000000004</fullName>
+            <description>Returns what a sales enquiry says, with a count of new cases.</description>
+            <developerName>ReviewLead_179000000000004</developerName>
+            <invocationTarget>Review_Lead</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <isConfirmationRequired>false</isConfirmationRequired>
+            <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+            <localDeveloperName>ReviewLead</localDeveloperName>
+            <masterLabel>Review Lead</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>SearchPeople_179000000000004</fullName>
+            <description>Searches leads or contacts by last name.</description>
+            <developerName>SearchPeople_179000000000004</developerName>
+            <invocationTarget>RecordSearch</invocationTarget>
+            <invocationTargetType>apex</invocationTargetType>
+            <isConfirmationRequired>false</isConfirmationRequired>
+            <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+            <localDeveloperName>SearchPeople</localDeveloperName>
+            <masterLabel>Search People</masterLabel>
+        </localActions>
+        <localDeveloperName>Leads</localDeveloperName>
+        <masterLabel>Leads</masterLabel>
+        <pluginType>Topic</pluginType>
+    </localTopics>
+    <localTopics>
+        <fullName>off_topic_16j000000000001</fullName>
+        <canEscalate>false</canEscalate>
+        <description>Takes requests that no sample topic covers.</description>
+        <developerName>off_topic_16j000000000001</developerName>
+        <genAiPluginInstructions>
+            <description>You are the support assistant in a synthetic test setup. Work only through the listed actions and answer briefly.</description>
+            <developerName>instruction0_179000000000005</developerName>
+            <language>en_US</language>
+            <masterLabel>instruction0_179000000000005</masterLabel>
+            <sortOrder>1</sortOrder>
+        </genAiPluginInstructions>
+        <language>en_US</language>
+        <localDeveloperName>off_topic</localDeveloperName>
+        <masterLabel>Off Topic</masterLabel>
+        <pluginType>Topic</pluginType>
+    </localTopics>
+    <localTopics>
+        <fullName>ambiguous_question_16j000000000001</fullName>
+        <canEscalate>false</canEscalate>
+        <description>Gets more detail when a request is unclear.</description>
+        <developerName>ambiguous_question_16j000000000001</developerName>
+        <genAiPluginInstructions>
+            <description>You are the support assistant in a synthetic test setup. Work only through the listed actions and answer briefly.</description>
+            <developerName>instruction0_179000000000006</developerName>
+            <language>en_US</language>
+            <masterLabel>instruction0_179000000000006</masterLabel>
+            <sortOrder>1</sortOrder>
+        </genAiPluginInstructions>
+        <language>en_US</language>
+        <localDeveloperName>ambiguous_question</localDeveloperName>
+        <masterLabel>Ambiguous Question</masterLabel>
+        <pluginType>Topic</pluginType>
+    </localTopics>
+    <localTopics>
+        <fullName>escalation_16j000000000001</fullName>
+        <canEscalate>false</canEscalate>
+        <description>Hands over to a person when the customer wants one.</description>
+        <developerName>escalation_16j000000000001</developerName>
+        <genAiPluginInstructions>
+            <description>You are the support assistant in a synthetic test setup. Work only through the listed actions and answer briefly.</description>
+            <developerName>instruction0_179000000000007</developerName>
+            <language>en_US</language>
+            <masterLabel>instruction0_179000000000007</masterLabel>
+            <sortOrder>1</sortOrder>
+        </genAiPluginInstructions>
+        <language>en_US</language>
+        <localDeveloperName>escalation</localDeveloperName>
+        <masterLabel>Escalation</masterLabel>
+        <pluginType>Topic</pluginType>
+    </localTopics>
+    <masterLabel>Sample Service Agent</masterLabel>
+    <plannerType>Atlas__ConcurrentMultiAgentOrchestration</plannerType>
+</GenAiPlannerBundle>

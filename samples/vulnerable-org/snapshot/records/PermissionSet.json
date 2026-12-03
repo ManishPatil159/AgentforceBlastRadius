@@ -1,0 +1,14 @@
+[
+  {
+    "Id": "0PS000000000001GAA",
+    "IsCustom": true,
+    "IsOwnedByProfile": false,
+    "Label": "Support Agent Access",
+    "Name": "Support_Agent_Access",
+    "NamespacePrefix": null,
+    "PermissionSetGroupId": null,
+    "PermissionsModifyAllData": false,
+    "PermissionsViewAllData": false,
+    "ProfileId": null
+  }
+]

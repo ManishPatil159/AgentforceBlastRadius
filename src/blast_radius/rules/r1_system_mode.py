@@ -1,0 +1,101 @@
+"""R1, system-mode escalation: a reachable step runs, or may run, in system mode.
+
+One finding per Flow, Apex class or other node that owns such a step.
+"""
+
+from __future__ import annotations
+
+from blast_radius.common import Json
+from blast_radius.graph.model import OPERATIONS, SYSTEM_MODES, weakest
+from blast_radius.graph.reach import Candidate
+from blast_radius.rules import RuleInput, finding
+
+_VERBS = {"R": "reads", "C": "creates", "U": "updates", "D": "deletes"}
+_KINDS = {
+    "flow": "Flow",
+    "apexClass": "Apex class",
+    "action": "Action",
+    "topic": "Topic",
+    "agent": "Agent",
+}
+_USER_MODE_FLOW = (
+    "If this Flow doesn't need elevated access, set its run context to User Context–Enforces User "
+    "Permissions (runInMode UserMode, API 68.0 or later)."
+)
+
+
+_REVIEW_FIX = (
+    "Review this step by hand. Make sure its database operations enforce user mode unless "
+    "elevated access is really needed."
+)
+
+
+def evaluate(data: RuleInput) -> list[Json]:
+    """One finding per node that owns a reachable step running, or maybe running, in system mode."""
+    owners: dict[str, set[str]] = {}
+    for steps in data.walk.steps.values():
+        for step in steps:
+            edge = data.edges[step.edge]
+            # Outbound steps are R6's; R1 is about data reach.
+            if SYSTEM_MODES.intersection(step.modes) and edge["type"] != "sendsTo":
+                owners.setdefault(edge["from"], set()).add(step.edge)
+    return [_finding(data, owner, edge_ids) for owner, edge_ids in sorted(owners.items())]
+
+
+def _finding(data: RuleInput, owner: str, edge_ids: set[str]) -> Json:
+    node = data.nodes[owner]
+    kind = _KINDS.get(node["type"], node["type"])
+    name = owner.split(":", 1)[1]
+
+    def unresolved(edge_id: str) -> bool:
+        return bool(data.nodes[data.edges[edge_id]["to"]]["type"] == "unbounded")
+
+    known = sorted(
+        f"{_VERBS[OPERATIONS[data.edges[e]['type']]]} {data.edges[e]['to'].split(':', 1)[1]}"
+        for e in edge_ids
+        if data.edges[e]["type"] in OPERATIONS and not unresolved(e)
+    )
+    unknown = sorted({str(data.edges[e]["reason"]) for e in edge_ids if unresolved(e)})
+    sentences = []
+    if known:
+        sentences.append(
+            f"{kind} {name} has steps that run in system mode when this agent reaches it, so "
+            f"the agent user's permissions don't limit them: it {', '.join(dict.fromkeys(known))}."
+        )
+    if unknown:
+        sentences.append(" ".join(unknown))
+    writes = any(data.edges[e]["type"] != "reads" for e in edge_ids)
+    evidence = _evidence(data, edge_ids)
+    return finding(
+        data,
+        "R1",
+        owner,
+        subject=owner,
+        severity="high" if writes else "medium",
+        confidence=_confidence(evidence, unknown),
+        title=f"{'System-mode' if known else 'Unresolved system-mode'} step: {kind} {name}",
+        explanation=" ".join(sentences),
+        fix=_USER_MODE_FLOW if node["type"] == "flow" and known else _REVIEW_FIX,
+        evidence=evidence,
+    )
+
+
+def _confidence(evidence: list[Candidate], unknown: list[str]) -> str:
+    """Unbounded if a step is unresolved, else the weakest confidence on its paths."""
+    if unknown or not evidence:
+        return "unbounded"
+    return weakest([c.confidence for c in evidence])
+
+
+def _evidence(data: RuleInput, edge_ids: set[str]) -> list[Candidate]:
+    """Per step, its system-mode path: declared paths before assumed ones, then the first found."""
+    evidence = []
+    for edge_id in sorted(edge_ids):
+        matches = [
+            c
+            for c in data.candidates
+            if c.edges[-1] == edge_id and c.contribution.mode in SYSTEM_MODES
+        ]
+        if matches:
+            evidence.append(min(matches, key=lambda c: (c.assumed, c.order)))
+    return evidence
