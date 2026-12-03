@@ -1,0 +1,369 @@
+# Decisions
+
+Short decision records. Each one names the concrete problem it solves today. All records up to D-021 were **accepted on 2026-11-29** with `ARCHITECTURE.md` (Revision 3). A record changed by a later revision carries that revision's mark, from **(rev 2)** to **(rev 15)** (see the revision history in `ARCHITECTURE.md`). New decisions start as `proposed` until they are accepted in review.
+
+---
+
+## D-001 Python 3.11+ end to end; vanilla JS only inside the HTML explorer (rev 2)
+- **Status:** accepted in the Milestone 0 review (2026-11-29). It replaces the Revision 1 TypeScript proposal.
+- **Problem:** we need one language for extraction (driving the `sf` CLI), XML and Apex parsing with exact line numbers, graph analysis and report generation, plus a small offline interactive page.
+- **Decision:**
+  - The whole pipeline (extract, parse, graph, analyze, report) is in **Python 3.11+**.
+  - The HTML explorer is a small amount of **vanilla JavaScript with no build step**: no framework, no CDN, everything inlined in the HTML file. The explorer only reads the report JSON embedded in the page.
+  - The report's **JSON Schema is the single source of truth** for the output shape. It replaces Revision 1's shared TypeScript types.
+- **Why Python rather than TypeScript:**
+  - TypeScript was preferred for fit with the `sf` CLI ecosystem, but we only call `sf … --json` as a child process (D-003), so the tool's language is not coupled to the CLI's.
+  - Python gives line-accurate XML parsing (`lxml` `sourceline`) and mature tree-sitter bindings for the Apex grammar (D-005).
+  - `uv`/`uvx` gives a one-command offline demo.
+- **Trade-off:**
+  - The explorer's JavaScript has no static types. This is mitigated by keeping it small (render and filter only) and by testing the embedded JSON against the schema.
+  - Users need `uv` (or Python 3.11+) in addition to the `sf` CLI.
+
+## D-002 Stages exchange plain JSON files; graph in memory only
+- **Status:** accepted
+- **Problem:** results must be reproducible and debuggable, and the rules forbid databases, servers and graph databases.
+- **Decision:** five stages (extract → parse → graph → analyze → report), each reading and writing JSON on disk. The graph is built in memory per run.
+- **Why:** each stage can be tested from fixture files, a failing run leaves inspectable intermediate files, and the sample snapshot can feed stage 2 directly, so the demo needs no org.
+
+## D-003 Standalone Python CLI that shells out to `sf`; no `sf` plugin in v0.1 (rev 2)
+- **Status:** accepted
+- **Problem:** we need org auth and metadata retrieval without reimplementing auth, and a `blast-radius` command.
+- **Decision:** a standalone Python CLI (`blast-radius`, installed with `uv`) that runs `sf … --json` via `subprocess` for `project retrieve start` and `data query`.
+- **Why:** it reuses the user's existing `sf` login with no auth code of our own.
+- **Trade-off:** we depend on the shape of the `sf` CLI's `--json` output. Extraction tests pin it with recorded fixtures.
+
+## D-004 Minimal dependencies; standard library first (rev 2)
+- **Status:** accepted
+- **Problem:** every dependency is supply-chain and maintenance risk for a security tool.
+- **Decision:**
+  - **CLI:** `argparse` (stdlib).
+  - **Hashing, child processes, JSON:** `hashlib`, `subprocess`, `json` (stdlib).
+  - **XML: `lxml`** (runtime dependency), chosen for element `sourceline` (every fact needs a line number). Org metadata is untrusted input, so one shared hardened parser is used everywhere: `etree.XMLParser(resolve_entities=False, no_network=True, huge_tree=False, load_dtd=False, dtd_validation=False)`. A test checks that external entities and DTD fetches are refused.
+    - *Alternative not chosen:* `defusedxml`. It hardens the stdlib parsers, but `xml.etree` doesn't expose source line numbers, and `defusedxml.lxml` is deprecated. The `lxml` parser options above give the same protections (no entity expansion, no network, no huge trees).
+  - **JSON Schema validation: `jsonschema`** (runtime dependency), used only for the public boundaries: the snapshot manifest, the project config and the final report (D-017).
+  - **Apex parsing:** tree-sitter (D-005).
+  - **Packaging:** `pyproject.toml` managed with `uv`; the one-command demo is `uvx blast-radius demo` (D-020). Check that the PyPI name is free before Milestone 10.
+  - **Dev only:** `pytest`, `ruff`, and `mypy --strict` (or `pyright` strict; pick one in Milestone 2).
+  - **HTML explorer:** no framework, no D3, no CDN (D-001).
+- Every runtime dependency gets its own record here when it is first added, with exact version pins and the lockfile (`uv.lock`) committed.
+
+## D-005 Apex parsing with tree-sitter-sfapex (rev 2)
+- **Status:** accepted. Install method decided by the spike on 2026-12-02 (outcome below).
+- **Problem:** we need sharing declarations, SOQL/SOSL (objects, fields, `WITH USER_MODE`), DML, callouts, method calls and dynamic-query sites, all with exact line numbers. Wrong parsing silently shrinks the blast radius.
+- **Decision:** use the tree-sitter Apex grammar from `aheber/tree-sitter-sfapex` through the Python `tree-sitter` bindings, wrapped in one module (`blast_radius/parse/apex`). No other module imports tree-sitter.
+- **Error handling:** tree-sitter tolerates errors instead of failing. **Any `ERROR` or `MISSING` node inside reachable code makes that site `unbounded` with reason "parse error". It is never skipped.**
+- **Install options to evaluate (record the outcome here):**
+  1. `tree-sitter-language-pack`, with the Apex parser pre-downloaded and pinned.
+     - *For:* prebuilt wheels on all platforms, so `uvx` works without a C compiler.
+     - *Against:* bundles many grammars we don't need, and we must confirm that it never fetches a parser at runtime and that it pins the exact sfapex grammar version.
+  2. Build the sfapex Python binding from a pinned git tag.
+     - *For:* exact grammar pin and a small footprint.
+     - *Against:* without wheels we publish ourselves, `uvx` users need a C toolchain, which breaks the one-command demo on Windows.
+- **Hard requirements, whichever option wins:**
+  - The tool never downloads anything during a scan.
+  - Installs are reproducible from `uv.lock`.
+  - The grammar version is pinned and reported in `--version` output.
+- **Verify:** the grammar parses inline SOQL and SOSL inside Apex (SOURCES C14).
+- **Outcome (spike, 2026-12-02):** option 2. `tree-sitter-language-pack` 1.28.0 ships no Apex parser in its wheel; it downloads grammars into a user cache, which breaks "never downloads during a scan". `aheber/tree-sitter-sfapex` has Python bindings only on `main` (none in its tags), so it is pinned to commit `9c07659` (v3.0.2) through GitHub's source archive, whose SHA-256 `uv.lock` records, plus `tree-sitter==0.27.0`. `--version` reports the grammar. **Cost:** installing needs a C compiler (MSVC Build Tools on Windows) until wheels exist; the one-command `uvx` demo waits for them.
+
+## D-006 Snapshot = source-format metadata + normalized query results + manifest
+- **Status:** accepted
+- **Problem:** the sample org, org extractions and the offline demo must all feed the same parser, and two extractions of an unchanged org must be identical.
+- **Decision:**
+  - `snapshot/metadata/` in SFDX source format.
+  - `snapshot/records/*.json`, with audit fields stripped and rows sorted.
+  - `snapshot/manifest.json`, whose only volatile field is `extractedAt` (excluded from all hashes).
+
+## D-007 Execution mode is decided at each operation site (rev 15)
+- **Status:** accepted
+- **Problem:**
+  - One Apex class can mix `WITH USER_MODE` queries and system-mode DML. A class-level mode would either hide escalations or invent them.
+  - Revision 2's "a path's mode is its most privileged step" got best-practice code wrong. A system-mode class that queries `WITH USER_MODE` was reported as an escalation because of its caller. It also made the least-privilege diff recommend removing permissions such queries need.
+- **Decision:**
+  - Each data and `sendsTo` edge has a `modeRule`:
+    - `user` when the site itself enforces user mode (`WITH USER_MODE`, `AccessLevel.USER_MODE`, `as user`)
+    - `apiDefault` for a database operation with no explicit mode in a class at API 67.0 or later (rev 14)
+    - `unknown` for a database operation whose access level isn't a literal (rev 15): reach takes the node's context, the diff takes `user`
+    - `context` otherwise, meaning it runs in its node's context. This includes explicit system mode (`WITH SYSTEM_MODE`, `as system`, `AccessLevel.SYSTEM_MODE`), which runs with the class's sharing setting, and operations with no explicit mode at API 66.0 and earlier
+  - **An operation's mode comes from its own class's API version** (rev 14; SOURCES C22, verified). At API 67.0 and later the default is user mode, enforcing object permissions, field-level security and sharing, whatever the class's sharing keyword says. At 66.0 and earlier it is system mode. `WITH SECURITY_ENFORCED` isn't allowed at 67.0 and later: it gets a warning there and is then treated as having no stated mode (rev 15).
+  - **Mixed-version chains** (rev 14): that the rule is per class is an interpretation to verify (SOURCES C25). Until then, reach counts an `apiDefault` operation as `user` only if the Apex entry class (the first Apex class on the path, even when a Flow calls it; rev 15) is also at API 67.0 or later; the diff always takes `user` (D-009).
+  - Each logic node has a `contextRule`:
+    - fixed for Flow `SystemModeWithSharing`/`SystemModeWithoutSharing` and Apex `with sharing`/`without sharing`
+    - fixed `user` for Flow `runInMode = UserMode` (**User Context–Enforces User Permissions**) at API ≥ 68.0: it never inherits, even from a system-context caller (rev 8–9; SOURCES C5, C18)
+    - `inherit` for Flow `DefaultMode` and prompt-template grounding
+    - `unknown` for an unrecognised Flow `runInMode` value, resolved per D-009 with a report warning (rev 8)
+    - Apex-specific rules (rev 4–6; ARCHITECTURE §5.1, SOURCES C6 **verified**):
+      - `with` / `without sharing`: the class's own setting, whoever calls it.
+      - `inherited sharing`: `systemWithSharing` at an entry point; otherwise the caller's context.
+      - No declaration, resolved by the first rule that matches (`UNDECLARED_SHARING_DEFAULT_WITH_FROM_API = 67.0`, rev 5):
+        1. extends a class → follow the nearest declaring ancestor's rule, where `inherited sharing` counts as a declaration (entry → `systemWithSharing`; called → the caller's mode)
+        2. API ≥ 67.0 in the class or anywhere in its inheritance chain (the class and its ancestors only, never subclasses) → `systemWithSharing`
+        - Rule 1 before rule 2 is a conservative interpretation: the guide doesn't cover a declared ancestor and an API ≥ 67.0 class in the same chain (rev 6).
+        3. otherwise → `systemWithoutSharing` at an entry point, the caller's mode when called
+      - The declaration on the class that **defines** the executing method applies. Inner classes don't take their container's mode. Sharing declarations never enforce object or field permissions.
+      - An agent action that invokes Apex directly makes it an **entry point**. Apex called from a Flow is called in the Flow's context.
+  - Inherited contexts resolve up the call chain either to an Apex entry point or to the constant **`AGENT_RUNTIME_CONTEXT`**: the context the Agentforce runtime invokes Flow and prompt-template actions in (SOURCES C5). It replaces `AGENT_ACTION_FLOW_DEFAULT_MODE`.
+  - **At API 66.0 and earlier,** Apex doesn't enforce object or field permissions by default, in any sharing mode (rev 14; before, this was stated for every version). Sharing declarations never enforce them at any version. So Apex that inherits a `user` context has the node context `systemWithSharing`, and an Apex operation is `user` only through a user-mode signal or the default at API 67.0 and later.
+  - `Path.mode` is the effective mode of the path's final operation. `Reach.mode` is the most privileged effective operation mode across all paths.
+
+## D-008 Running identity is a node keyed by agent, not by username (rev 2)
+- **Status:** accepted
+- **Problem:**
+  - v0.1 covers Service Agents (one fixed user), but Employee Agents (which run as the invoking user) must be addable without changing the output schema.
+  - Usernames make bad IDs: sandbox usernames get a suffix, which breaks sandbox-vs-production diffs, and they leak company domains into shared reports.
+- **Decision:**
+  - `identity:agent-user:<AgentDeveloperName>` nodes with `identityKind: "fixedUser"`; later `identity:invoking-user:<AgentDeveloperName>` with `identityKind: "invokingUser"`.
+  - Username and user ID are attributes only.
+  - `--redact` masks usernames, user IDs and the org ID in all outputs, using deterministic pseudonyms.
+  - R8 (shared agent user) groups identities by the `userId` attribute (or its pseudonym).
+  - No resolver interface or plugin layer is added now.
+
+## D-009 Conservative defaults for unknowns (rev 15)
+- **Status:** accepted
+- **Problem:** "no findings" must never mean "we didn't understand it".
+- **Decision:**
+  - Unresolved targets, dynamic code and parse errors produce `unbounded` nodes and edges. They count against coverage and assume the worst case: full user permissions in user mode, unbounded escalation in system mode.
+  - Unverified Salesforce behavior defaults to the more privileged interpretation until an official source is recorded in `SOURCES.md`. Specifically:
+    - **Standard actions** are treated as `systemWithoutSharing`, or as `unbounded` when their target can't be bounded. An action gets `user` mode only after an official source is recorded in SOURCES C13.
+    - **The agent runtime context** is the named constant `AGENT_RUNTIME_CONTEXT = systemWithoutSharing` (SOURCES C5). Flow `DefaultMode` and inheriting Apex resolve to it (D-007).
+      - Official sources now confirm the running user (the agent user), but not the context a `DefaultMode` flow gets under the agent runtime.
+      - The constant stays unverified. The §11 experiment that could settle it is optional and doesn't block Milestone 1 (rev 8).
+    - **Unrecognised Flow `runInMode` values** (rev 8) are `unknown`: `systemWithoutSharing` for reach, may-be-`user` for the diff, plus a report warning. Never a crash, never `user` for reach.
+      - `UserMode` is a known value since rev 9 (SOURCES C18). A flow carrying it below API 68.0 is treated as `DefaultMode`, with a warning.
+    - **Undeclared Apex sharing** was handled this way until SOURCES C6 was verified (2026-11-29, rev 5). It now uses the verified rules, with `UNDECLARED_SHARING_DEFAULT_WITH_FROM_API = 67.0` switched on (D-007). Where the verified rules and the tool's rule order could disagree (for example, a declared `without sharing` ancestor above an API ≥ 67.0 class), the more privileged result applies.
+    - **Managed Flows without source** (rev 10) take their context from `FlowVersionView.RunInMode` only when it holds a known value. **Empty is `unknown`** (the cautious mode), not `DefaultMode`, until a source says what empty means (SOURCES C21).
+    - **SetupEntityAccess** never removes reach until its enforcement by the agent runtime is verified.
+    - **Apex mixed-version chains** (rev 14, SOURCES C25): a database operation with no explicit mode, in a class at API 67.0 or later, counts as `user` for reach only if the Apex entry class is also at 67.0 or later. Otherwise it is system mode.
+    - **Apex access levels that aren't literals** (rev 15): system mode for reach, `user` for the diff.
+  - **The direction flips for the least-privilege diff** (D-014). There, each unverified assumption takes its **least** privileged plausible value (for example `AGENT_RUNTIME_CONTEXT = user`, standard actions possibly user mode, an `unknown` Flow run context possibly user mode, an Apex operation with no explicit mode at API 67.0 or later, or with an access level that isn't a literal, always `user`), so the tool never advises removing a permission that might be needed.
+
+## D-010 Layout computed at report time in Python (rev 2)
+- **Status:** accepted
+- **Problem:** the HTML must be offline, deterministic and testable. Force-directed layouts in the browser are neither deterministic nor testable.
+- **Decision:** the path layout (layered, left to right) is computed in Python with stable ordering, and the coordinates are embedded in the HTML. The explorer only renders and filters.
+- **Revised (2026-12-02):** the radius layout is dropped; it didn't work for this data. The page leads with an access matrix, and the path diagram merges an action with its target when it is the target's only caller, orders each column by barycentre, gives links that skip a column a waypoint slot in it so no link crosses a box, and draws all unanalyzed reach into one "Unknown objects" box.
+- **Revised again (2026-12-02):** an "All agents" tab comes first. The path diagram drops the topic and action columns (they become a label on each logic box) and shows Logic → Data → the agent user's permission for each object and operation; edge labels are words.
+
+## D-011 Read-only org access is project policy, enforced in code where possible
+- **Status:** accepted (Milestone 0, 2026-11-29)
+- **Problem:** the tool and its scripts run against real orgs; one write command would break the read-only promise.
+- **Decision:**
+  - The policy is written in CONTRIBUTING.md and SECURITY.md, with the list of `sf` commands that are never run: deploy, delete, data writes, anonymous Apex, org create/delete/refresh, user and permission assignment, package install/uninstall, agent activate/publish/preview/test, community publish, and raw `sf api request`.
+  - `sf api request` is on the list because it can issue arbitrary writes; read-only queries go through `sf data query`.
+  - Enforcement: an import-linter contract limits subprocesses to the extraction stage and the AI resolver; a planned test checks that only extraction runs `sf`, and only read commands (ARCHITECTURE §11).
+
+## D-012 AI resolver uses the Claude Code subscription only (rev 2)
+- **Status:** accepted (implemented in Milestone 9)
+- **Problem:** dynamic SOQL leaves `unbounded` reach. AI can narrow it, but it must not need API keys, must not leak code beyond the minimal snippet, must not run tools, and must keep CI reproducible.
+- **Decision:**
+  - **Invocation:** `claude -p` as a child process. Never the Anthropic SDK or API keys. **Never `--bare`**, because it skips the subscription login and needs an API key.
+  - **Pre-flight:** `claude auth status` (JSON). Proceed only if `authMethod` is `claude.ai` or `oauth_token`. Anything else, or not logged in, stops with a clear message.
+  - **Flags:**
+    - `--safe-mode`: keeps the login, disables project instruction files, plugins, hooks, skills and MCP.
+    - `--tools ""`: no built-in tools.
+    - `--disallowedTools "mcp__*"`: blocks MCP tools as a second safeguard.
+    - `--no-session-persistence`: snippets aren't saved to transcripts.
+    - `--system-prompt-file <resolver prompt>`: replaces the large default prompt, which also cuts usage.
+    - `--output-format json --json-schema '<inline schema>'`: structured answers, read from `structured_output`.
+    - A pinned `--model`, a small `--max-turns`, and optionally `--max-budget-usd`.
+  - **Run context:** from an empty temp folder. Snippets go through stdin, with secret-looking literals redacted.
+  - **Batching:** up to 10 sites per call.
+  - **Cache (rev 3):**
+    - One entry per site, keyed by `sha256(snippet) + modelId + resolverPromptVersion`, stored in `blast-radius.ai-cache.json` and committed to the scanned project.
+    - It holds **only the AI answer**: no snippet text and no check results.
+    - Check results depend on the snapshot (whether an object exists in that org's schema), so a cached acceptance or rejection could be wrong for another org or snapshot.
+  - **Checks re-run on every scan** against the current snapshot: the cited lines exist, the objects appear in the snippet or metadata, and the objects exist in the schema. A cached answer that fails today's checks stays `unbounded`, with the reason recorded.
+  - **CI never calls Claude:** it reads the cache, and misses stay `unbounded` with a note.
+  - **Limits:** a cap on sites per run.
+- **Sources:** SOURCES C15 (Claude Code CLI reference and headless docs).
+
+## D-013 No vector database and no graph database (rev 2)
+- **Status:** accepted
+- **Problem:** both are common reflexes for "graph + AI" tools. Neither solves a problem we have.
+- **Decision:**
+  - **No vector database:** similarity search is approximate, which conflicts with determinism (§2.2) and with the over-estimate rule.
+  - **No graph database:** the graph is rebuilt per scan, scoped to agents, and small. The questions are fixed (reach, why, diff), and an in-memory search answers them fast. A database would add an install, a service or engine, ordering risk, and nothing worth keeping between runs.
+- **When to revisit:** history across many scans or orgs, user-written ad-hoc queries, or graphs that don't fit in memory. Even then, add an **optional export** (for example CSV for Neo4j import), not a database engine.
+
+## D-014 Permission sets are facts, not graph nodes; the least-privilege diff keeps permissions when unsure (rev 15)
+- **Status:** accepted
+- **Problem:**
+  - `grants` edges and permission-set nodes roughly doubled the graph and cluttered the explorer, while the questions users ask ("why can it reach this?") only need the names of the granting permission sets.
+  - For reach, over-estimating escalation is safe. For "remove this permission", it is unsafe, because advice built on over-estimated escalation could break the agent.
+- **Decision:**
+  - Effective permissions are a table in `facts/identity.json`, with `assigned`/`includes`/`mutes` composition kept as data.
+  - `Reach.grantedBy` names the permission sets. The identity node also carries the user's permission set names and grant tables (2026-12-02), because the access matrix must show grants that no step uses, such as View All.
+  - **The diff is computed once per running user (rev 13),** because removing a permission affects every agent that runs as that user. A permission is used if any of those agents may need it. If one of them isn't analyzed, that user's diff is `incomplete`. Wording settled on 2026-12-01.
+  - **Least-privilege diff (R3)** = granted minus **used**:
+    - A permission is used if any reachable operation that **may run in user mode** could need it, at any confidence level.
+    - "May run in user mode" is computed with the least privileged plausible value of each unverified assumption (D-009). So an Apex operation with no explicit mode at API 67.0 or later always counts (rev 14), as does one whose access level isn't a literal (rev 15).
+    - Access to the Apex classes and Flows of reachable actions counts as used.
+  - If any reachable site that may run in user mode is `unbounded`, that user's diff is marked **incomplete**: it lists those sites, and labels every suggestion **"review"** instead of **"remove"**.
+  - The diff never suggests removing a permission needed by a `user`-mode operation on a witness path.
+
+- **Pending (rev 10):** platform (managed) grants (a namespace that differs from the org's own) are info-level in R3 and never suggested for removal, but still count for reach. **Profile grants are never platform grants**: they are reported normally, with fixes labelled "via profile" (ARCHITECTURE §2.5). The full decision record is written in Milestone 6.
+
+## D-015 License: Apache-2.0 (rev 2)
+- **Status:** accepted in the Milestone 0 review (2026-11-29)
+- **Decision:** Apache-2.0. The `LICENSE` file is added in Milestone 1.
+
+## D-016 Project config file with dated suppressions (rev 2)
+- **Status:** accepted
+- **Problem:**
+  - Several features need per-project input: sensitive-field overrides, untrusted inputs (no automatic detection in v0.1), accepted risks, the CI threshold and the redaction default.
+  - Suppression expiry depends on the date, which would break "same input, same output".
+- **Decision:**
+  - `blast-radius.config.json`, validated against a JSON Schema, with keys `sensitiveFields` (`add`/`remove`), `untrustedInputs` (`object`, optional `field`, `source`), `suppressions` (`findingId`, `owner`, `reason`, `expires`), `failOn` and `redact`.
+  - The evaluation date is an explicit input, `run.asOf` (`--as-of`, default today), and is recorded in the report. So same snapshot + config + `asOf` → same output.
+  - Expired suppressions stop applying and produce a warning.
+  - Suppressed findings stay visible, but don't count toward `failOn`.
+
+## D-017 Runtime schema validation only at public boundaries (rev 2)
+- **Status:** accepted
+- **Problem:** validating every internal file at runtime adds cost and a second source of truth without catching anything that tests don't.
+- **Decision:**
+  - JSON Schema validation at runtime only for the snapshot manifest, the project config and the final report.
+  - Internal stage files use dataclasses/TypedDicts, are type-checked, and are tested.
+  - Each internal file carries the `toolVersion` that wrote it, and a stage refuses files from another version, so a stale `work/` folder fails loudly.
+
+## D-018 Exhaustive reach, bounded witness paths (rev 3)
+- **Status:** accepted
+- **Problem:** enumerating every path can explode combinatorially. But a search that simply stops after K paths can miss a longer path that reaches an operation in a more privileged mode, under-reporting a reach entry's mode and shrinking the blast radius.
+- **Decision:**
+  - A fixpoint over **(node, inherited context)** (at most 4 states per node: the 3 modes plus "entry", rev 4) computes exhaustively:
+    - each logic node's effective contexts
+    - each operation's effective modes
+    - each reach entry's `mode`, `modes`, `basis` and `confidence`
+  - `Reach.mode` is the most privileged effective operation mode (D-007).
+  - Witness paths come from a bounded breadth-first search with sorted tie-breaking that **stops** at K paths per (agent, target, op). K defaults to 3 and is set with `--max-paths`.
+  - The shortest path whose final operation runs in the reach entry's `mode` is kept first, then the shortest overall.
+  - `pathsTruncated` records whether more paths exist.
+
+## D-019 Active agent versions only; unsupported agents are listed, not dropped (rev 3)
+- **Status:** accepted
+- **Problem:**
+  - It was not stated which agent version is analyzed.
+  - "Fail if the running user can't be determined" would make every scan fail on a real org that also has Employee Agents.
+- **Decision:**
+  - Analyze only the **active version** of each agent. List inactive agents and inactive versions as info.
+  - Employee Agents and unknown agent types are listed as "not analyzed in v0.1" (`scope.notAnalyzed`, and `analyzed: false` on the agent), and the scan continues.
+  - A Service Agent whose running user can't be resolved still fails the scan.
+  - How the active version is identified is SOURCES C16 (open; verify in Milestone 3).
+
+## D-020 Demo from a bundled sample snapshot (rev 3)
+- **Status:** accepted (implemented in Milestone 8)
+- **Problem:** `uvx blast-radius scan --snapshot samples/...` only works for people who have cloned the repo.
+- **Decision:**
+  - The sample snapshot and its config are shipped as package data, built from `samples/vulnerable-org/`, so there is one copy in git.
+  - `blast-radius demo` scans it, writes to `./blast-radius-demo/`, and prints the HTML path.
+  - The README shows `uvx blast-radius demo` first and the clone-and-run flow further down.
+
+## D-021 Counts, not ratios, in JSON output (rev 3)
+- **Status:** accepted
+- **Problem:** floating-point ratios add formatting noise to golden files and can differ across platforms.
+- **Decision:** coverage (and any future ratio) is stored as integers `{ "resolved": n, "total": m }`. Percentages are derived only when rendering.
+
+## D-022 The runtime-context probe is a separate SFDX project with a read-only pre-check script (rev 7)
+- **Status:** accepted. Approved with the Milestone 1 plan on 2026-11-29. Since rev 8 the experiment is **optional**; the project stays so anyone can run it later.
+- **Problem:**
+  - The `AGENT_RUNTIME_CONTEXT` experiment (ARCHITECTURE §11) needs two probe objects and a `DefaultMode` Flow.
+  - Inside `samples/vulnerable-org/`, they would add reach and findings to the sample agent's answer key that have nothing to do with the demo.
+  - Others must be able to repeat the experiment on their own org.
+  - Step 2 gives a false "without sharing" result if the agent user can see the private record some other way. Checking that by hand is error-prone.
+- **Decision:**
+  - The probe lives in `samples/runtime-context-probe/`, its own SFDX project. It is deployed separately, and attached to `Sample_Service_Agent` only as a temporary topic, removed before the final retrieve.
+  - `scripts/precheck.py` runs the pre-checks:
+    - standard library only, so it adds no dependency
+    - read-only: `sf data query` on user and permission objects, plus one metadata-format retrieve of the private object's sharing rules into a temp folder
+    - exits non-zero on any failed check
+  - It is a standalone script, not part of the `blast_radius` package. It runs once per experiment and shares no code with the pipeline.
+  - Its permission expansion is deliberately stricter than the tool's will be: it ignores muting, so it can only over-report access.
+
+## D-023 Agent model: planner bundle first, version-free node IDs (rev 15)
+- **Status:** accepted (2026-11-29). Implemented in Milestone 3.
+- **Problem:**
+  - An Agent Script agent comes as two bundles: the authoring bundle (what developers edit) and the planner bundle (what was compiled for a version). They can differ.
+  - Source repos often contain only the authoring bundle.
+  - Planner bundle names carry the version, and local topic and action names carry record IDs. Either one in a node ID makes every node look new after a version change or in another org.
+- **Decision:**
+  - **The planner bundle is the primary source.** It is what runs, and it is expected to exist for both builder styles, so one parser covers both **[verify the classic builder, M3]**.
+  - Only an authoring bundle → parse the Agent Script subagents and targets (`declared`).
+  - **Unpublished changes (rev 15; proposed for the Milestone 3 plan):** compare the authoring bundle's (subagent, action, target) set with the planner bundle's (topic, action, target) set. Different → warn "unpublished changes: analyzing the active compiled version". Can't be compared → note that the published state couldn't be confirmed. A missing file never means "no changes", and equal sets don't prove there are none. This replaces comparing the planner bundle's definition file, which a CLI-published bundle doesn't have (ARCHITECTURE §2.2).
+  - Authoring bundles not linked to an active version are listed as info.
+  - Node IDs: `topic:<AgentDeveloperName>.<localDeveloperName>` and `action:<AgentDeveloperName>.<topicLocalName>.<actionLocalName>` (ARCHITECTURE §3.1). Colliding IDs fail the scan.
+  - Shared `GenAiPlugin` and `GenAiFunction` components keep `topic:<Name>` and `action:<Name>`. A local action outside any topic is `action:<AgentDeveloperName>.<actionLocalName>` (approved, rev 10).
+  - Record IDs in names are committed as retrieved, and kept out of node IDs.
+  - Targets: `standardInvocableAction://` is supported. Any unrecognised scheme is `unbounded`, with a warning.
+
+## D-024 One deterministic scrub, base64-aware, shared with `--redact` (rev 14)
+- **Status:** accepted (2026-11-29). Written in Milestone 1; `--redact` reuses it in Milestone 2.
+- **Problem:** the retrieved agent metadata contains the platform-generated agent username, which embeds the org ID. One copy sits inside a base64-encoded file, where a text search doesn't find it. Hand-editing is error-prone and not repeatable.
+- **Decision:**
+  - **One implementation** of decode, replace, re-encode and identifier checks, standard library only, in `src/blast_radius/scrub.py`. It is in the package so that `--redact` can import it from an installed wheel, with its own pseudonyms (ARCHITECTURE §4). `scripts/scrub_sample.py` is the command line for the sample.
+  - It decodes base64 files, replaces the agent username with `agent-user@example.invalid`, and re-encodes them in the layout they were retrieved in. A layout it can't reproduce byte for byte is a failure.
+  - It reads the username from the fields that hold it (`botUser`, `default_agent_user`, `records/User.json`). Two different agent usernames are a failure, because one placeholder would merge two identities.
+  - It edits text in place and never re-serializes XML, JSON or Agent Script, so the committed files stay as the org returned them.
+  - It is deterministic and idempotent: running it again changes nothing.
+  - It fails loudly, writing nothing, if any org ID or username remains: any org-ID-shaped value except all zeros, any address outside the `example` and `.invalid` domains, and any value given with `--forbid`. It checks file names and decoded content, including base64, XML entities, `\u` escapes and URL encoding. A file it can't read as text is a failure.
+  - **It logs every replacement** (file, field, reason), never the old value. Field names come from keys only, so the log can't republish the text it replaced (rev 12). `docs/SAMPLE_ORG.md` records the log.
+  - **Template text (rev 10, 12):** Salesforce's template text is not republished. In the committed sample, our Agent Script edit replaces it before publishing; nothing is edited in the builder. The one exception is the platform-generated `AgentScriptInternal_*` variable descriptions, which the scrub replaces with a neutral placeholder. We then check that none of the template's text came back (ARCHITECTURE §11). In test fixtures, `scripts/build_fixtures.py` replaces it with numbered placeholders, using the same decode and re-encode logic, so base64 copies stay consistent.
+
+  - **Fixed exclusion rule (rev 14):** the sample scrub removes `genAiPlannerBundles/*/localActions/*/*/{input,output}/schema.json` and logs the rule, the count and every removed file (D-026). It isn't configurable. It is kept apart from the replacement logic, so `--redact` never drops files, and the fixtures keep theirs. Nothing is removed unless the whole scrub succeeds.
+
+## D-025 Standard Salesforce permission sets get "unassign or replace" fixes (rev 11)
+- **Status:** accepted (2026-11-29). Implemented in Milestone 6.
+- **Problem:** standard Salesforce permission sets can't be edited. Advice such as "remove permission X from it" can't be followed.
+- **Decision:**
+  - **Definition:** no namespace, `IsCustom = false`, and not owned by a profile. Profile-owned sets follow the profile rule instead (ARCHITECTURE §2.5).
+  - Its grants are reported at **normal severity**. It is not a platform grant.
+  - The fix text is **"unassign this standard set, or replace it with a custom set granting only what's needed"**. Never "remove permission X from it", in any output, including the least-privilege diff.
+  - How the report schema marks such a fix is settled in Milestone 6. A third `permissionDiff.via` value, `standardSet`, is the obvious candidate. Any schema change is noted in `CHANGELOG.md`.
+
+## D-026 No path in the repo is longer than 160 characters (rev 13)
+- **Status:** accepted (2026-12-01).
+- **Problem:** Windows limits a full path to about 260 characters unless long paths are enabled. Retrieved agent metadata nests deeply: from `genAiPlannerBundles/` to an action's `output/schema.json` is 151 characters in the fixtures. At 200 characters inside the repo, a clone in a folder path of more than about 58 characters would fail.
+- **Decision:**
+  - Every tracked path is at most 160 characters. `tests/test_paths.py` also checks new files that aren't ignored, so a long path fails before it is committed. It fails, rather than skips, if git can't be run.
+  - The two deep fixtures keep the real retrieved folder names, which leaves 9 characters in front of them: `fx/real/` (and, until D-031, `fx/synth/`). Small fixtures can stay under `tests/`. Since D-031 the synthetic deep fixture is `tests/fixtures/synth/`, whose own names are short.
+- **Decided (rev 14, 2026-12-01):** the committed sample leaves out the action schema files, whose paths would be too long. The sample scrub enforces this with a fixed rule (D-024). With them gone, the published sample passes the test. The planned parser doesn't read these files, and `fx/real/` keeps real examples. This is a limit on "the committed sample is whatever comes back".
+
+## D-027 Security and architecture checks are planned before further code (rev 15)
+- **Status:** accepted (2026-12-01). Items 1, 2 and 4 were built on 2026-12-03 in the pre-push hygiene pass (D-029); the network test (item 3) covers every test since then. Still planned: the test that only `extract` runs `sf`.
+- **Problem:** the tool reads untrusted org metadata and writes a report that people open in a browser. Rules about security and module boundaries that no tool checks would erode as the code grows.
+- **Decision:** the checks and the Milestone 7 and 10 requirements are listed in ARCHITECTURE §11. Docs and the README never claim "compliant" or "certified"; they say "checked with" or "mapped to", with links. The first commit comes before the tools, so its gate stays the identifier scan.
+- **Decided (rev 16, 2026-12-01):** only `extract` and `ai` may run subprocesses; only `extract` may run `sf`, with its own test. The network test can't see a child process's traffic; that limit is accepted.
+
+## D-028 Walking skeleton: first runtime dependencies, and a sample snapshot built from local files
+- **Status:** accepted (2026-12-01).
+- **Problem:** the scan needs XML line numbers and report schema validation now, and an offline snapshot before Milestone 2 can extract one.
+- **Decision:**
+  - Runtime dependencies, pinned in `pyproject.toml`, with `uv.lock` committed: `lxml==6.2.1` and `jsonschema==4.26.0`, for the reasons in D-004. The build backend is `uv_build`.
+  - `samples/vulnerable-org/snapshot/` is built by `scripts/build_sample_snapshot.py` from the committed sample. Its records come from the sample's own permission set, with made-up IDs, and the manifest says `"source": "local"`, which the report states as a warning. A test fails if it is stale. Milestone 2 replaces it with an extracted snapshot.
+  - Not built yet, and stated in every report: rules R3–R8, the config file, field-level reach and the least-privilege diff. Apex parsing was added on 2026-12-02 (fast-mode Milestone 4 scope, D-005), per class rather than per method.
+
+## D-029 Quality gates: dev tools, local pre-commit hooks, CI
+- **Status:** accepted (2026-12-03, before the first public push; hooks changed the same day after an antivirus alert).
+- **Problem:** the project rules (CONTRIBUTING.md, SECURITY.md) and D-027 were only checked by hand. A public repository needs the same gates locally and in CI, and the hooks must not download toolchains or create many unknown executables on contributors' machines (CyberCapture flagged the console-script launchers and the Go toolchain that pre-commit's own hook environments create).
+- **Decision:**
+  - A `dev` dependency group in `uv.lock`: `pytest`, `pytest-cov`, `ruff`, `mypy`, `lxml-stubs`, `types-jsonschema`, `import-linter`, `vulture`, `pip-audit`, `pre-commit` and `pre-commit-hooks`. None ships to users.
+  - Every pre-commit hook is `repo: local` and runs `uv run --frozen python -m <tool>`, so versions come from the lock and pre-commit installs nothing of its own. gitleaks is the official v8.30.1 release binary, downloaded by `scripts/gitleaks.py` into the ignored `.tools/` and checked against the release's pinned SHA-256 before it runs; nothing is built from source.
+  - Ruff adds the `S`, `B`, `C90` (max complexity 10), `SIM`, `D1` (public docstrings in the package) and `ANN401` rules, among others. `mypy --strict` covers `src`, `tests` and `scripts`. import-linter enforces the D-027 contracts and the stage layering of ARCHITECTURE §10.
+  - CI (GitHub Actions, pinned by commit SHA) runs the hooks, gitleaks over the full history, `pip-audit` over every locked dependency, and pytest with branch coverage (at least 85%) on Python 3.11–3.13, Linux and Windows. CodeQL scans Python and the workflows; Dependabot updates `uv.lock` and the actions weekly.
+  - `Json` stays `dict[str, Any]`, the only `Any` in the package: it types documents that are validated against their JSON Schemas at each public boundary (D-017). Typed stage files would remove it; mypy reports 216 errors to fix for that, so it is a later change. `ANN401` keeps `Any` out of signatures.
+- **Limits:** `pip-audit` can't check `tree-sitter-sfapex`, which comes from a pinned source archive (D-005); its hash is checked on every install.
+
+## D-030 One generated showcase in git
+- **Status:** accepted (2026-12-03).
+- **Problem:** the README needs a screenshot, and reviewers want to see a report without installing anything, but generated output in git goes stale silently.
+- **Decision:** `docs/assets/showcase/` holds the sample's HTML report and four screenshots at 1440 x 900, rebuilt by `scripts/build_showcase.py` with headless Chrome. `screenshots.json` records the SHA-256 of the report they were taken from. `tests/test_golden.py` fails if the report or that hash is out of date, and compares the report JSON with `tests/golden/sample-report.json` (rewritten only by `pytest --update-golden`). Nothing else generated is committed.
+
+## D-031 No real record IDs, no template content, and only deployable sample source in git
+- **Status:** accepted (2026-12-03, before the first commit).
+- **Problem:** the staged selection held record IDs from the development org (in topic and action names such as `<Topic>_<record ID>`, and in fixture folder names), the Agentforce Service Agent template's topics, actions and structure in `fx/real/` and `tests/fixtures/synth/`, and files in the sample's `force-app/` that publishing produces rather than a person deploys.
+- **Decision:**
+  - The identifier check (`find_identifiers`, run by `scripts/check_identifiers.py` in pre-commit and CI) flags any 15- or 18-character Salesforce ID, in paths and content, including inside base64, unless it matches the documented fake pattern: a key prefix, nine zeros, three digits and an optional checksum (for example `005000000000001AAA`). The scrub replaces such IDs with fakes, the same ID always with the same fake, in paths and content.
+  - Fixtures are fully synthetic or not committed: `tests/fixtures/synth/` is generated from code (`scripts/build_synth_fixture.py`); `fx/real/` is gitignored and its tests skip when it is absent.
+  - `samples/vulnerable-org/force-app/` keeps only what a person deploys: `aiAuthoringBundles`, `classes`, `flows`, `objects`, `permissionsets`, `namedCredentials`, `externalCredentials`. `bots/` and `genAiPlannerBundles/` live only in the scrubbed snapshot, which `scripts/build_sample_snapshot.py` keeps as their source.
+  - No Salesforce default agent text (template topic and action instructions, descriptions, messages) is committed. `tests/test_template_text.py` checks every committable file, base64 decoded, against digests of six-word runs of that text (`tests/fixtures/template-text.json`, built by `scripts/build_template_digests.py` from a local retrieve), so the repository holds no copy of the text itself. The sample's default topics (`agent_router`, `escalation`, `off_topic`, `ambiguous_question`) keep their names with instructions written for this project.
+  - Planning and review notes are kept out of the repository.
+- **Supersedes:** the D-023 and D-026 notes that record ID suffixes are kept as retrieved, and that the synthetic fixture (then `fx/synth/`) is a copy of the real-format fixture. It now lives in `tests/fixtures/synth/`.

@@ -1,0 +1,94 @@
+# Changelog
+
+All notable changes to this project are documented here. Output schema changes always bump `schemaVersion` and get an entry.
+
+## Unreleased
+
+### Added
+- Pre-push hygiene pass (no feature changes):
+  - Quality gates, the same locally and in CI (D-029): ruff with the S, B, C90 (max complexity 10) and SIM rules, `mypy --strict` on all code, import-linter contracts for module boundaries, vulture, gitleaks with Salesforce org-ID and agent-username rules, an identifier check, pip-audit, CodeQL and Dependabot. Pre-commit hooks run from `uv.lock` and install nothing of their own.
+  - CI on Python 3.11–3.13, Linux and Windows, with branch coverage of at least 85%.
+  - Golden tests for the report JSON, and a committed showcase report with screenshots that a test keeps current (D-030).
+  - Tests for the command line's exit codes, links and oversized files in a snapshot, and a network guard over every test.
+  - README rewritten (pitch, screenshot, quick start, pipeline, coverage, security model); `SECURITY.md` with the threat model; `CONTRIBUTING.md`; package classifiers and keywords; `.editorconfig`.
+  - Decision: hooks run tools with `python -m` from the project environment, and gitleaks as a checksum-verified release binary, after an antivirus alert on pre-commit's own tool environments.
+- Commit selection corrected before the first commit (D-031):
+  - The identifier check also flags any Salesforce record ID that isn't a documented fake, in paths and content, including base64; the scrub replaces them. The sample snapshot's topic and action names now carry made-up IDs.
+  - `tests/fixtures/synth/` is rebuilt as a fully SYNTHETIC fixture from code; `fx/real/`, which keeps a Salesforce template's structure, is gitignored and its tests skip when absent.
+  - The sample's `force-app/` keeps only deployable source; `bots/` and `genAiPlannerBundles/` are kept only in the scrubbed snapshot.
+  - Personal and tool-specific local files are kept out of the repository through `.git/info/exclude`; the identifier hook also refuses any staged path listed in the clone's local forbidden paths (`.git/info/forbidden-paths`).
+  - A test checks every committable file, base64 decoded, against digests of Salesforce's default agent text; the repository holds digests only. The synthetic fixture moved to `tests/fixtures/synth/`.
+  - Project policy (read-only org access, the commands that are never run, no real org data in git, the scrub requirement) is written in CONTRIBUTING.md and SECURITY.md.
+- Fixes from the independent pre-push reviews:
+  - Security: crafted metadata could stall a scan for hours (label fitting, the table sort value, and the paths layout of a very long call chain) or crash it (a recursive ordering); all now take bounded time. A snapshot's folders, manifest and hard links are checked like its files. XML is decoded as UTF-8 whatever its declaration says, and a DOCTYPE in the parsed tree is refused. The scrub's address and comment patterns are linear.
+  - Analysis, each of which could under-report reach: an `AccessLevel` chosen at runtime is now `unknown` (system mode for reach); object names match grants case-insensitively; constant folding is limited to one method and `final` fields; calls through `this.x`, `Outer.Inner` and similar chains are followed; calls to an interface or virtual class also reach its implementations in the snapshot; a managed Flow in UserMode below API 68.0 inherits its caller's context; a FROM inside a string or a SELECT-list subquery no longer names an object, while semi-join objects are read; two unresolved sites on one line stay two; `pathsTruncated` is set when the search stopped early.
+  - Folded dynamic queries, resolved `Type.forName` calls and dispatch calls are now `inferred`, and R1's confidence is the weakest on its paths.
+  - A class that extends `Exception` takes the API-version rule instead of a missing-parent warning.
+  - Draft output schema `0.1.0` (unreleased): analyzed agents gain `edgeModes`, their own modes per data edge; the report's per-agent views use them instead of the modes merged across agents.
+- Milestone 1, part 2:
+  - The sample scrub (`src/blast_radius/scrub.py`, `scripts/scrub_sample.py`): base64-aware, fails if any org ID or username remains, and logs every replacement (D-024). Tests in `tests/test_scrub.py`.
+  - Parser fixtures built by `scripts/build_fixtures.py`: `fx/real/` and the synthetic `tests/fixtures/synth/` (Flow target missing). Their records hold only fields Salesforce returns, with well-formed made-up IDs.
+  - A test that fails if any path in the repo exceeds 160 characters (D-026).
+  - Sample org deploy input under `samples/vulnerable-org/`: 10 Apex classes, 3 Flows, a custom object and two custom fields, a Named Credential with its external credential, the `Support_Agent_Access` permission set, an Agent Script with our own text, and `blast-radius.config.json`.
+  - The sample is published as `Sample_Service_Agent` v2 and committed as the scrubbed post-publish retrieve. The template-text check against the recon copy passed.
+  - The sample scrub has a fixed exclusion rule for action schema files, and logs what it removes.
+  - Decision: `Support_Agent_Access` grants View All on `Agent_Audit__c` instead of Account and Case, which the agent user's license refuses.
+  - Decision: R8 is covered by a SYNTHETIC fixture; retrying the `Lab_Agent` retrieve is an open item.
+  - Decision: the Flow Builder label check for C18 is skipped; the official metadata page is enough.
+  - Decision: only `extract` and `ai` may run subprocesses, and only `extract` may run `sf` (D-027). The network test's limit is accepted.
+  - The sample's answer key, `expected-findings.json`.
+  - Decision: walking skeleton: `blast-radius scan --snapshot` writes the JSON report and a self-contained HTML radius view, with rules R1 and R2, unsupported parts counted as unbounded, and the draft schema `0.1.0` (unreleased) in `src/blast_radius/schema/` (D-028).
+  - Apex parsing (fast-mode Milestone 4 scope, D-005): sharing declarations and inheritance, access modes including the API 67.0 user-mode default, SOQL, SOSL, DML, `Database` methods, callouts, Apex-to-Apex calls and constant-folded dynamic queries. The sample resolves 32 of 33 steps; RecordSearch's dynamic query stays unresolved by design. Answer key: Apex entries added.
+  - Decision: the Apex grammar is pinned to `aheber/tree-sitter-sfapex` commit `9c07659` by source archive (D-005); installing needs a C compiler until wheels exist.
+  - Report: "All agents" home tab, agent selector kept in the URL hash, paths view Logic → Data → Permission with word labels, specific wording for unresolved steps, keyboard shortcuts, sortable and filterable tables, glossary, drawer inspector below 1100 px.
+  - Report redesign (D-010 revised): the radius view is replaced by an access matrix, a left-to-right path diagram with an inspector panel, findings split into confirmed and needs-analysis, plain-language labels, and light and dark themes. The CSP, escaping and offline rules are unchanged.
+  - Fix: `logic.json`'s `unretrievedFlows` no longer lists Flows whose source was retrieved.
+  - Docs: an edge's mode is `effectiveModes`, which is also set on edges into an unbounded node; `modeRule` is only the rule (ARCHITECTURE §3.3).
+  - Draft output schema `0.1.0` (unreleased), schema file unchanged: identity node `attrs` gain `permissionSets`, `objectAccess` and `systemPermissions` (ARCHITECTURE §3.2, D-014).
+  - Architecture Revision 15: approved readings of the Apex access-mode rules; draft output schema `0.1.0` (unreleased): `modeRule` gains `unknown`. Unpublished agent changes will be detected by comparing structure (D-023). Security and architecture checks added to the plan (D-027).
+  - Architecture Revision 14: **Apex database operations default to user mode at API 67.0 and later** (SOURCES C22, verified); mixed-version chains are open as C25. Draft output schema `0.1.0` (unreleased): `modeRule` gains `apiDefault`.
+  - Architecture Revision 13: 160-character path limit; the least-privilege diff is computed per running user; SOURCES C22 (user mode may be the default at API 67.0+) recorded as an open conflict, plus C23 and C24.
+  - Architecture Revision 12: template text in `Bot` and `BotVersion` is reworded by the Agent Script edit, not in the builder; the scrub replaces only the platform-generated `AgentScriptInternal_*` descriptions.
+- Milestone 1, part 1:
+  - Apache-2.0 `LICENSE`.
+  - Minimal Python skeleton: `pyproject.toml` (no dependencies) and `src/blast_radius/__init__.py`.
+  - `samples/vulnerable-org/` SFDX project shell (`sourceApiVersion` 68.0). Its metadata is added in part 2.
+  - `samples/runtime-context-probe/`: probe objects, a `DefaultMode` Flow and a Flow-only permission set for the `AGENT_RUNTIME_CONTEXT` experiment, plus `scripts/precheck.py`, which runs read-only pre-checks (D-022).
+  - `docs/SAMPLE_ORG.md`: org setup and the runtime-context experiment procedure.
+- Milestone 0: project rules for read-only org access, and gitignore rules for secrets and scan output.
+- Architecture proposal (`docs/ARCHITECTURE.md`) with draft output schema `0.1.0`, initial decision records (`docs/DECISIONS.md`) and source list (`docs/SOURCES.md`).
+- README skeleton.
+
+### Removed
+- Unused root SFDX/LWC template: empty `force-app/`, `config/`, `manifest/`, `scripts/`, `sfdx-project.json`, `.forceignore`, `package.json`, ESLint/Jest/Prettier config and `.husky/`.
+
+### Changed
+- The command line exits with 1 when a scan fails (was 2), so 2 means only an invalid command line. Errors go through `logging` to stderr.
+- Functions over complexity 10 were split; the sample's reports are byte-identical before and after.
+- The runtime-context pre-check passes every Id through its Id check before putting it into SOQL.
+- `.vscode/launch.json` and `.vscode/settings.json` (SFDX template leftovers) are no longer tracked.
+- Architecture Revision 11: standard Salesforce permission sets get "unassign or replace" fix text (D-025, Milestone 6). A scan that fails over Flow source lists the Flow API names. `runInMode = UserMode` verified (C18). `Bot` and `BotVersion` template text is changed in the builder, with the scrub as the only fallback.
+- Architecture Revision 10:
+  - Platform grants are decided by a namespace that differs from the org's own. Profile grants are never platform. Draft output schema `0.1.0` (unreleased): `permissionDiff` items gain `via` (`permissionSet` or `profile`).
+  - An unmanaged Flow that exists but isn't retrieved fails the scan.
+  - Managed Flows take their context from `FlowVersionView.RunInMode`; an empty value is `unknown` (SOURCES C21).
+  - Salesforce's template text is replaced in fixtures and rewritten in the sample. A synthetic `target missing` fixture is planned.
+- Architecture Revision 9, from a read-only recon of the sample org:
+  - The demo agent is `Sample_Service_Agent`.
+  - Planner bundle first, with an Agent Script fallback. Topic and action node IDs no longer use the planner bundle name (D-023).
+  - Flow targets without source are `target missing` or `managed: source not readable`. The extractor must check per-file retrieve states.
+  - Managed platform permission grants count for reach and are never suggested for removal.
+  - `runInMode = UserMode` is recorded for Enforces User Permissions (C18).
+  - A shared, base64-aware scrub is planned (D-024). SOURCES gains an `observed` status, C19 and C20.
+- Architecture Revision 8, based on three Salesforce Help pages (SOURCES C5):
+  - **Flow run contexts:** a fourth one, User Context–Enforces User Permissions → `user`, never inherited (API 68.0+; its metadata value is open as C18). Unrecognised `runInMode` values become `unknown`: cautious mode plus a warning.
+  - **`AGENT_RUNTIME_CONTEXT`:** the agent user is verified as the flow's running user. The constant stays `systemWithoutSharing` for reach and `user` for the diff, and the runtime-context experiment is now optional.
+  - **Sample:** the safe control Flow `Get_Case_Status` will use Enforces User Permissions.
+  - **Docs:** `docs/RULES.md` started with R1 fix guidance. D-007, D-009 and D-022 updated.
+- Pre-check script: the agent user is derived from the selected agent (`BotDefinition.BotUserId`, `--agent`) instead of a configured username.
+- Architecture Revision 7: the runtime-context experiment uses a Public Read Only object for step 1, so "no rows" and "error" both mean user mode. Read-only pre-checks guard step 2. Runs that can't prove the agent user ran the action are invalid. D-022 added. Status labels in `ARCHITECTURE.md` and `DECISIONS.md` updated for Revisions 4–7.
+- `.gitignore`: experiment evidence, agent preview output, logs and Python tool caches. `.vscode/extensions.json`: dropped the ESLint and Prettier recommendations left over from the SFDX template.
+- Milestone 0 reviews: architecture accepted at Revision 3 (2026-11-29). Python 3.11+ instead of TypeScript; operation-site execution modes with `AGENT_RUNTIME_CONTEXT`; least-privilege diff that keeps permissions when unsure; AI cache stores answers only; active agent versions only, Employee Agents listed as not analyzed; `blast-radius demo`; integer coverage. Draft output schema stays `0.1.0` (not yet released).
+- Architecture Revision 6: undeclared-class rules clarified (`inherited sharing` counts as a declaring ancestor; the inheritance chain excludes subclasses; declared-ancestor precedence recorded as a conservative interpretation in C6). The Milestone 1 sample adds an API ≤ 66.0 class extending a `without sharing` API ≥ 67.0 parent (expected `systemWithoutSharing`).
+- Architecture Revision 5: SOURCES C6 verified (Winter '27, API 68.0). Undeclared Apex classes at API ≥ 67.0 (or with an API ≥ 67.0 class in their inheritance chain) run with sharing (`UNDECLARED_SHARING_DEFAULT_WITH_FROM_API = 67.0`). The Milestone 1 sample adds an API ≤ 66.0 class extending an API ≥ 67.0 class.
+- Architecture Revision 4: Apex sharing depends on declaration, entry point and class `apiVersion`; evidence rules for the Milestone 1 runtime-context experiment.

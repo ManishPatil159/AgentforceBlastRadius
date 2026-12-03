@@ -1,0 +1,81 @@
+# blast-radius
+
+**See what your Agentforce agents can actually do, and as whom.**
+
+An Agentforce Service Agent runs as one fixed agent user. Through its topics and actions it calls Flows and Apex, and some of those run in **system mode**, where the agent user's permissions don't apply. None of this is visible in one place in Setup. `blast-radius` reads an org's agent metadata and permissions, traces every path from each agent through its actions and code to the data it reaches, and shows **what** each agent can read, create, edit or delete, **in which mode**, **through which path**, and **whether a permission actually limits it**. It runs locally, never changes the org, and works without AI.
+
+![The paths view for the sample agent: actions, the Flows and Apex they call, the objects they touch, and whether the agent user's permission limits each operation](docs/assets/showcase/paths-dark.png)
+
+> **Status: pre-release (v0.0.0).** The pipeline runs end to end on a snapshot. Rules R1 and R2 are implemented; R3–R8, live extraction from an org (`--org`) and the `demo` command are planned. See [CHANGELOG.md](CHANGELOG.md).
+
+## Quick start
+
+Needs [uv](https://docs.astral.sh/uv/) and, until the Apex grammar publishes wheels, a C compiler (Visual Studio Build Tools on Windows, gcc or clang elsewhere; see [D-005](docs/DECISIONS.md)). From a clone of this repository:
+
+```bash
+uv sync --locked
+uv run blast-radius scan --snapshot samples/vulnerable-org/snapshot --out out/demo
+# then open out/demo/blast-radius-report.html in a browser
+```
+
+The scan reads the committed snapshot of a synthetic sample org. No Salesforce org or network access is needed, and the report is one self-contained HTML file. The same report, with screenshots, is in [docs/assets/showcase/](docs/assets/showcase/).
+
+Exit codes: `0` reports written (findings don't change it), `1` scan failed and nothing was written, `2` invalid command line.
+
+## How it works
+
+```mermaid
+flowchart LR
+    org[("Salesforce org<br/>(read-only, planned)")] -. "sf CLI retrieve<br/>and queries" .-> snap
+    snap["Snapshot<br/>metadata + permission records<br/>manifest with content hash"] --> parse
+    parse["Parse<br/>agents, topics, actions<br/>Flows, Apex (tree-sitter)<br/>permission sets"] --> graph
+    graph["Graph<br/>every reachable step<br/>with its run mode<br/>and confidence"] --> rules
+    rules["Rules<br/>R1 system-mode escalation<br/>R2 destructive reach"] --> report
+    report["Report<br/>JSON (versioned schema)<br/>HTML (offline, strict CSP)"]
+```
+
+Each stage passes plain JSON to the next; there is no database or server. The run mode of every database operation is decided where it happens: the Flow's run context, the Apex class's sharing declaration and API version, and explicit `WITH USER_MODE` or `AccessLevel` arguments ([ARCHITECTURE §5.1](docs/ARCHITECTURE.md)). Every edge carries a confidence label (`declared`, `inferred`, `ai-resolved` or `unbounded`), and every finding carries its full path with file and line for each step. Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Decisions: [docs/DECISIONS.md](docs/DECISIONS.md). Salesforce behaviour it relies on, with sources: [docs/SOURCES.md](docs/SOURCES.md).
+
+## What it covers, and what it doesn't
+
+**Covers today**
+
+- Agentforce **Service Agents** (one fixed agent user), their active version, topics and actions.
+- Flows: run context, record operations, Apex actions and subflows.
+- Apex: sharing declarations and inheritance, user and system mode (including the API 67.0 user-mode default), SOQL, SOSL, DML, `Database` methods, callouts, calls between classes, and dynamic queries built from constants.
+- The agent user's object permissions, View All, Modify All, View All Data and Modify All Data, through permission sets.
+- Rules **R1** (system-mode escalation) and **R2** (destructive reach), checked against the sample's answer key, [expected-findings.json](samples/vulnerable-org/expected-findings.json).
+- **Coverage:** every report counts the steps it resolved and lists the ones it couldn't, with the cause. "No findings" never means "safe".
+
+**Doesn't cover (yet)**
+
+- Record-level sharing (org-wide defaults, roles, sharing rules) isn't evaluated, so object-level reach is an upper bound.
+- Apex is read per class, not per method: every operation in a reachable class counts. Calls into classes outside the snapshot, such as managed packages, aren't followed, and neither are calls on a value a method returns (`getService().run()`). A call to an interface or a virtual class also reaches its implementations in the snapshot.
+- Flows are analyzed at object level, not field level. Prompt templates aren't analyzed.
+- **Automation that writes trigger isn't followed:** Apex triggers and record-triggered Flows on an object the agent creates, edits or deletes run too, but aren't part of the reach yet.
+- **Outbound and asynchronous Apex beyond callouts:** `setEndpoint` callouts are shown; `Messaging.sendEmail`, platform events (`EventBus.publish`) and queued or future jobs aren't detected yet, and aren't counted as unresolved.
+- Rules R3–R8 (over-privileged agent user, untrusted input to outbound paths, sensitive fields, external reach, unresolved reach, shared agent users), the least-privilege diff, and `blast-radius.config.json`.
+- Employee Agents, and extraction from a live org.
+
+When the tool can't resolve a step, it assumes the worst: a system-mode step it can't follow is treated as able to reach any object.
+
+## Security model
+
+- **Read-only against orgs.** Extraction (planned) only retrieves metadata and queries permission and schema objects through your existing `sf` CLI login. It never deploys, changes records or runs Apex, and never queries business records.
+- **Local and offline.** No server, no telemetry, no network access during a scan; a test enforces this. Only the extraction stage and the planned AI resolver may start a subprocess, enforced by an import contract.
+- **Metadata is untrusted input.** XML with a DOCTYPE is refused, and the parser resolves no entities and loads nothing from the network. Every string from metadata is escaped in the HTML report, the embedded JSON can't close its script tag, and a strict Content-Security-Policy allows only the page's own script and style by hash, with no connections.
+- **No real org data in git.** The sample org is synthetic. Fixtures from a real Developer Edition org are scrubbed of org IDs and usernames, including inside base64 files; gitleaks and an identifier check run on every commit.
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). The same checks run before each commit and in CI: ruff, mypy `--strict`, import-linter, vulture, gitleaks, pip-audit, CodeQL, and pytest with at least 85% branch coverage on Python 3.11–3.13, Linux and Windows.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
+
+## Not affiliated with Salesforce
+
+This is an independent open-source project. It is **not affiliated with, sponsored by or endorsed by Salesforce, Inc.** "Salesforce" and "Agentforce" are trademarks of Salesforce, Inc. and are used here only to describe what the tool works with.
