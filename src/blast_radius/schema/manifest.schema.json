@@ -7,6 +7,10 @@
   "properties": {
     "snapshotFormat": {"const": 1},
     "toolVersion": {"type": "string"},
+    "sfCliVersion": {
+      "type": "string",
+      "description": "Only in an extracted snapshot: the Salesforce CLI that wrote it, as `sf version` reports it."
+    },
     "orgId": {"type": "string"},
     "apiVersion": {"type": "string", "pattern": "^\\d+\\.0$"},
     "extractedAt": {"type": "string", "description": "The only volatile field. It is excluded from every hash."},

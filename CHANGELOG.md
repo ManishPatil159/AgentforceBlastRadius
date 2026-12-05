@@ -4,7 +4,20 @@ All notable changes to this project are documented here. Output schema changes a
 
 ## Unreleased
 
+### Added
+- **Connect to an org with the Salesforce CLI** (Milestone 2): `blast-radius scan --org <alias|username> [--agent NAME ...] [--keep-snapshot]` builds a snapshot from the org and scans it; `blast-radius extract --org … --out DIR` builds the snapshot only. There is no default org.
+  - Records: the agents (`BotDefinition`, `BotVersion`), their agent users (from `BotDefinition.BotUserId`), those users' assignments, permission sets (with each group's members and the profile-owned set), object and field permissions, permission set groups, group components, muting sets and the org's namespace. Queries run in chunks, and a result the CLI cut short is split or fails, never kept (D-041).
+  - Metadata: each agent's `Bot`, active version and planner bundle, then every Flow and Apex class it reaches that the org owns, round by round. A class that can have subclasses or implementations brings in every class the org owns. Managed or missing Flows and classes are listed and treated as the worst case; a managed Flow gets its `FlowDefinitionView` and `FlowVersionView` rows (D-042).
+  - Read-only by construction: every `sf` call goes through one runner whose allow-list holds `org display`, `data query`, `project retrieve start` (into a temporary project) and `version`; anything else raises before it runs. Arguments are checked for shell characters, and the CLI's telemetry is turned off for these calls (D-040).
+  - The snapshot and an org scan's reports hold org data: the output folder must be new or empty, and the command warns.
+- Snapshot manifest: optional `sfCliVersion` (the Salesforce CLI that wrote an extracted snapshot). `snapshotFormat` stays 1; older snapshots still load.
+- docs/SNAPSHOT.md lists three more record files the extractor writes, not read by the scan yet: `PermissionSetGroup`, `PermissionSetGroupComponent`, `MutingPermissionSet`.
+
 ### Changed
+- **Output schema `0.3.0`** (D-043): `agentUsers[]` gains `setKinds` (each assigned set: `custom`, `profile`, `group`, or Salesforce-provided `standard`, `platform`, `platformGroup`); each grant gains `platformGrantedBy`; its `via` is `permissionSet`, `profile`, `group`, `platform` or null (no longer `standard` or `custom`); diff items gain `stillGrantedBy`, and their `via` may be `group`.
+- **R3 advises only what the org can change** (D-043): findings and removal advice cover only grants an editable set gives. A grant a Salesforce-provided set also gives says removing it from the editable set won't remove access, naming that set. Each Salesforce-provided set (a managed or standard set, or a group made only of them) gets one low-severity summary with its grant counts and what user-mode steps reach through it. Replaces D-025's "normal severity, unassign or replace". On the sample org, R3 goes from 104 findings to 5.
+- Profiles are always shown in full: a custom profile's unused grant is advised for removal, a standard profile's says "Standard profiles can't be edited: give the agent user a custom profile without this grant, or accept it." A custom group made only of Salesforce-provided sets adds "To narrow it, add a muting permission set to this group." (`setKinds` gains `standardProfile`.)
+- The figure reads "<n> of <m> editable grants never used · <k> more from Salesforce"; permission rows say "Salesforce-provided", or "Salesforce keeps it" when a Salesforce-provided set also gives the grant.
 - A snapshot assembled from files gets the warning `snapshot-assembled` ("check that its records cover every agent user and permission set"), replacing `snapshot-not-from-org`; the report header says "Snapshot" ("Extracted snapshot" once `--org` writes one).
 - ARCHITECTURE starts with a Built in 0.1.0 / Planned table; docs/SNAPSHOT.md is the single list of record files and fields.
 

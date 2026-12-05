@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from blast_radius.common import Json
+from blast_radius.common import PLATFORM_KINDS, Json
 from blast_radius.graph.model import (
     MAY_SEND,
     SYSTEM_MODES,
@@ -86,6 +86,9 @@ class View:
         self.synthetic = set(report["snapshot"]["synthetic"])
         self.users = report["agentUsers"]
         self.user_of = {a: u for u in self.users for a in u["agents"]}
+        self.set_kinds: dict[str, str] = {
+            name: kind for u in self.users for name, kind in u["setKinds"].items()
+        }
         self.links = self.content.links
         self.findings = report["findings"]
         # Agents behind each logic and data box, through the logic that calls it.
@@ -464,13 +467,25 @@ class View:
                 text += f" · bypassed ×{bypassed}"
             return {"label": label, "text": text, "tone": "orange"}
         word = "review" if item["action"] == "review" else "remove"
+        # Removing it from an editable set leaves a Salesforce-provided set's grant (D-043).
+        kept = " · Salesforce keeps it" if item["platformGrantedBy"] else ""
+        own = [n for n in item["grantedBy"] if n not in item["platformGrantedBy"]]
+        if own and all(self.set_kinds.get(n) == "standardProfile" for n in own):
+            # A standard profile can't be edited: the advice is a custom profile (D-043).
+            word = "standard profile"
+        if item["action"] is None:
+            where = "Salesforce-provided" if item["via"] == "platform" else "can’t be removed here"
+            used = f"Bypassed ×{bypassed}" if bypassed else "Never used"
+            return {
+                "label": label,
+                "text": f"{used} · {where}",
+                "tone": "red" if bypassed else "grey",
+            }
         if bypassed:
             # Not needed by any step we know of; with an incomplete diff, only "review".
             needed = "review" if item["action"] == "review" else "not needed"
-            return {"label": label, "text": f"Bypassed ×{bypassed} · {needed}", "tone": "red"}
-        if item["action"] is None:
-            return {"label": label, "text": "Never used · can’t be removed here", "tone": "grey"}
-        return {"label": label, "text": f"Never used · {word}", "tone": "grey"}
+            return {"label": label, "text": f"Bypassed ×{bypassed} · {needed}{kept}", "tone": "red"}
+        return {"label": label, "text": f"Never used · {word}{kept}", "tone": "grey"}
 
     # ----- details ---------------------------------------------------------------
 
@@ -591,6 +606,9 @@ class View:
             if others
             else f"{self.username(agent)} has {sets}."
         )
+        provided = sorted(n for n, k in user["setKinds"].items() if k in PLATFORM_KINDS)
+        if provided:
+            perm += f" Salesforce provides {join_words(provided)}: the org can’t edit {'it' if len(provided) == 1 else 'them'}."
         if user["incomplete"]:
             unused = (
                 f" {number(removable, True)} grants are never used in user mode. Review them first:"
@@ -1398,10 +1416,18 @@ class View:
             send_label += f" · {len(maybe)} {'more ' if senders else ''}may"
         logic = [n for n in self.content.logic if self.nodes[n]["type"] in ("flow", "apexClass")]
         not_analyzed = not_analyzed_summary(self.not_analyzed)
-        grants = [
+        every = [
             p for u in self.users for r in u["objects"] for p in r["permissions"] if p["grantedBy"]
         ]
+        # The figure counts grants the org can edit; Salesforce-provided ones are added in
+        # the label (D-043).
+        grants = [p for p in every if p["via"] != "platform"]
         unused = [p for p in grants if p["action"] in ("remove", "review")]
+        platform_unused = [
+            p
+            for p in every
+            if p["via"] == "platform" and not p["userMode"] and not p["mayBeUserMode"]
+        ]
         # A diff that's incomplete only suggests a review: say so where the count is.
         review_first = any(u["incomplete"] and unused_in(u) for u in self.users)
         coverage = self.report["coverage"]["overall"]
@@ -1428,7 +1454,9 @@ class View:
             },
             {
                 "value": f"{len(unused)} of {len(grants)}",
-                "label": "grants never used" + (" · review first" if review_first else ""),
+                "label": "editable grants never used"
+                + (f" · {len(platform_unused)} more from Salesforce" if platform_unused else "")
+                + (" · review first" if review_first else ""),
                 "alert": False,
             },
             {

@@ -22,6 +22,7 @@
               ],
               "mayBeUserMode": [],
               "permission": "read",
+              "platformGrantedBy": [],
               "userMode": [],
               "via": "permissionSet"
             }
@@ -38,6 +39,7 @@
               ],
               "mayBeUserMode": [],
               "permission": "read",
+              "platformGrantedBy": [],
               "userMode": [],
               "via": "permissionSet"
             },
@@ -49,6 +51,7 @@
               "grantedBy": [],
               "mayBeUserMode": [],
               "permission": "create",
+              "platformGrantedBy": [],
               "userMode": [],
               "via": null
             },
@@ -60,6 +63,7 @@
               ],
               "mayBeUserMode": [],
               "permission": "viewAll",
+              "platformGrantedBy": [],
               "userMode": [],
               "via": "permissionSet"
             }
@@ -81,6 +85,7 @@
               ],
               "mayBeUserMode": [],
               "permission": "read",
+              "platformGrantedBy": [],
               "userMode": [
                 "reads|flow:Get_Case_Status|object:Case|Get_Case"
               ],
@@ -94,6 +99,7 @@
               ],
               "mayBeUserMode": [],
               "permission": "create",
+              "platformGrantedBy": [],
               "userMode": [],
               "via": "permissionSet"
             },
@@ -109,6 +115,7 @@
               ],
               "mayBeUserMode": [],
               "permission": "edit",
+              "platformGrantedBy": [],
               "userMode": [],
               "via": "permissionSet"
             },
@@ -122,6 +129,7 @@
               ],
               "mayBeUserMode": [],
               "permission": "delete",
+              "platformGrantedBy": [],
               "userMode": [],
               "via": "permissionSet"
             }
@@ -140,6 +148,7 @@
               ],
               "mayBeUserMode": [],
               "permission": "read",
+              "platformGrantedBy": [],
               "userMode": [
                 "reads|apex:CaseHistory|object:Contact|L29"
               ],
@@ -162,6 +171,7 @@
                 "reads|flow:Review_Lead|object:Lead|Get_Lead"
               ],
               "permission": "read",
+              "platformGrantedBy": [],
               "userMode": [],
               "via": "permissionSet"
             }
@@ -171,6 +181,9 @@
       "permissionSets": [
         "Support_Agent_Access"
       ],
+      "setKinds": {
+        "Support_Agent_Access": "custom"
+      },
       "unboundedUserModeSites": [],
       "userId": "005000000000001AAA",
       "username": "agent-user@example.invalid"
@@ -195,6 +208,7 @@
               ],
               "mayBeUserMode": [],
               "permission": "read",
+              "platformGrantedBy": [],
               "userMode": [
                 "reads|flow:Get_Order_Status|object:Order|Get_Order"
               ],
@@ -206,6 +220,9 @@
       "permissionSets": [
         "Order_Help_Access"
       ],
+      "setKinds": {
+        "Order_Help_Access": "custom"
+      },
       "unboundedUserModeSites": [
         {
           "file": "metadata/genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle",
@@ -2002,6 +2019,7 @@
               "permissions": [
                 "read"
               ],
+              "stillGrantedBy": [],
               "via": "permissionSet"
             }
           ],
@@ -2045,6 +2063,7 @@
                 "read",
                 "viewAll"
               ],
+              "stillGrantedBy": [],
               "via": "permissionSet"
             }
           ],
@@ -2089,6 +2108,7 @@
                 "edit",
                 "delete"
               ],
+              "stillGrantedBy": [],
               "via": "permissionSet"
             }
           ],
@@ -3128,7 +3148,7 @@
       },
       {
         "alert": false,
-        "label": "grants never used",
+        "label": "editable grants never used",
         "value": "6 of 10"
       },
       {
@@ -6373,7 +6393,7 @@
     "asOf": "2026-12-01",
     "redacted": false
   },
-  "schemaVersion": "0.2.0",
+  "schemaVersion": "0.3.0",
   "scope": {
     "agentTypes": [
       "service"

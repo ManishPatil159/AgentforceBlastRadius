@@ -18,6 +18,10 @@ Json = dict[str, Any]
 # (SOURCES C5, C18). Parsing and the graph both need it.
 USER_MODE_FROM_API = 68.0
 
+# Kinds of permission set that Salesforce provides and the org can't edit
+# (parse/identity.py, ARCHITECTURE §2.5, D-043). Parsing, rules and the report all need it.
+PLATFORM_KINDS = frozenset({"standard", "platform", "platformGroup"})
+
 
 class ScanError(Exception):
     """A stage failed, so the whole scan fails (ARCHITECTURE §2.7)."""

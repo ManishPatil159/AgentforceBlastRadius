@@ -541,7 +541,7 @@ class UnsupportedPartsTests(unittest.TestCase):
         self.assertIn("Bypassed ×3 · review", text)
         self.assertIn("Review them first", text)
         figures_now = dict((label, value) for value, label in figures(report))
-        self.assertIn("grants never used · review first", figures_now)
+        self.assertIn("editable grants never used · review first", figures_now)
         r3 = [f for f in report["findings"] if f["rule"] == "R3"]
         self.assertTrue(r3)
         for item in r3:

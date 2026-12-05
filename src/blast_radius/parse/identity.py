@@ -6,7 +6,7 @@ the permission sets that give it.
 
 from __future__ import annotations
 
-from blast_radius.common import Json, ScanError
+from blast_radius.common import PLATFORM_KINDS, Json, ScanError
 from blast_radius.extract.snapshot import Snapshot
 
 OBJECT_PERMISSIONS = {
@@ -37,6 +37,13 @@ def parse_identity(snapshot: Snapshot, user_ids: list[str]) -> Json:
     organization = snapshot.records("Organization")
     if len(organization) != 1 or "NamespacePrefix" not in organization[0]:
         raise ScanError("records/Organization.json: the org's namespace can't be read")
+    kinds = _SetKinds(
+        permission_sets,
+        organization[0]["NamespacePrefix"],
+        snapshot.records("PermissionSetGroupComponent")
+        if "records/PermissionSetGroupComponent.json" in snapshot.files
+        else None,
+    )
 
     principals: Json = {}
     for user_id in sorted(set(user_ids)):
@@ -57,12 +64,7 @@ def parse_identity(snapshot: Snapshot, user_ids: list[str]) -> Json:
             "username": users[user_id].get("Username"),
             **_grants([permission_sets[i] for i in assigned], object_rows),
             "fields": _field_grants([permission_sets[i] for i in assigned], field_rows),
-            "setKinds": {
-                str(permission_sets[i]["Name"]): _set_kind(
-                    permission_sets[i], organization[0]["NamespacePrefix"]
-                )
-                for i in assigned
-            },
+            "setKinds": {str(permission_sets[i]["Name"]): kinds.of(i) for i in assigned},
         }
     return {"principals": principals}
 
@@ -84,21 +86,65 @@ def _field_grants(sets: list[Json], field_rows: list[Json]) -> Json:
     }
 
 
-def _set_kind(row: Json, org_namespace: object) -> str:
-    """Who can change a permission set's grants (ARCHITECTURE §2.5, D-025).
+class _SetKinds:
+    """Who can change each permission set's grants (ARCHITECTURE §2.5, D-043, SOURCES C30).
 
-    ``profile``: owned by the user's profile. ``platform``: managed, from a namespace
-    other than the org's. ``standard``: a standard Salesforce set. ``custom``: the
-    org's own set.
+    Editable by the org:
+
+    - ``custom``: a custom permission set (``IsCustom``) with no namespace, or the org's own.
+    - ``profile``: the set a custom profile owns (``IsOwnedByProfile``, ``IsCustom``).
+    - ``standardProfile``: the set a standard profile owns (``IsCustom`` false, SOURCES C30).
+      The org can't edit it, but profile grants are never treated as Salesforce-provided, so
+      a broad grant there (View All Data) is shown in full, never summarized (ARCHITECTURE
+      §2.5, rev 10); its advice is a custom profile instead.
+    - ``group``: the set a permission set group owns (``PermissionSetGroupId``), when the
+      group isn't managed and has a member the org can edit, or its members aren't known.
+
+    Provided by Salesforce, not editable:
+
+    - ``platform``: a set from a managed package: a namespace that isn't the org's.
+    - ``standard``: ``IsCustom`` false and not owned by a profile: a standard set, tied to a
+      permission set license.
+    - ``platformGroup``: a group whose members (``PermissionSetGroupComponent``) are all
+      Salesforce-provided sets.
     """
-    if row.get("IsOwnedByProfile") is True:
-        return "profile"
-    namespace = row.get("NamespacePrefix")
-    if namespace and namespace != org_namespace:
-        return "platform"
-    if not namespace and row.get("IsCustom") is False:
-        return "standard"
-    return "custom"
+
+    def __init__(
+        self, rows: dict[str, Json], org_namespace: object, components: list[Json] | None
+    ) -> None:
+        self.rows = rows
+        self.org_namespace = org_namespace
+        self.members: dict[str, list[str]] | None = None
+        if components is not None:
+            self.members = {}
+            for row in components:
+                self.members.setdefault(str(row.get("PermissionSetGroupId")), []).append(
+                    str(row.get("PermissionSetId"))
+                )
+
+    def of(self, set_id: str) -> str:
+        row = self.rows[set_id]
+        if row.get("IsOwnedByProfile") is True:
+            return "standardProfile" if row.get("IsCustom") is False else "profile"
+        namespace = row.get("NamespacePrefix")
+        if namespace and namespace != self.org_namespace:
+            return "platform"
+        group = row.get("PermissionSetGroupId")
+        if group:
+            return self._group(str(group), row)
+        return "standard" if row.get("IsCustom") is False else "custom"
+
+    def _group(self, group: str, row: Json) -> str:
+        # Members that aren't permission sets are muting sets: they only take grants away.
+        members = [m for m in (self.members or {}).get(group, []) if m in self.rows]
+        member_rows = [self.rows[m] for m in members]
+        if (
+            members
+            and all(not r.get("PermissionSetGroupId") for r in member_rows)
+            and all(self.of(m) in PLATFORM_KINDS for m in members)
+        ):
+            return "platformGroup"
+        return "standard" if row.get("IsCustom") is False else "group"
 
 
 def _grants(sets: list[Json], object_rows: list[Json]) -> Json:

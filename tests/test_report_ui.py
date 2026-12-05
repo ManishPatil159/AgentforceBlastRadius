@@ -239,7 +239,7 @@ class PageTests(unittest.TestCase):
         self.assertIn(
             ("36 / 38", "steps analyzed · 1 action not analyzed: 1 External Service"), figures
         )
-        self.assertIn(("6 of 10", "grants never used"), figures)
+        self.assertIn(("6 of 10", "editable grants never used"), figures)
         text = visible_text(self.page)
         self.assertIn("WHAT YOUR AGENTS CAN DO", text)
         self.assertIn("Bypasses permissions 9", text)

@@ -5,11 +5,17 @@ as the user, so there is one finding per user and object, naming all of those ag
 (``R3:agents:<A>,<B>:unused:object:<Object>``). The diff behind it comes from
 ``rules.usage``. An unused View All is part of the object's unused-grants finding; a
 separate View All finding is kept only for a grant the diff can't suggest removing.
+
+Only grants that a set the org can edit gives become findings and removal advice
+(D-043). A grant that a Salesforce-provided set also gives is still advised for removal
+from the editable set, saying that the access stays and naming the set that keeps it.
+Each Salesforce-provided set gets one low-severity summary instead
+(``R3:agents:…:platform:<set>``): what it grants, and what user-mode steps reach through it.
 """
 
 from __future__ import annotations
 
-from blast_radius.common import Json
+from blast_radius.common import PLATFORM_KINDS, Json
 from blast_radius.graph.build import AgentWalk
 from blast_radius.graph.reach import Candidate, Contribution, PathBook
 from blast_radius.report_text import join_words, label_of
@@ -25,6 +31,13 @@ _WORDS = {
 }
 _BROAD = ("create", "edit", "delete", "viewAll", "modifyAll")
 _REMOVABLE = ("remove", "review")
+_SYSTEM_WORDS = {"viewAllData": "View All Data", "modifyAllData": "Modify All Data"}
+# Why a set is Salesforce-provided, in words (parse/identity.py).
+_PLATFORM_WHY = {
+    "platform": "a managed set",
+    "standard": "a standard set",
+    "platformGroup": "a group made only of Salesforce-provided sets",
+}
 
 
 class _User:
@@ -92,7 +105,43 @@ def evaluate(
         owner = _User(user, principals[user["userId"]], mine, nodes)
         found += _unused(owner, edges, book)
         found += _view_all(owner, book)
+        found += _platform_sets(owner, book)
     return found
+
+
+def _still_granted(platform: list[str], editable: list[str], what: str) -> str:
+    """The sentence for a grant a Salesforce-provided set also gives."""
+    one = len(platform) == 1
+    return (
+        f"Removing {what} from {', '.join(editable)} won't remove access: "
+        f"{', '.join(platform)}, which Salesforce provides and the org can't edit, "
+        f"{'also grants' if one else 'also grant'} it."
+    )
+
+
+STANDARD_PROFILE_ADVICE = (
+    "Standard profiles can't be edited: give the agent user a custom profile without this "
+    "grant, or accept it."
+)
+
+
+def _advice(sets: list[str], kinds: dict[str, str], remove: str, what: str) -> str:
+    """``remove`` for the sets the org can edit, and the standard-profile advice for the rest.
+
+    ``remove`` holds ``{sets}``, filled with the editable sets' names.
+    """
+    profiles = [n for n in sets if kinds.get(n) == "standardProfile"]
+    editable = [n for n in sets if n not in profiles]
+    parts = [remove.format(sets=", ".join(editable))] if editable else []
+    if profiles:
+        parts.append(
+            f"{what} also comes from {', '.join(profiles)}, the set of the agent user's standard "
+            f"profile. {STANDARD_PROFILE_ADVICE}"
+            if editable
+            else f"{what} comes from {', '.join(profiles)}, the set of the agent user's standard "
+            f"profile. {STANDARD_PROFILE_ADVICE}"
+        )
+    return " ".join(parts)
 
 
 def _unused(owner: _User, edges: dict[str, Json], book: PathBook) -> list[Json]:
@@ -106,12 +155,20 @@ def _unused(owner: _User, edges: dict[str, Json], book: PathBook) -> list[Json]:
         name = row["object"]
         one = len(unused) == 1
         words = join_words([_WORDS[p["permission"]] for p in unused])
-        sets = sorted({n for p in unused for n in p["grantedBy"]})
+        every = sorted({n for p in unused for n in p["grantedBy"]})
+        platform = sorted({n for p in unused for n in p["platformGrantedBy"]})
+        sets = [n for n in every if n not in platform]
         bypassers = sorted({edges[e]["from"] for p in unused for e in p["bypassed"]})
         sentences = [
             f"{words} on {name} {'is' if one else 'are'} granted to {owner.whose()} "
             f"({', '.join(sets)}), but no step uses {'it' if one else 'them'} in user mode."
         ]
+        kept = [p for p in unused if p["platformGrantedBy"]]
+        for still in sorted({tuple(p["platformGrantedBy"]) for p in kept}):
+            perms = join_words(
+                [_WORDS[p["permission"]] for p in kept if tuple(p["platformGrantedBy"]) == still]
+            )
+            sentences.append(_still_granted(list(still), sets, f"{perms} on {name}"))
         if bypassers:
             sentences.append(
                 f"{join_words([label_of(owner.nodes, b) for b in bypassers])} "
@@ -128,6 +185,12 @@ def _unused(owner: _User, edges: dict[str, Json], book: PathBook) -> list[Json]:
             sentences.append(
                 f"Removing a grant changes {'both agents' if count == 2 else f'all {count} agents'}."
             )
+        remove = (
+            f"Review {words} on {name} in {{sets}}: a step that couldn't be resolved might use "
+            f"{'it' if one else 'them'}."
+            if review
+            else f"Remove {words} on {name} from {{sets}}."
+        )
         found.append(
             owner.finding(
                 f"unused:object:{name}",
@@ -136,14 +199,9 @@ def _unused(owner: _User, edges: dict[str, Json], book: PathBook) -> list[Json]:
                 severity="medium" if any(p["permission"] in _BROAD for p in unused) else "low",
                 title=f"Unused grants on {name}: {words}",
                 explanation=" ".join(sentences),
-                grantedBy=sets,
+                grantedBy=every,
                 fix={
-                    "summary": (
-                        f"Review {words} on {name} in {', '.join(sets)}: a step that couldn't be "
-                        f"resolved might use {'it' if one else 'them'}."
-                        if review
-                        else f"Remove {words} on {name} from {', '.join(sets)}."
-                    ),
+                    "summary": _advice(sets, user["setKinds"], remove, f"{words} on {name}"),
                     "permissionDiff": {
                         "incomplete": review,
                         "unboundedUserModeSites": user["unboundedUserModeSites"],
@@ -156,7 +214,8 @@ def _unused(owner: _User, edges: dict[str, Json], book: PathBook) -> list[Json]:
 
 
 def _view_all(owner: _User, book: PathBook) -> list[Json]:
-    """View All left after the diff (it can't be removed here), and View All Data."""
+    """View All left after the diff, and View All Data, that an editable set gives."""
+    kinds: dict[str, str] = owner.user["setKinds"]
     merged = {
         row["object"]
         for row in owner.user["objects"]
@@ -177,22 +236,101 @@ def _view_all(owner: _User, book: PathBook) -> list[Json]:
                 owner.principal["system"]["viewAllData"],
             )
         )
-    return [
-        owner.finding(
-            key,
-            book,
-            subject=subject,
-            severity="medium",
-            title=f"Agent user has {label}",
-            explanation=(
-                f"{owner.whose()[0].upper()}{owner.whose()[1:]} has {label}, which ignores record "
-                f"sharing for reads. Granted by: {', '.join(names)}."
-            ),
-            grantedBy=names,
-            fix={
-                "summary": f"Remove {label} unless the agents need to see every record.",
-                "permissionDiff": None,
-            },
+    found = []
+    for key, subject, label, names in grants:
+        platform = [n for n in names if kinds.get(n) in PLATFORM_KINDS]
+        editable = [n for n in names if n not in platform]
+        if not editable:
+            continue
+        explanation = (
+            f"{owner.whose()[0].upper()}{owner.whose()[1:]} has {label}, which ignores record "
+            f"sharing for reads. Granted by: {', '.join(editable)}."
         )
-        for key, subject, label, names in grants
-    ]
+        summary = _advice(
+            editable,
+            kinds,
+            f"Remove {label} from {{sets}} unless the agents need to see every record.",
+            label,
+        )
+        if platform:
+            explanation += " " + _still_granted(platform, editable, label)
+            summary += f" Access stays while {', '.join(platform)} grants it."
+        found.append(
+            owner.finding(
+                key,
+                book,
+                subject=subject,
+                severity="medium",
+                title=f"Agent user has {label}",
+                explanation=explanation,
+                grantedBy=names,
+                fix={"summary": summary, "permissionDiff": None},
+            )
+        )
+    return found
+
+
+def _platform_sets(owner: _User, book: PathBook) -> list[Json]:
+    """One low-severity summary per Salesforce-provided set that grants anything."""
+    kinds: dict[str, str] = owner.user["setKinds"]
+    found = []
+    for name, kind in sorted(kinds.items()):
+        if kind not in PLATFORM_KINDS:
+            continue
+        counts = {
+            permission: sum(
+                name in by.get(permission, []) for by in owner.principal["objects"].values()
+            )
+            for permission in ("read", "create", "edit", "delete", "viewAll", "modifyAll")
+        }
+        system = [w for key, w in _SYSTEM_WORDS.items() if name in owner.principal["system"][key]]
+        granted = [
+            f"{_WORDS[p]} on {n} object{'s' if n != 1 else ''}" for p, n in counts.items() if n
+        ] + system
+        if not granted:
+            continue
+        reached = sorted(
+            {
+                row["object"]
+                for row in owner.user["objects"]
+                for p in row["permissions"]
+                if name in p["grantedBy"] and (p["userMode"] or p["mayBeUserMode"])
+            }
+        )
+        agents = owner.agents_text()
+        if reached:
+            use = (
+                f"User-mode steps of {agents} reach {join_words(reached)} through it, so those "
+                "grants are in use."
+            )
+        else:
+            use = f"No user-mode step of {agents} uses its grants."
+        found.append(
+            owner.finding(
+                f"platform:{name}",
+                book,
+                subject=owner.walks[0].identity,
+                severity="low",
+                title=f"Salesforce-provided permissions: {name}",
+                explanation=(
+                    f"{name} is {_PLATFORM_WHY[kind]}: Salesforce-provided, so the org can't edit "
+                    f"it. It gives {owner.whose()} {join_words(granted)}. {use}"
+                ),
+                grantedBy=[name],
+                fix={
+                    "summary": (
+                        f"Nothing to remove here: {name} can't be edited. Its grants are listed "
+                        "so the agent user's full access is visible."
+                        # A custom group can mute its members' grants; a managed one can't be
+                        # changed by the org at all.
+                        + (
+                            " To narrow it, add a muting permission set to this group."
+                            if kind == "platformGroup"
+                            else ""
+                        )
+                    ),
+                    "permissionDiff": None,
+                },
+            )
+        )
+    return found

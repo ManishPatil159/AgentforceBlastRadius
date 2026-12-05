@@ -23,7 +23,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": "0.2.0"
+      "const": "0.3.0"
     },
     "tool": {
       "type": "object",
@@ -474,6 +474,7 @@
           "agents",
           "identities",
           "permissionSets",
+          "setKinds",
           "incomplete",
           "unboundedUserModeSites",
           "objects"
@@ -506,6 +507,21 @@
               "type": "string"
             }
           },
+          "setKinds": {
+            "type": "object",
+            "description": "Each assigned set's kind. Shown in full: custom, profile, standardProfile (a standard profile's set: shown, but advised as a custom profile instead), group. Salesforce-provided, summarized: standard, platform (managed), platformGroup (a custom group of Salesforce-provided sets).",
+            "additionalProperties": {
+              "enum": [
+                "custom",
+                "profile",
+                "standardProfile",
+                "group",
+                "standard",
+                "platform",
+                "platformGroup"
+              ]
+            }
+          },
           "incomplete": {
             "type": "boolean"
           },
@@ -536,6 +552,7 @@
                     "required": [
                       "permission",
                       "grantedBy",
+                      "platformGrantedBy",
                       "userMode",
                       "mayBeUserMode",
                       "bypassed",
@@ -558,6 +575,13 @@
                         "items": {
                           "type": "string"
                         }
+                      },
+                      "platformGrantedBy": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "The Salesforce-provided sets among grantedBy: they keep the access whatever the org removes."
                       },
                       "userMode": {
                         "type": "array",
@@ -589,12 +613,12 @@
                         ]
                       },
                       "via": {
+                        "description": "platform: only Salesforce-provided sets give it. Otherwise where it would be removed.",
                         "enum": [
                           "permissionSet",
                           "profile",
+                          "group",
                           "platform",
-                          "standard",
-                          "custom",
                           null
                         ]
                       }
@@ -1151,7 +1175,8 @@
                           "via",
                           "object",
                           "permissions",
-                          "action"
+                          "action",
+                          "stillGrantedBy"
                         ],
                         "properties": {
                           "permissionSet": {
@@ -1160,8 +1185,16 @@
                           "via": {
                             "enum": [
                               "permissionSet",
-                              "profile"
+                              "profile",
+                              "group"
                             ]
+                          },
+                          "stillGrantedBy": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Salesforce-provided sets that also give these permissions: removing them here doesn't remove access."
                           },
                           "object": {
                             "type": "string"

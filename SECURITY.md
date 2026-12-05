@@ -12,10 +12,11 @@ Only the latest commit on `main` is supported until the first release.
 
 ## What the tool is trusted with
 
-`blast-radius` reads a snapshot of an org's metadata and permission records, and writes a JSON and an HTML report on the user's machine. Its own security rules:
+`blast-radius` reads a snapshot of an org's metadata and permission records, which it can build from the org with the Salesforce CLI (`extract --org`, `scan --org`), and writes a JSON and an HTML report on the user's machine. Its own security rules:
 
-- **Read-only against orgs.** Extraction (planned) runs only retrieve and query commands of the `sf` CLI, under the user's existing login. It never deploys, changes records, runs Apex or queries business records.
-- **No network during a scan** from a snapshot, no telemetry and no server.
+- **Read-only against orgs.** Extraction runs `sf` under the user's existing login, and only through one runner (`src/blast_radius/extract/sf.py`) whose allow-list holds four read-only commands: `org display`, `data query` (from a file), `project retrieve start` (a package.xml into a temporary project) and `version`. Any other command or flag raises before a process starts. It never deploys, publishes, assigns, deletes, changes records, runs Apex or queries business records, and it targets only the org the user names; there is no default org.
+- **No network during a scan** from a snapshot, no telemetry and no server. The CLI's own telemetry and update check are turned off for the tool's calls.
+- **Org data stays local.** A snapshot or an org scan's reports hold the org's metadata, permissions and findings. The output folder must be new or empty, the command warns that the folder holds org data, and temporary folders are removed when the command ends.
 - **No real org data in git**: only the synthetic sample org and scrubbed fixtures are committed.
 
 ## Org safety policy
@@ -55,15 +56,18 @@ Everything read from an org is **untrusted input**: labels, descriptions, agent 
 | Denial of service through crafted metadata | Label fitting and table sort values take linear time whatever their length; long Apex values in causes and endpoints are truncated; the paths drawing is skipped, with an explanation, past 2,500 boxes and waypoints; graph orderings are iterative, so call depth can't exhaust the stack; the scrub's regular expressions are linear | `test_scan.py`, pre-push review probes (see CHANGELOG) |
 | Tampered or partial snapshot | The manifest's content hash and file counts must match, and the manifest is schema-validated | `test_changed_snapshot_without_new_manifest_fails` |
 | Network access during a scan | No network modules in the scanning packages; no socket opened in any test | import-linter contract, `tests/conftest.py`, `test_scan_needs_no_network` |
-| Running programs | Only the extraction stage and the AI resolver (both planned) may import `subprocess`; arguments are lists, never a shell | import-linter contract |
+| Running programs | Only the extraction stage (and the planned AI resolver) may import `subprocess`; arguments are lists, never a shell | import-linter contract |
+| A write command against the org | Every `sf` call goes through one runner with a read-only allow-list of commands and flags; anything else raises `ReadOnlyViolation` before a process starts; every call names the user's org | `test_write_and_unknown_commands_are_refused`, `test_flags_outside_the_allow_list_are_refused`, `test_retrieve_takes_only_a_manifest_and_an_output_folder` |
+| Command injection through `sf` arguments (on Windows `sf` is a `.cmd` script run by `cmd.exe`) | Every argument must match a character set with no quotes or shell metacharacters and may not start with `-`; SOQL is passed in a file; IDs and names from the org are checked against strict patterns before they go into a query | `test_shell_metacharacters_and_flag_like_values_are_refused`, `test_an_id_from_the_org_that_isnt_an_id` |
+| Writing outside the temporary folder, or links in retrieved files | Every file, output folder and working folder passed to `sf` must be in the system's temporary folder; retrieved links are refused; the snapshot is written only into a new or empty folder | `test_paths_and_working_folders_must_be_in_the_temporary_folder`, `test_extract_into_a_folder_with_files` |
+| A partial or cut-short extraction that looks complete | Every query must return all its rows; every retrieved component's state is checked; an owned component that isn't returned, or calls still unfollowed after the round cap, fail the extraction; the manifest is written last | `test_one_parent_with_too_many_rows_fails_loudly`, `test_an_owned_component_the_retrieve_doesnt_return`, `test_the_round_cap_fails_instead_of_leaving_calls_unfollowed` |
+| Secrets from the CLI | `org display` never runs with `--verbose` (it would print the auth URL); only its org ID, API version and connection status are read, and its output is never logged | allow-list: `org display` takes only `--target-org` |
 | A partial report that looks complete | Any stage error fails the scan; reports are written to temporary files and moved into place only on success; exit code 1 | `test_failed_scan_exits_1_logs_to_stderr_and_writes_nothing` |
 | Org identifiers committed to git | Base64-aware scrub of fixtures (D-024); gitleaks with Salesforce org-ID and agent-username rules; identifier check | pre-commit and CI: `gitleaks`, `scripts/check_identifiers.py` |
 | Vulnerable or tampered dependencies | Every dependency locked with hashes in `uv.lock`; the Apex grammar pinned to one commit by hash; GitHub Actions pinned by commit SHA; Dependabot | CI: `uv sync --locked`, `pip-audit`, CodeQL |
 
 **Planned, with their milestone** (ARCHITECTURE §11):
 
-- A test that only the extraction stage runs `sf`, and that it runs only read commands (with extraction).
-- Zip-slip checks for retrieved archives (with extraction).
 - A systematic review of every regular expression applied to metadata (the ones found in the pre-push review are fixed).
 - Prompt-injection handling for the opt-in AI resolver: its answers are never trusted until deterministic checks confirm them (Milestone 9, D-012).
 

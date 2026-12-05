@@ -12,9 +12,9 @@ Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–19 are later 
 | Actions and Flow action calls of types that aren't analyzed: worst case, listed by type | Built | §6.2, D-038 |
 | Rules R1–R8 and the least-privilege diff per agent user | Built | §2.5 |
 | Identity: grants from each assigned permission set's `ObjectPermissions` (§4) | Built | §2.5, §4 |
-| JSON report (`schemaVersion` 0.2.0) and the one-page HTML org map | Built | §2.6, §7 |
+| JSON report (`schemaVersion` 0.3.0, unreleased; 0.1.0 wrote 0.2.0) and the one-page HTML org map | Built | §2.6, §7 |
 | Config: `sensitiveFields` and `untrustedInputs` (read by R4 and R5) | Built | §8 |
-| Extraction from an org with the `sf` CLI (`--org`) | Planned: Milestone 2, next | §2.1 |
+| Extraction from an org with the `sf` CLI, read-only: `extract --org`, `scan --org` | Built (unreleased) | §2.1 |
 | Agent Script fallback (an agent with only an authoring bundle) | Planned | §2.2 |
 | Unpublished-changes check (authoring bundle against planner bundle) | Planned | §2.2 |
 | Permission set groups expanded, muting applied, profile names, Apex/Flow access (`SetupEntityAccess`) | Planned | §2.5, §4 |
@@ -30,6 +30,8 @@ Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–19 are later 
 
 ## Revision history
 
+- **Revision 21 (2026-12-05, Milestone 2):** permission sets are editable or Salesforce-provided (§2.5, D-043). R3 findings and removal advice cover only grants an editable set gives; a grant a Salesforce-provided set also gives names that set; each Salesforce-provided set gets one low-severity summary; the diff's grant source can be `platform`, and the figure reads "<n> of <m> editable grants never used · <k> more from Salesforce". Profiles are always shown in full; a standard profile's advice is a custom profile instead. Report schema `0.3.0`. Replaces D-025's severity and fix text.
+- **Revision 20 (2026-12-05, Milestone 2):** extraction is built (§2.1). `blast-radius extract --org` writes a snapshot and `scan --org` extracts, then scans. Every `sf` call goes through one runner with a read-only allow-list (`org display`, `data query`, `project retrieve start`, `version`), arguments checked for shell characters and files kept in the temporary folder (D-040). Records are queried in chunks, and a result the CLI cut short is never kept (D-041). Metadata is retrieved round by round, from the agents to every Flow and Apex class they reach; only components the org owns are retrieved, and the others are the worst case, as before (D-042). The manifest records the CLI version (`sfCliVersion`).
 - **Revision 19 (2026-12-05, after 0.1.0):** a Built/Planned table at the top, and every unbuilt feature marked Planned where it appears; §2.1 links to `docs/SNAPSHOT.md`, the single list of record files and fields, and names the objects planned for extraction; §2.5 and §4 state what 0.1.0 does for identity; the §7 example is the 0.2.0 shape.
 - **Revision 18 (2026-12-05):** actions the tool doesn't analyze (D-038). Agent action and Flow action call types get readable labels; a step of a type that isn't analyzed may also send data out of the org, to one shared unknown destination, without a reach `send` entry, so R7 reports it and R6 doesn't; `coverage.notAnalyzed` lists them by type (§6.2); the map shows such an action as its own box; an unresolved invocation or call that may run in user mode marks the least-privilege diff incomplete (§2.5), and every text follows it; R1 doesn't fire for a step that isn't analyzed (R7 does). The sample's SYNTHETIC `Order_Help_Agent` gains an External Service action. Map rows are laid out per group, trying several agent-row weights (D-039).
 - **Revision 17 (2026-12-04, round 3):**
@@ -122,7 +124,7 @@ Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–19 are later 
 
 ## 1. Goals in one paragraph
 
-Given a snapshot of one Salesforce org (built from a metadata retrieve and exported records; `--org` will build it), answer for each Agentforce agent: *what can it read, create, update, delete or send out, as which identity, through which path, and why?* Output a versioned JSON report and a self-contained HTML explorer (a Markdown summary is Planned). Same input, byte-identical output. No database, server, hosted service or AI required.
+Given a snapshot of one Salesforce org (extracted from the org with the Salesforce CLI, or assembled from a retrieve and exported records), answer for each Agentforce agent: *what can it read, create, update, delete or send out, as which identity, through which path, and why?* Output a versioned JSON report and a self-contained HTML explorer (a Markdown summary is Planned). Same input, byte-identical output. No database, server, hosted service or AI required.
 
 ## 2. Pipeline
 
@@ -154,25 +156,36 @@ Five stages. Each stage reads files on disk and writes JSON on disk, so each can
                          blast-radius-report.md    (summary + Mermaid; Planned)
 ```
 
-In 0.1.0, `blast-radius scan --snapshot` runs stages 2–5; stage 1 (`--org`) is Planned. Intermediate files are written to `<out>/work/` so a failing stage can be inspected; only the stage-5 files are the public contract.
+`blast-radius scan --snapshot` runs stages 2–5. `scan --org` runs stage 1 first, into a temporary folder (or `<out>/snapshot` with `--keep-snapshot`), and `extract --org` runs only stage 1. Intermediate files are written to `<out>/work/` so a failing stage can be inspected; only the stage-5 files are the public contract.
 
-### 2.1 Stage 1: extract (Planned: Milestone 2)
+### 2.1 Stage 1: extract
 
-In 0.1.0 the snapshot is built from a metadata retrieve and exported records ([SNAPSHOT.md](SNAPSHOT.md)). This stage, which builds it for you, is the design.
+`blast-radius extract --org <alias> [--agent NAME ...] --out DIR` builds a snapshot; `scan --org` builds one and scans it. A snapshot assembled by hand ([SNAPSHOT.md](SNAPSHOT.md)) is read the same way.
 
-- Input: `--org <alias>` (required; no default org is ever assumed).
-- Uses the `sf` CLI as a child process (`subprocess`, `sf … --json`). No auth code of our own.
-  - Metadata: `sf project retrieve start` with a **fixed manifest**: Bot, BotVersion, GenAiPlannerBundle, GenAiPlugin, GenAiFunction, GenAiPromptTemplate, AiAuthoringBundle, Flow, ApexClass, PermissionSet, PermissionSetGroup, MutingPermissionSet, NamedCredential, ExternalCredential, ExternalServiceRegistration, and CustomObject/CustomField for referenced objects. Retrieved in chunks if the manifest would exceed the retrieve limits (SOURCES C10).
-  - Records: `sf data query --json` against **setup and permission objects only**, never business objects. **The record files and their fields are listed once, in [SNAPSHOT.md](SNAPSHOT.md)**; the extractor writes exactly those.
-    - `FlowVersionView` queries must filter by `DurableId` or `FlowDefinitionViewId` (SOURCES C19).
-    - **Planned for extraction** (not read by 0.1.0): `PermissionSetGroupComponent`, `MutingPermissionSet`, `SetupEntityAccess` and `Profile` (the profile's name for profile-owned sets), for group expansion, muting, Apex/Flow access and profile names (§2.5, §4).
-  - **Managed Flows don't show up in Metadata API results** (observed, C19): `sf org list metadata` omits them, and retrieving them fails with "cannot be found". `FlowDefinitionView` does list them.
-  - **A retrieve can exit successfully while files failed** (observed, C19: status 0 with 16 `Failed` files). The extractor checks every file's state, never only the exit status. Each failure must be explained by §6.1, or the scan fails.
-  - Some planner-bundle files are **base64-encoded** as retrieved (C20). The snapshot keeps them byte-for-byte; the parser decodes them.
-- Output: `snapshot/`
-  - `snapshot/manifest.json` ([SNAPSHOT.md](SNAPSHOT.md)): `{ snapshotFormat, toolVersion, orgId, apiVersion, extractedAt, source: "org"|"local", fileCounts, contentHash }`. `extractedAt` is the only volatile field. It is excluded from `contentHash` and from every downstream hash. Validated against its JSON Schema on write and on load.
-  - `snapshot/metadata/`: retrieved metadata in **source format**, the same layout as `samples/vulnerable-org/force-app`, so the sample org and an org extraction look the same.
-  - `snapshot/records/<Object>.json`: normalized query results, as [SNAPSHOT.md](SNAPSHOT.md) lists them. `attributes` and audit fields (`LastModifiedDate`, `SystemModstamp`, …) are removed, rows are sorted by a stable key, and keys are sorted.
+- Input: `--org <alias or username>` (required; no default org is ever assumed) and, optionally, the agents (`BotDefinition.DeveloperName`; default: every agent).
+- **The `sf` CLI is the only way to the org** (`extract/sf.py`, D-040): a child process with an argument list, never a shell, and no auth code of our own. One runner checks every call against an allow-list before it starts: `org display` (`--target-org`), `data query` (`--target-org`, `--file`), `project retrieve start` (`--target-org`, `--manifest`, `--output-dir`) and `version` (no flags, no org). Anything else raises `ReadOnlyViolation`. Flag values may not hold shell metacharacters (on Windows `sf` is a `.cmd` script), SOQL goes in a file, and every file, folder and working folder must be in the system's temporary folder. Telemetry and the CLI's update check are turned off for these calls (SOURCES C27).
+- **Records** (`extract/records.py`, D-041): `sf data query --json` against **setup and permission objects only**, never business objects (SOURCES C28). **The record files and their fields are listed once, in [SNAPSHOT.md](SNAPSHOT.md)**; the extractor writes exactly those.
+  1. `org display`: the org ID and API version; the org must be connected and at API 64.0 or later.
+  2. `BotDefinition` (every agent, then the ones chosen) and their `BotVersion` rows.
+  3. The agent users, from `BotDefinition.BotUserId` (never configured), and their `User` rows.
+  4. Their `PermissionSetAssignment` rows; the assigned `PermissionSetGroup` rows and their `PermissionSetGroupComponent` rows; the `PermissionSet` rows of every assigned set, each group's own set and members, and the profile-owned set; the `MutingPermissionSet` rows among the members. A member that is neither fails the extraction.
+  5. `ObjectPermissions` and `FieldPermissions` of all those sets, muting sets included (a muting set can own `ObjectPermissions` rows, C28), and `Organization`.
+  - Queries filtered by IDs run 100 IDs at a time. A result must say `done` with `totalSize` equal to its rows; if the CLI's record limit cut it short, the chunk is split, down to one ID, and then the extraction fails.
+  - **Planned:** `SetupEntityAccess` and `Profile`, for Apex/Flow access and profile names (§2.5, §4).
+- **Metadata** (`org_snapshot.py`, `extract/retrieve.py`, D-042): `sf project retrieve start --manifest` in **source format**, into a new SFDX project in a temporary folder per retrieve, at most 200 components each (C10 is far above that). Round by round:
+  1. `Bot` for each chosen agent (it returns the active version), then the `GenAiPlannerBundle` that version names.
+  2. The Flows and Apex classes the agents' actions target.
+  3. What those call: each Flow's subflows and Apex actions, and every org class whose name appears in a retrieved class. If a retrieved class can have subclasses or implementations (`interface`, `abstract` or `virtual` anywhere in it), every class the org owns is retrieved, since a call through it may run any of them.
+  4. Repeat until nothing new turns up, at most 30 rounds; past that the extraction fails rather than leave calls unfollowed.
+  - **Only components the org owns** (no namespace, or the org's own) are retrieved; classes are checked against `ApexClass` (`Name`, `NamespacePrefix`) and Flows against `FlowDefinitionView`. A managed Flow gets its `FlowDefinitionView` row and its active `FlowVersionView` row, and the scan classifies it (§6.1). A managed or missing class, and a Flow the org doesn't have, are the worst case, as for an assembled snapshot; the extraction lists each one.
+  - **A retrieve can exit successfully while components failed** (observed, C19): every component's state is checked, and an owned component that isn't returned fails the extraction.
+  - `PermissionSet` metadata isn't retrieved: the scan reads permissions from records.
+  - Some planner-bundle files are **base64-encoded** as retrieved (C20). The snapshot keeps them byte for byte; the parser decodes them.
+- Output: the snapshot folder, written only after every query and retrieve has succeeded, with the manifest last.
+  - `manifest.json` ([SNAPSHOT.md](SNAPSHOT.md)): `{ snapshotFormat, toolVersion, sfCliVersion, orgId, apiVersion, extractedAt, source: "org", fileCounts, contentHash }`. `extractedAt` is the only volatile field. It is excluded from `contentHash` and from every downstream hash, so the same org gives byte-identical snapshot files. Validated against its JSON Schema on write and on load.
+  - `metadata/`: the retrieved source, laid out as `sf` writes it (`bots/`, `genAiPlannerBundles/`, `flows/`, `classes/`), the same layout as the sample's snapshot.
+  - `records/<Object>.json`: only the listed fields (no `attributes`), duplicates dropped, rows sorted by their canonical JSON, keys sorted.
+  - The folder holds org data: `--out` must be new or empty, the command warns, and only `out/` (gitignored) is used in this repository.
 - Loading a snapshot (`--snapshot <path>`) validates `manifest.json` against its schema, checks `snapshotFormat`, and recomputes `contentHash`.
 
 ### 2.2 Stage 2: parse
@@ -262,25 +275,21 @@ Rules R1–R8 are plain Python functions `(graph, identity_facts, config) -> lis
 - computes the least-privilege diff per identity (below)
 - applies suppressions from the config (§8): **Planned**; 0.1.0 fails a scan whose config has suppressions
 
-**What 0.1.0 does for identity.** For each agent user, the grants are the union of what each permission set in its `PermissionSetAssignment` rows grants: that set's `ObjectPermissions` rows (`ParentId` = the set's `Id`) and the View All Data and Modify All Data flags on its `PermissionSet` row. Each grant names the sets behind it. `FieldPermissions` are shown, not analyzed. Each set is classified profile, platform, standard or custom (below). **Not done yet:** permission set groups aren't expanded into their component sets, muting permission sets aren't applied, a profile-owned set is named by its own opaque `Name`, not the profile's name, and Apex/Flow access (`SetupEntityAccess`) isn't read. If a group's assignment points at the group's own aggregated `PermissionSet` row (observed, SOURCES C9), its `ObjectPermissions` are read like any set's.
+**What 0.1.0 does for identity.** For each agent user, the grants are the union of what each permission set in its `PermissionSetAssignment` rows grants: that set's `ObjectPermissions` rows (`ParentId` = the set's `Id`) and the View All Data and Modify All Data flags on its `PermissionSet` row. Each grant names the sets behind it. `FieldPermissions` are shown, not analyzed. Each set is classified editable (custom, profile, group) or Salesforce-provided (platform, standard, platformGroup) (below, D-043). **Not done yet:** permission set groups aren't expanded into their component sets, muting permission sets aren't applied, a profile-owned set is named by its own opaque `Name`, not the profile's name, and Apex/Flow access (`SetupEntityAccess`) isn't read. If a group's assignment points at the group's own aggregated `PermissionSet` row (observed, SOURCES C9), its `ObjectPermissions` are read like any set's.
 
-**Platform grants (rev 10).** A grant is **"platform (managed)"** only if the `NamespacePrefix` of its permission set (or of its permission set group) is **non-null and differs from the org's own namespace**, `Organization.NamespacePrefix` (SOURCES C9). It is decided from data, never from a hard-coded name. In a namespaced org, the org's own permission sets therefore stay reportable. If the org's namespace can't be read, the scan fails.
+**Salesforce-provided sets (rev 10, rev 21, D-043).** A set is **Salesforce-provided** if its `NamespacePrefix` is **non-null and differs from the org's own namespace**, `Organization.NamespacePrefix` (SOURCES C9) (`platform`); if it has no namespace and `IsCustom = false` and isn't profile-owned (`standard`, D-025's definition); or if it is a group's own set whose members are all Salesforce-provided (`platformGroup`, from `PermissionSetGroupComponent`). It is decided from data, never from a hard-coded name. In a namespaced org, the org's own permission sets therefore stay editable. If the org's namespace can't be read, the scan fails. Every other set is editable: `custom`, `profile` or `group` (SOURCES C30).
 
-- In R3, platform grants are labelled **"platform (managed)"**, at info level.
-- They are **never** suggested for removal, by R3 or by the least-privilege diff.
-- They **still count for reach.** If an action reaches something only a platform grant allows, the reach entry shows it, and `grantedBy` names that grant. It is never hidden: the objects involved can hold customer profiles.
-- The decision record is written in Milestone 6.
+- They are **never** suggested for removal, by R3 or by the least-privilege diff. A grant an editable set also gives is advised for removal there, with a note that the Salesforce-provided set keeps the access (`stillGrantedBy`).
+- R3 gives each one **low-severity summary**: what it grants, and what the agents' user-mode steps reach through it.
+- They **still count for reach.** If an action reaches something only a Salesforce-provided grant allows, the reach entry shows it, and `grantedBy` names that grant. It is never hidden: the objects involved can hold customer profiles.
 
-**Profile grants (rev 10)** (`IsOwnedByProfile = true`) are **never** platform grants, whatever their namespace or origin. A custom profile can grant View All Data, and calling that "platform" would hide the riskiest grant there is.
+**Profile grants (rev 10)** (`IsOwnedByProfile = true`) are **never** platform grants, whatever their namespace or origin. A custom profile can grant View All Data, and calling that "platform" would hide the riskiest grant there is. They are always shown in full. A custom profile's unused grant is advised for removal; a standard profile's set (`IsCustom = false`, SOURCES C30) can't be edited, so its advice is "Standard profiles can't be edited: give the agent user a custom profile without this grant, or accept it." (rev 21).
 
 - They are reported like any other grant.
 - A fix that touches one is labelled **"via profile"**, because an agent user's profile may be hard to change.
 - **Planned:** they are named after the profile (`profile: <Profile name>`) in `grantedBy` and in fixes; 0.1.0 shows the set's own `Name`. The profile-owned permission set's own `Name` is an opaque, ID-like string (observed, C9).
 
-**Standard Salesforce permission sets (rev 11; implemented in Milestone 6).** A permission set with no namespace, `IsCustom = false` and not owned by a profile is a standard Salesforce set (D-025). It can't be edited.
-
-- Its grants are reported at **normal severity**.
-- The fix text is **"unassign this standard set, or replace it with a custom set granting only what's needed"**. No output, including the least-privilege diff, ever says to remove a permission from it.
+**Standard Salesforce permission sets (rev 11, rev 21).** A permission set with no namespace, `IsCustom = false` and not owned by a profile is a standard Salesforce set (D-025). It can't be edited, so it is Salesforce-provided, as above; D-043 replaces D-025's severity and fix text. No output, including the least-privilege diff, ever says to remove a permission from it.
 
 **Least-privilege diff.** This errs in the **opposite direction from reach**. For reach, over-estimating escalation is safe. For "remove this permission", it is unsafe, because the advice could break the agent.
 
@@ -606,13 +615,13 @@ A row with an empty `ManageableState` and no source can't be classified, so the 
 - An agent action or Flow action call of a type that isn't analyzed (D-038) is one unresolved site, treated as the worst case: it may read or change any object, and may send data out of the org, to one shared `unbounded:unknown-destination` node. That possible send isn't a reach `send` entry, so R6 and R4 don't fire for it; R7 says so. Each is also listed in `coverage.notAnalyzed` (`site, file, line, owner, kind, actionType, label, target`), so reports can say "2 actions not analyzed: 1 Prompt template, 1 External Service".
 - Coverage is **stored as integers**, `{ "resolved": n, "total": m }`, per agent and overall, with the full unresolved list (`site, file, line, reason`). The percentage is derived only when rendering (HTML, CLI, and the Planned Markdown), so floats never appear in the JSON or the golden files. Coverage is shown in every output.
 
-## 7. Output schema (`schemaVersion: "0.2.0"`)
+## 7. Output schema (`schemaVersion: "0.3.0"`)
 
 The JSON Schema file (`src/blast_radius/schema/report.schema.json`) is the single source of truth for this shape. The explorer only reads the JSON embedded in the page. The example below is abridged from the sample's report (`tests/golden/sample-report.json`).
 
 ```jsonc
 {
-  "schemaVersion": "0.2.0",
+  "schemaVersion": "0.3.0",
   "tool": { "name": "blast-radius", "version": "0.1.0" },
   "run": { "asOf": "2026-12-01", "redacted": false },     // asOf: see §8; redacted stays false until --redact (Planned)
   "snapshot": { "orgId": "local-sample", "apiVersion": "68.0", "contentHash": "sha256:…", "source": "local",
@@ -649,7 +658,7 @@ The JSON Schema file (`src/blast_radius/schema/report.schema.json`) is the singl
       "paths": ["p:3f2a…"], "grantedBy": ["Support_Agent_Access"],
       "suppressed": null,                                  // always null: suppressions are Planned
       "fix": { "summary": "…",
-               "permissionDiff": null } }                  // R3: { "incomplete", "unboundedUserModeSites", "items": [{ "permissionSet", "via", "object", "permissions", "action": "remove" | "review" }] }
+               "permissionDiff": null } }                  // R3: { "incomplete", "unboundedUserModeSites", "items": [{ "permissionSet", "via", "object", "permissions", "action": "remove" | "review", "stillGrantedBy" }] }
   ],
   "warnings": [{ "code": "snapshot-not-from-org", "message": "…" }],
   "coverage": { "overall": { "resolved": 36, "total": 38 },
@@ -657,7 +666,7 @@ The JSON Schema file (`src/blast_radius/schema/report.schema.json`) is the singl
                 "unresolved": [{ "site": "apex:RecordSearch#L33:data:R:", "file": "…", "line": 33, "reason": "…" }],
                 "notAnalyzed": [{ "site": "…", "file": "…", "line": 24, "owner": "action:Order_Help_Agent.Orders.TrackOrderShipment",
                                   "kind": "agentAction", "actionType": "externalService", "label": "External Service", "target": "Shipping_Tracker" }] },
-  "agentUsers": [ /* per agent user: agents, permission sets, every way each grant is used, the least-privilege diff */ ],
+  "agentUsers": [ /* per agent user: agents, permission sets and their kinds (setKinds), every way each grant is used, the Salesforce-provided sets that give it (platformGrantedBy), the least-privilege diff */ ],
   "map": { /* the org map's layout and every word on the page (D-032) */ }
 }
 ```
@@ -718,7 +727,8 @@ scripts/build_fixtures.py  # parser fixtures from the local recon retrieve
 src/blast_radius/
   cli.py                 # argparse, command dispatch, exit codes
   scrub.py               # decode, replace, re-encode, identifier checks (D-024)
-  extract/               # snapshot loader (0.1.0); next: sf CLI wrapper, fixed manifest, read-only queries, snapshot writer
+  extract/               # snapshot loader; sf.py (the read-only sf runner), records.py (queries), retrieve.py
+  org_snapshot.py        # builds a snapshot from an org: records, then metadata round by round
   parse/                 # agents, logic (Flow), apex (the only tree-sitter user), identity, xml; Planned: prompt, inputs
   graph/                 # build, reach, witness paths, coverage
   rules/                 # r1_system_mode.py … r8_shared_user.py
@@ -808,8 +818,8 @@ docs/
   - The sample ships `blast-radius.config.json` declaring the Web-to-Lead input on `Lead`.
   - **The safe control Flow `Get_Case_Status` uses User Context–Enforces User Permissions** (API 68.0), so it runs in `user` mode whatever `AGENT_RUNTIME_CONTEXT` is, and its answer-key entries carry no `dependsOn` tag (rev 8). Its `runInMode` is `UserMode`. The value is verified (SOURCES C18) from the official Flow metadata page, and the retrieved `.flow-meta.xml` shows it. The Flow Builder label check is skipped (rev 16).
 - **Milestone 2:**
-  - Confirm C10 (retrieve limits) in a browser first.
-  - Query `FlowDefinitionView` and `FlowVersionView`, and check per-file retrieve states (§2.1).
+  - Confirm C10 (retrieve limits) in a browser first. **Not done:** the page refuses automated fetches and no browser was available; retrieves are kept to 200 components, far below the stated limits.
+  - Query `FlowDefinitionView` and `FlowVersionView`, and check per-file retrieve states (§2.1). **Built** (rev 20).
   - `--redact` (Planned) reuses the scrub logic, so there is one implementation (D-024).
 - **Milestone 3:**
   - First confirm C2, C4, C11 and C16 in a browser.
@@ -839,7 +849,7 @@ docs/
     - Unit fixtures cover each known value, `UserMode` below API 68.0, and an unrecognised value.
     - Managed Flows without source take their context from `FlowVersionView.RunInMode` (§5.1). Unit fixtures cover each row of that table, including empty.
     - Check whether managed Apex needs the same `managed: source not readable` handling.
-- **Milestone 6:** write the platform-grant decision record (§2.5), implement the standard-set rule (D-025, including how the report schema marks such a fix), and cover standard sets, profile grants, platform grants, the incomplete diff and standard actions with unit fixtures.
+- **Milestone 6:** write the platform-grant decision record (§2.5), implement the standard-set rule (D-025, including how the report schema marks such a fix), and cover standard sets, profile grants, platform grants, the incomplete diff and standard actions with unit fixtures. **Done in Milestone 2 (rev 21, D-043)** except standard actions.
 - **Milestone 7 (security requirements, rev 15):**
   - Every string that comes from metadata is escaped in the HTML.
   - The embedded JSON can't break out of its script tag.
@@ -857,7 +867,7 @@ docs/
   4. `SECURITY.md` (at the repository root, where GitHub shows it; built 2026-12-03): the threat model (report XSS, path traversal and zip slip, subprocess, ReDoS, XXE, prompt injection), each mitigation and its test, and how to report a vulnerability. A mitigation whose code doesn't exist yet is listed as planned, with its milestone.
   - Each new dependency gets its record in `DECISIONS.md` when added (D-004).
   - **The first commit, at the end of Milestone 1, comes before these tools.** Its gate stays the identifier scan.
-  - **Built (2026-12-03, D-029):** items 1, 2 and 4 and the network guard, in the pre-push hygiene pass. Still planned: the `sf` test of item 2.
+  - **Built (2026-12-03, D-029):** items 1, 2 and 4 and the network guard, in the pre-push hygiene pass. The `sf` test of item 2 is built with extraction (rev 20): `tests/test_extract.py` checks that the runner refuses every command and flag outside its read-only allow-list.
   - **Wording, in force now:** docs and the README never claim "compliant" or "certified". They say "checked with" or "mapped to", with links.
 
 ## 12. Resolved questions (from Revision 1)

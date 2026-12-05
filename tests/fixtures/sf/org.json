@@ -1,0 +1,79 @@
+{
+  "_comment": "SYNTHETIC. The shapes of `sf org display --json` and `sf data query --json`, recorded on a Developer Edition org on 2026-12-05 and rebuilt with made-up IDs and names. tests/sf_fake.py answers each query from these tables.",
+  "orgDisplay": {
+    "status": 0,
+    "result": {
+      "alias": "br-test",
+      "apiVersion": "68.0",
+      "connectedStatus": "Connected",
+      "id": "00D000000000000AAA",
+      "username": "admin@example.invalid"
+    },
+    "warnings": []
+  },
+  "tables": {
+    "BotDefinition": [
+      {"Id": "0Xx000000000001CAA", "DeveloperName": "Sample_Service_Agent", "MasterLabel": "Sample Service Agent", "AgentType": "EinsteinServiceAgent", "BotUserId": "005000000000001AAA", "Type": "ExternalCopilot"},
+      {"Id": "0Xx000000000002CAA", "DeveloperName": "Lab_Agent", "MasterLabel": "Lab Agent", "AgentType": "EinsteinServiceAgent", "BotUserId": "005000000000001AAA", "Type": "ExternalCopilot"},
+      {"Id": "0Xx000000000003CAA", "DeveloperName": "Helper_Without_User", "MasterLabel": "Helper Without User", "AgentType": null, "BotUserId": null, "Type": "InternalCopilot"}
+    ],
+    "BotVersion": [
+      {"Id": "0X9000000000001CAA", "BotDefinitionId": "0Xx000000000001CAA", "DeveloperName": "v1", "Status": "Inactive", "VersionNumber": 1},
+      {"Id": "0X9000000000002CAA", "BotDefinitionId": "0Xx000000000001CAA", "DeveloperName": "v2", "Status": "Active", "VersionNumber": 2},
+      {"Id": "0X9000000000003CAA", "BotDefinitionId": "0Xx000000000002CAA", "DeveloperName": "v1", "Status": "Active", "VersionNumber": 1},
+      {"Id": "0X9000000000004CAA", "BotDefinitionId": "0Xx000000000003CAA", "DeveloperName": "v1", "Status": "Active", "VersionNumber": 1}
+    ],
+    "User": [
+      {"Id": "005000000000001AAA", "Username": "agent-user@example.invalid", "ProfileId": "00e000000000001AAA", "IsActive": true},
+      {"Id": "005000000000009AAA", "Username": "someone-else@example.invalid", "ProfileId": "00e000000000009AAA", "IsActive": true}
+    ],
+    "PermissionSetAssignment": [
+      {"AssigneeId": "005000000000001AAA", "PermissionSetId": "0PS000000000001AAA", "PermissionSetGroupId": null},
+      {"AssigneeId": "005000000000001AAA", "PermissionSetId": "0PS000000000002AAA", "PermissionSetGroupId": null},
+      {"AssigneeId": "005000000000001AAA", "PermissionSetId": "0PS000000000003AAA", "PermissionSetGroupId": "0PG000000000001AAA"},
+      {"AssigneeId": "005000000000001AAA", "PermissionSetId": "0PS000000000004AAA", "PermissionSetGroupId": null},
+      {"AssigneeId": "005000000000001AAA", "PermissionSetId": "0PS000000000005AAA", "PermissionSetGroupId": null},
+      {"AssigneeId": "005000000000009AAA", "PermissionSetId": "0PS000000000009AAA", "PermissionSetGroupId": null}
+    ],
+    "PermissionSet": [
+      {"Id": "0PS000000000001AAA", "Name": "X00e000000000001AAA", "Label": "00e000000000001AAA", "NamespacePrefix": null, "IsCustom": false, "IsOwnedByProfile": true, "ProfileId": "00e000000000001AAA", "PermissionSetGroupId": null, "PermissionsViewAllData": false, "PermissionsModifyAllData": false},
+      {"Id": "0PS000000000002AAA", "Name": "AgentforceServiceAgentSecureBase", "Label": "Agentforce Service Agent Secure Base", "NamespacePrefix": "force", "IsCustom": false, "IsOwnedByProfile": false, "ProfileId": null, "PermissionSetGroupId": null, "PermissionsViewAllData": false, "PermissionsModifyAllData": false},
+      {"Id": "0PS000000000003AAA", "Name": "AgentforceServiceAgentUserPsg", "Label": "AgentforceServiceAgentUserPsg", "NamespacePrefix": "force", "IsCustom": true, "IsOwnedByProfile": false, "ProfileId": null, "PermissionSetGroupId": "0PG000000000001AAA", "PermissionsViewAllData": false, "PermissionsModifyAllData": false},
+      {"Id": "0PS000000000004AAA", "Name": "Support_Agent_Access", "Label": "Support Agent Access", "NamespacePrefix": null, "IsCustom": true, "IsOwnedByProfile": false, "ProfileId": null, "PermissionSetGroupId": null, "PermissionsViewAllData": false, "PermissionsModifyAllData": false},
+      {"Id": "0PS000000000005AAA", "Name": "Agentforce_Agent_Permissions", "Label": "Agentforce Agent Permissions", "NamespacePrefix": null, "IsCustom": true, "IsOwnedByProfile": false, "ProfileId": null, "PermissionSetGroupId": null, "PermissionsViewAllData": false, "PermissionsModifyAllData": false},
+      {"Id": "0PS000000000006AAA", "Name": "Group_Member_One", "Label": "Group Member One", "NamespacePrefix": "force", "IsCustom": false, "IsOwnedByProfile": false, "ProfileId": null, "PermissionSetGroupId": null, "PermissionsViewAllData": false, "PermissionsModifyAllData": false},
+      {"Id": "0PS000000000007AAA", "Name": "Group_Member_Two", "Label": "Group Member Two", "NamespacePrefix": "force", "IsCustom": false, "IsOwnedByProfile": false, "ProfileId": null, "PermissionSetGroupId": null, "PermissionsViewAllData": false, "PermissionsModifyAllData": false},
+      {"Id": "0PS000000000009AAA", "Name": "Unrelated_Admin", "Label": "Unrelated Admin", "NamespacePrefix": null, "IsCustom": true, "IsOwnedByProfile": false, "ProfileId": null, "PermissionSetGroupId": null, "PermissionsViewAllData": true, "PermissionsModifyAllData": true}
+    ],
+    "PermissionSetGroup": [
+      {"Id": "0PG000000000001AAA", "DeveloperName": "AgentforceServiceAgentUserPsg", "MasterLabel": "AgentforceServiceAgentUserPsg", "NamespacePrefix": "force", "Status": "Outdated"},
+      {"Id": "0PG000000000009AAA", "DeveloperName": "Unrelated_Group", "MasterLabel": "Unrelated Group", "NamespacePrefix": null, "Status": "Updated"}
+    ],
+    "PermissionSetGroupComponent": [
+      {"PermissionSetGroupId": "0PG000000000001AAA", "PermissionSetId": "0PS000000000006AAA"},
+      {"PermissionSetGroupId": "0PG000000000001AAA", "PermissionSetId": "0PS000000000007AAA"},
+      {"PermissionSetGroupId": "0PG000000000001AAA", "PermissionSetId": "0QM000000000001AAA"},
+      {"PermissionSetGroupId": "0PG000000000009AAA", "PermissionSetId": "0PS000000000009AAA"}
+    ],
+    "MutingPermissionSet": [
+      {"Id": "0QM000000000001AAA", "DeveloperName": "Agent_Muted", "MasterLabel": "Agent Muted"},
+      {"Id": "0QM000000000009AAA", "DeveloperName": "Unrelated_Muted", "MasterLabel": "Unrelated Muted"}
+    ],
+    "ObjectPermissions": [
+      {"ParentId": "0PS000000000003AAA", "SobjectType": "Knowledge__kav", "PermissionsRead": true, "PermissionsCreate": false, "PermissionsEdit": false, "PermissionsDelete": false, "PermissionsViewAllRecords": true, "PermissionsModifyAllRecords": false},
+      {"ParentId": "0PS000000000004AAA", "SobjectType": "Case", "PermissionsRead": true, "PermissionsCreate": false, "PermissionsEdit": true, "PermissionsDelete": false, "PermissionsViewAllRecords": false, "PermissionsModifyAllRecords": false},
+      {"ParentId": "0PS000000000004AAA", "SobjectType": "Contact", "PermissionsRead": true, "PermissionsCreate": false, "PermissionsEdit": false, "PermissionsDelete": false, "PermissionsViewAllRecords": false, "PermissionsModifyAllRecords": false},
+      {"ParentId": "0PS000000000006AAA", "SobjectType": "MessagingSession", "PermissionsRead": true, "PermissionsCreate": false, "PermissionsEdit": false, "PermissionsDelete": false, "PermissionsViewAllRecords": false, "PermissionsModifyAllRecords": false},
+      {"ParentId": "0QM000000000001AAA", "SobjectType": "Contact", "PermissionsRead": true, "PermissionsCreate": false, "PermissionsEdit": false, "PermissionsDelete": false, "PermissionsViewAllRecords": false, "PermissionsModifyAllRecords": false},
+      {"ParentId": "0PS000000000009AAA", "SobjectType": "Account", "PermissionsRead": true, "PermissionsCreate": true, "PermissionsEdit": true, "PermissionsDelete": true, "PermissionsViewAllRecords": true, "PermissionsModifyAllRecords": true}
+    ],
+    "FieldPermissions": [
+      {"ParentId": "0PS000000000001AAA", "SobjectType": "Case", "Field": "Case.Subject", "PermissionsRead": true, "PermissionsEdit": false},
+      {"ParentId": "0PS000000000004AAA", "SobjectType": "Case", "Field": "Case.Description", "PermissionsRead": true, "PermissionsEdit": true},
+      {"ParentId": "0PS000000000009AAA", "SobjectType": "Account", "Field": "Account.Phone", "PermissionsRead": true, "PermissionsEdit": true}
+    ],
+    "Organization": [
+      {"NamespacePrefix": null}
+    ]
+  }
+}

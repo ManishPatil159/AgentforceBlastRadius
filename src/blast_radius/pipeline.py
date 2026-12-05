@@ -43,7 +43,7 @@ from blast_radius.rules import (
 )
 from blast_radius.rules.usage import agent_users
 
-SCHEMA_VERSION = "0.2.0"
+SCHEMA_VERSION = "0.3.0"
 PER_AGENT_RULES = (
     r1_system_mode,
     r2_destructive,

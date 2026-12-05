@@ -6,6 +6,8 @@ Everything here is **synthetic**. Never use an employer's or client's org, and n
 
 The committed snapshot also holds two agents that were never in any org, `Lab_Agent` and `Order_Help_Agent`, marked SYNTHETIC: see `samples/vulnerable-org/synthetic/README.md` (D-035). Nothing in this guide deploys them.
 
+**`Lab_Agent` exists twice, on purpose.** The org also has a real `Lab_Agent`: the second agent this guide creates on the shared agent user (2.4). Its active version is the builder's v1, built from Salesforce's template, whose actions call 16 managed `SvcCopilotTmpl__*` Flows; the version with our script was never retrieved (2.4, open item). The snapshot's SYNTHETIC `Lab_Agent` stands in for that version, so it keeps the name. So `blast-radius scan --org` on this org shows the real v1, not the snapshot's agent: the two reports differ for `Lab_Agent` by design. To compare an org scan with the committed sample, scan `--agent Sample_Service_Agent`; its findings must match the sample's (D-042).
+
 **Who does what.** The project's scripts are read-only against the org: they only run `sf data query` against user and permission objects, and `sf project retrieve start`. **You run every step that changes the org, by hand:** deploys, permission assignments, agent setup, record creation, trace flags and agent conversations.
 
 Steps marked **[verify in the UI]** describe Salesforce UI that could not be checked against an official page when this was written. If the UI differs, follow the **required outcome**, then correct this file.
