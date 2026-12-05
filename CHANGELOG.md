@@ -4,11 +4,15 @@ All notable changes to this project are documented here. Output schema changes a
 
 ## Unreleased
 
+### Changed
+- A snapshot assembled from files gets the warning `snapshot-assembled` ("check that its records cover every agent user and permission set"), replacing `snapshot-not-from-org`; the report header says "Snapshot" ("Extracted snapshot" once `--org` writes one).
+- ARCHITECTURE starts with a Built in 0.1.0 / Planned table; docs/SNAPSHOT.md is the single list of record files and fields.
+
 ## 0.1.0 - 2026-12-05
 
-The first release. It scans a local snapshot of an org's Agentforce Service Agents (metadata source plus exported permission records) and writes a versioned JSON report and a one-page HTML org map; it never connects to an org.
+The first release. It scans an org's Agentforce Service Agents from a snapshot of their metadata source and exported permission records, and writes a versioned JSON report and a one-page HTML org map.
 Rules R1–R8 and a least-privilege diff per agent user; every finding carries its full path, run mode and file:line evidence, and anything the tool doesn't analyze is reported as the worst case, never skipped.
-Checked against a synthetic sample org and its answer key. Extraction from an org with the Salesforce CLI is next.
+Checked against a synthetic sample org and its answer key. Next: `--org`, which builds the snapshot with the Salesforce CLI.
 
 ### Changed
 - **Output schema `0.2.0`**:
@@ -34,7 +38,7 @@ Checked against a synthetic sample org and its answer key. Extraction from an or
   - An unresolved invocation or call that may run in user mode marks the agent user's least-privilege diff incomplete: its unused grants are suggested for review, not removal, and every text follows it: permission rows, drawers, fixes, R3 and the "grants never used · review first" figure.
   - The sample's SYNTHETIC Order Help Agent gains Track Order Shipment, an External Service action. Answer key version 4.
 - The map lays out each group on its own and tries several agent-row weights, keeping the fewest crossings: the sample goes from 7 crossings to 5 (D-039).
-- The README, SECURITY.md and `--help` say plainly that 0.1.0 scans a local snapshot and never connects to an org; [docs/SNAPSHOT.md](docs/SNAPSHOT.md) describes the format and how to build one until extraction with the Salesforce CLI, which is next.
+- [docs/SNAPSHOT.md](docs/SNAPSHOT.md) describes the snapshot format and how to build one from an org's metadata retrieve and exported records.
 - "Fix these first" cards wrap long text and list their evidence one `file:line` per line; a browser test checks no card's text overflows at 1440 px.
 - Faster layout (D-039): exact crossing counts in O(n log n), a bounded channel search, and local searches only on maps of up to 80 data lines. A sample scan takes about 0.4 s; a 30-agent, 200-box org lays out in about 0.4 s.
 - Tests scan the sample once per session and share the result; tests that change inputs still scan their own copy. New performance tests (layout under 5 s, sample scan under 2 s) always run in CI; `pytest --fast` skips them locally.

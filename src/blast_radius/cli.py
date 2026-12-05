@@ -65,9 +65,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="blast-radius",
         description=(
-            "The security blast radius of Salesforce Agentforce agents, from a local snapshot "
-            "of an org's metadata and permission records. It never connects to an org; "
-            "extraction with the Salesforce CLI is next (docs/SNAPSHOT.md)."
+            "The security blast radius of Salesforce Agentforce agents, from a snapshot of an "
+            "org's agent metadata and permission records (docs/SNAPSHOT.md)."
         ),
         epilog="Exit codes: 0 reports written, 1 scan failed (nothing written), 2 invalid usage.",
     )
@@ -77,12 +76,12 @@ def main(argv: list[str] | None = None) -> int:
         version=f"blast-radius {__version__} (Apex grammar: {GRAMMAR})",
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    scan_command = commands.add_parser("scan", help="scan a local snapshot and write the reports")
+    scan_command = commands.add_parser("scan", help="scan a snapshot and write the reports")
     scan_command.add_argument(
         "--snapshot",
         type=Path,
         required=True,
-        help="a local snapshot folder: manifest.json, metadata/ and records/ (docs/SNAPSHOT.md)",
+        help="a snapshot folder: manifest.json, metadata/ and records/ (docs/SNAPSHOT.md)",
     )
     scan_command.add_argument(
         "--out",

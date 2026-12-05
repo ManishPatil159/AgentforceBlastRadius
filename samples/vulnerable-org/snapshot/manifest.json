@@ -1,7 +1,7 @@
 {
   "apiVersion": "68.0",
   "contentHash": "sha256:366f6056881b0c7879e84eb07930c8863c78e7f611cf1255902fc68d5eca8017",
-  "extractedAt": "not extracted: built from local files",
+  "extractedAt": "built from the sample's files",
   "fileCounts": {
     "metadata": 36,
     "records": 9
