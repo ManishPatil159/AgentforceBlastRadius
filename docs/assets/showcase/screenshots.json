@@ -1,12 +1,16 @@
 {
   "asOf": "2026-12-01",
   "report": "blast-radius-report.html",
-  "reportSha256": "b57f3c01e817427381085589166ec000f19b6b2e43cc249d0e814c3644367d0b",
+  "reportSha256": "005ede1f2287f396f446f37b95bdabbe407381382797bb210adfef5340a23e90",
   "screenshots": {
-    "findings-dark.png": "tab=findings",
-    "overview-dark.png": "tab=overview",
-    "overview-light.png": "tab=overview&theme=light",
-    "paths-dark.png": "tab=paths"
+    "case-selected-dark.png": "view=map&theme=dark&sel=object%3ACase&info=object%3ACase",
+    "case-selected-light.png": "view=map&sel=object%3ACase&info=object%3ACase",
+    "lab-agent-traced-dark.png": "view=map&theme=dark&sel=agent%3ALab_Agent",
+    "lab-agent-traced-light.png": "view=map&sel=agent%3ALab_Agent",
+    "leaves-the-org-dark.png": "view=map&theme=dark&show=out",
+    "leaves-the-org-light.png": "view=map&show=out",
+    "map-dark.png": "view=map&theme=dark",
+    "map-light.png": "view=map"
   },
   "viewport": "1440x900"
 }

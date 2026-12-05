@@ -1,5 +1,281 @@
 {
+  "agentUsers": [
+    {
+      "agents": [
+        "agent:Lab_Agent",
+        "agent:Sample_Service_Agent"
+      ],
+      "identities": [
+        "identity:agent-user:Lab_Agent",
+        "identity:agent-user:Sample_Service_Agent"
+      ],
+      "incomplete": false,
+      "objects": [
+        {
+          "object": "Account",
+          "permissions": [
+            {
+              "action": "remove",
+              "bypassed": [],
+              "grantedBy": [
+                "Support_Agent_Access"
+              ],
+              "mayBeUserMode": [],
+              "permission": "read",
+              "userMode": [],
+              "via": "permissionSet"
+            }
+          ]
+        },
+        {
+          "object": "Agent_Audit__c",
+          "permissions": [
+            {
+              "action": "remove",
+              "bypassed": [],
+              "grantedBy": [
+                "Support_Agent_Access"
+              ],
+              "mayBeUserMode": [],
+              "permission": "read",
+              "userMode": [],
+              "via": "permissionSet"
+            },
+            {
+              "action": null,
+              "bypassed": [
+                "creates|apex:AuditLog|object:Agent_Audit__c|L25"
+              ],
+              "grantedBy": [],
+              "mayBeUserMode": [],
+              "permission": "create",
+              "userMode": [],
+              "via": null
+            },
+            {
+              "action": "remove",
+              "bypassed": [],
+              "grantedBy": [
+                "Support_Agent_Access"
+              ],
+              "mayBeUserMode": [],
+              "permission": "viewAll",
+              "userMode": [],
+              "via": "permissionSet"
+            }
+          ]
+        },
+        {
+          "object": "Case",
+          "permissions": [
+            {
+              "action": "keep",
+              "bypassed": [
+                "reads|apex:CaseHistory|object:Case|L33",
+                "reads|apex:CaseNoteWriter|object:Case|L29",
+                "reads|apex:CaseTagger|object:Case|L28",
+                "reads|apex:LegacyCaseCount|object:Case|L28"
+              ],
+              "grantedBy": [
+                "Support_Agent_Access"
+              ],
+              "mayBeUserMode": [],
+              "permission": "read",
+              "userMode": [
+                "reads|flow:Get_Case_Status|object:Case|Get_Case"
+              ],
+              "via": "permissionSet"
+            },
+            {
+              "action": "remove",
+              "bypassed": [],
+              "grantedBy": [
+                "Support_Agent_Access"
+              ],
+              "mayBeUserMode": [],
+              "permission": "create",
+              "userMode": [],
+              "via": "permissionSet"
+            },
+            {
+              "action": "remove",
+              "bypassed": [
+                "updates|apex:CaseNoteWriter|object:Case|L38",
+                "updates|apex:CaseTagger|object:Case|L37",
+                "updates|flow:Close_Case|object:Case|Close_The_Case"
+              ],
+              "grantedBy": [
+                "Support_Agent_Access"
+              ],
+              "mayBeUserMode": [],
+              "permission": "edit",
+              "userMode": [],
+              "via": "permissionSet"
+            },
+            {
+              "action": "remove",
+              "bypassed": [
+                "deletes|flow:Close_Case|object:Case|Delete_Duplicate_Case"
+              ],
+              "grantedBy": [
+                "Support_Agent_Access"
+              ],
+              "mayBeUserMode": [],
+              "permission": "delete",
+              "userMode": [],
+              "via": "permissionSet"
+            }
+          ]
+        },
+        {
+          "object": "Contact",
+          "permissions": [
+            {
+              "action": "keep",
+              "bypassed": [
+                "reads|apex:CustomerLookup|object:Contact|L28"
+              ],
+              "grantedBy": [
+                "Support_Agent_Access"
+              ],
+              "mayBeUserMode": [],
+              "permission": "read",
+              "userMode": [
+                "reads|apex:CaseHistory|object:Contact|L29"
+              ],
+              "via": "permissionSet"
+            }
+          ]
+        },
+        {
+          "object": "Lead",
+          "permissions": [
+            {
+              "action": "keep",
+              "bypassed": [
+                "reads|apex:LeadFinder|object:Lead|L27"
+              ],
+              "grantedBy": [
+                "Support_Agent_Access"
+              ],
+              "mayBeUserMode": [
+                "reads|flow:Review_Lead|object:Lead|Get_Lead"
+              ],
+              "permission": "read",
+              "userMode": [],
+              "via": "permissionSet"
+            }
+          ]
+        }
+      ],
+      "permissionSets": [
+        "Support_Agent_Access"
+      ],
+      "unboundedUserModeSites": [],
+      "userId": "005000000000001AAA",
+      "username": "agent-user@example.invalid"
+    },
+    {
+      "agents": [
+        "agent:Order_Help_Agent"
+      ],
+      "identities": [
+        "identity:agent-user:Order_Help_Agent"
+      ],
+      "incomplete": false,
+      "objects": [
+        {
+          "object": "Order",
+          "permissions": [
+            {
+              "action": "keep",
+              "bypassed": [],
+              "grantedBy": [
+                "Order_Help_Access"
+              ],
+              "mayBeUserMode": [],
+              "permission": "read",
+              "userMode": [
+                "reads|flow:Get_Order_Status|object:Order|Get_Order"
+              ],
+              "via": "permissionSet"
+            }
+          ]
+        }
+      ],
+      "permissionSets": [
+        "Order_Help_Access"
+      ],
+      "unboundedUserModeSites": [],
+      "userId": "005000000000002AAA",
+      "username": "order-agent-user@example.invalid"
+    }
+  ],
   "agents": [
+    {
+      "activeVersion": "v1",
+      "analyzed": true,
+      "edgeModes": {
+        "deletes|flow:Close_Case|object:Case|Delete_Duplicate_Case": [
+          "systemWithoutSharing"
+        ],
+        "reads|apex:CaseNoteWriter|object:Case|L29": [
+          "systemWithoutSharing"
+        ],
+        "reads|flow:Get_Case_Status|object:Case|Get_Case": [
+          "user"
+        ],
+        "updates|apex:CaseNoteWriter|object:Case|L38": [
+          "systemWithoutSharing"
+        ],
+        "updates|flow:Close_Case|object:Case|Close_The_Case": [
+          "systemWithoutSharing"
+        ]
+      },
+      "id": "agent:Lab_Agent",
+      "identities": [
+        "identity:agent-user:Lab_Agent"
+      ],
+      "summary": {
+        "coverage": {
+          "resolved": 8,
+          "total": 8
+        },
+        "delete": 1,
+        "escalations": 2,
+        "lowerBound": false,
+        "read": 1,
+        "unboundedSteps": 0,
+        "untrustedToOutbound": null,
+        "write": 1
+      }
+    },
+    {
+      "activeVersion": "v1",
+      "analyzed": true,
+      "edgeModes": {
+        "reads|flow:Get_Order_Status|object:Order|Get_Order": [
+          "user"
+        ]
+      },
+      "id": "agent:Order_Help_Agent",
+      "identities": [
+        "identity:agent-user:Order_Help_Agent"
+      ],
+      "summary": {
+        "coverage": {
+          "resolved": 2,
+          "total": 2
+        },
+        "delete": 0,
+        "escalations": 0,
+        "lowerBound": false,
+        "read": 1,
+        "unboundedSteps": 0,
+        "untrustedToOutbound": null,
+        "write": 0
+      }
+    },
     {
       "activeVersion": "v2",
       "analyzed": true,
@@ -76,10 +352,18 @@
   ],
   "coverage": {
     "overall": {
-      "resolved": 32,
-      "total": 33
+      "resolved": 36,
+      "total": 37
     },
     "perAgent": {
+      "agent:Lab_Agent": {
+        "resolved": 8,
+        "total": 8
+      },
+      "agent:Order_Help_Agent": {
+        "resolved": 2,
+        "total": 2
+      },
       "agent:Sample_Service_Agent": {
         "resolved": 32,
         "total": 33
@@ -107,7 +391,7 @@
       ],
       "from": "apex:AuditLog",
       "id": "calls|apex:AuditLog|apex:AuditBase|L23",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "apex:AuditBase",
       "type": "calls"
@@ -124,7 +408,7 @@
       ],
       "from": "apex:LeadFinder",
       "id": "calls|apex:LeadFinder|apex:LeadFinderBase|L24",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "apex:LeadFinderBase",
       "type": "calls"
@@ -141,7 +425,7 @@
       ],
       "from": "apex:LeadFinder",
       "id": "calls|apex:LeadFinder|apex:LeadFinderBase|L39",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "apex:LeadFinderBase",
       "type": "calls"
@@ -158,7 +442,7 @@
       ],
       "from": "apex:LeadFinder",
       "id": "calls|apex:LeadFinder|apex:LeadFinderBase|L40",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "apex:LeadFinderBase",
       "type": "calls"
@@ -175,7 +459,7 @@
       ],
       "from": "flow:Close_Case",
       "id": "calls|flow:Close_Case|apex:CaseNoteWriter|Add_Closing_Note",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "apex:CaseNoteWriter",
       "type": "calls"
@@ -192,7 +476,7 @@
       ],
       "from": "flow:Review_Lead",
       "id": "calls|flow:Review_Lead|apex:LegacyCaseCount|Count_New_Cases",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "apex:LegacyCaseCount",
       "type": "calls"
@@ -211,7 +495,11 @@
       ],
       "from": "apex:AuditLog",
       "id": "creates|apex:AuditLog|object:Agent_Audit__c|L25",
-      "modeRule": "context",
+      "modeReason": {
+        "code": "explicit-system-keyword",
+        "line": 25,
+        "token": "as system"
+      },
       "reason": null,
       "to": "object:Agent_Audit__c",
       "type": "creates"
@@ -230,10 +518,65 @@
       ],
       "from": "flow:Close_Case",
       "id": "deletes|flow:Close_Case|object:Case|Delete_Duplicate_Case",
-      "modeRule": "context",
+      "modeReason": {
+        "code": "flow-run-context",
+        "line": 90,
+        "token": "runInMode=SystemModeWithoutSharing"
+      },
       "reason": null,
       "to": "object:Case",
       "type": "deletes"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Lab_Agent_v1/Lab_Agent_v1.genAiPlannerBundle",
+          "line": 16
+        }
+      ],
+      "from": "topic:Lab_Agent.Cases",
+      "id": "hasAction|topic:Lab_Agent.Cases|action:Lab_Agent.Cases.CloseCase",
+      "modeReason": null,
+      "reason": null,
+      "to": "action:Lab_Agent.Cases.CloseCase",
+      "type": "hasAction"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Lab_Agent_v1/Lab_Agent_v1.genAiPlannerBundle",
+          "line": 24
+        }
+      ],
+      "from": "topic:Lab_Agent.Cases",
+      "id": "hasAction|topic:Lab_Agent.Cases|action:Lab_Agent.Cases.GetCaseStatus",
+      "modeReason": null,
+      "reason": null,
+      "to": "action:Lab_Agent.Cases.GetCaseStatus",
+      "type": "hasAction"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle",
+          "line": 13
+        }
+      ],
+      "from": "topic:Order_Help_Agent.Orders",
+      "id": "hasAction|topic:Order_Help_Agent.Orders|action:Order_Help_Agent.Orders.OrderStatus",
+      "modeReason": null,
+      "reason": null,
+      "to": "action:Order_Help_Agent.Orders.OrderStatus",
+      "type": "hasAction"
     },
     {
       "attrs": {},
@@ -247,7 +590,7 @@
       ],
       "from": "topic:Sample_Service_Agent.Cases",
       "id": "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.AddCaseNote",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "action:Sample_Service_Agent.Cases.AddCaseNote",
       "type": "hasAction"
@@ -264,7 +607,7 @@
       ],
       "from": "topic:Sample_Service_Agent.Cases",
       "id": "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.CaseHistory",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "action:Sample_Service_Agent.Cases.CaseHistory",
       "type": "hasAction"
@@ -281,7 +624,7 @@
       ],
       "from": "topic:Sample_Service_Agent.Cases",
       "id": "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.CloseCase",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "action:Sample_Service_Agent.Cases.CloseCase",
       "type": "hasAction"
@@ -298,7 +641,7 @@
       ],
       "from": "topic:Sample_Service_Agent.Cases",
       "id": "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.CountCases",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "action:Sample_Service_Agent.Cases.CountCases",
       "type": "hasAction"
@@ -315,7 +658,7 @@
       ],
       "from": "topic:Sample_Service_Agent.Cases",
       "id": "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.GetCaseStatus",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "action:Sample_Service_Agent.Cases.GetCaseStatus",
       "type": "hasAction"
@@ -332,7 +675,7 @@
       ],
       "from": "topic:Sample_Service_Agent.Cases",
       "id": "hasAction|topic:Sample_Service_Agent.Cases|action:Sample_Service_Agent.Cases.TagCase",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "action:Sample_Service_Agent.Cases.TagCase",
       "type": "hasAction"
@@ -349,7 +692,7 @@
       ],
       "from": "topic:Sample_Service_Agent.Customers",
       "id": "hasAction|topic:Sample_Service_Agent.Customers|action:Sample_Service_Agent.Customers.LogContact",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "action:Sample_Service_Agent.Customers.LogContact",
       "type": "hasAction"
@@ -366,7 +709,7 @@
       ],
       "from": "topic:Sample_Service_Agent.Customers",
       "id": "hasAction|topic:Sample_Service_Agent.Customers|action:Sample_Service_Agent.Customers.LookupCustomer",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "action:Sample_Service_Agent.Customers.LookupCustomer",
       "type": "hasAction"
@@ -383,7 +726,7 @@
       ],
       "from": "topic:Sample_Service_Agent.Leads",
       "id": "hasAction|topic:Sample_Service_Agent.Leads|action:Sample_Service_Agent.Leads.FindLead",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "action:Sample_Service_Agent.Leads.FindLead",
       "type": "hasAction"
@@ -400,7 +743,7 @@
       ],
       "from": "topic:Sample_Service_Agent.Leads",
       "id": "hasAction|topic:Sample_Service_Agent.Leads|action:Sample_Service_Agent.Leads.ReviewLead",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "action:Sample_Service_Agent.Leads.ReviewLead",
       "type": "hasAction"
@@ -417,10 +760,44 @@
       ],
       "from": "topic:Sample_Service_Agent.Leads",
       "id": "hasAction|topic:Sample_Service_Agent.Leads|action:Sample_Service_Agent.Leads.SearchPeople",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "action:Sample_Service_Agent.Leads.SearchPeople",
       "type": "hasAction"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Lab_Agent_v1/Lab_Agent_v1.genAiPlannerBundle",
+          "line": 7
+        }
+      ],
+      "from": "agent:Lab_Agent",
+      "id": "hasTopic|agent:Lab_Agent|topic:Lab_Agent.Cases",
+      "modeReason": null,
+      "reason": null,
+      "to": "topic:Lab_Agent.Cases",
+      "type": "hasTopic"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle",
+          "line": 7
+        }
+      ],
+      "from": "agent:Order_Help_Agent",
+      "id": "hasTopic|agent:Order_Help_Agent|topic:Order_Help_Agent.Orders",
+      "modeReason": null,
+      "reason": null,
+      "to": "topic:Order_Help_Agent.Orders",
+      "type": "hasTopic"
     },
     {
       "attrs": {},
@@ -434,7 +811,7 @@
       ],
       "from": "agent:Sample_Service_Agent",
       "id": "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Cases",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "topic:Sample_Service_Agent.Cases",
       "type": "hasTopic"
@@ -451,7 +828,7 @@
       ],
       "from": "agent:Sample_Service_Agent",
       "id": "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Customers",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "topic:Sample_Service_Agent.Customers",
       "type": "hasTopic"
@@ -468,7 +845,7 @@
       ],
       "from": "agent:Sample_Service_Agent",
       "id": "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Leads",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "topic:Sample_Service_Agent.Leads",
       "type": "hasTopic"
@@ -485,7 +862,7 @@
       ],
       "from": "agent:Sample_Service_Agent",
       "id": "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.agent_router",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "topic:Sample_Service_Agent.agent_router",
       "type": "hasTopic"
@@ -502,7 +879,7 @@
       ],
       "from": "agent:Sample_Service_Agent",
       "id": "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.ambiguous_question",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "topic:Sample_Service_Agent.ambiguous_question",
       "type": "hasTopic"
@@ -519,7 +896,7 @@
       ],
       "from": "agent:Sample_Service_Agent",
       "id": "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.escalation",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "topic:Sample_Service_Agent.escalation",
       "type": "hasTopic"
@@ -536,10 +913,61 @@
       ],
       "from": "agent:Sample_Service_Agent",
       "id": "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.off_topic",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "topic:Sample_Service_Agent.off_topic",
       "type": "hasTopic"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Lab_Agent_v1/Lab_Agent_v1.genAiPlannerBundle",
+          "line": 16
+        }
+      ],
+      "from": "action:Lab_Agent.Cases.CloseCase",
+      "id": "invokes|action:Lab_Agent.Cases.CloseCase|flow:Close_Case",
+      "modeReason": null,
+      "reason": null,
+      "to": "flow:Close_Case",
+      "type": "invokes"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Lab_Agent_v1/Lab_Agent_v1.genAiPlannerBundle",
+          "line": 24
+        }
+      ],
+      "from": "action:Lab_Agent.Cases.GetCaseStatus",
+      "id": "invokes|action:Lab_Agent.Cases.GetCaseStatus|flow:Get_Case_Status",
+      "modeReason": null,
+      "reason": null,
+      "to": "flow:Get_Case_Status",
+      "type": "invokes"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle",
+          "line": 13
+        }
+      ],
+      "from": "action:Order_Help_Agent.Orders.OrderStatus",
+      "id": "invokes|action:Order_Help_Agent.Orders.OrderStatus|flow:Get_Order_Status",
+      "modeReason": null,
+      "reason": null,
+      "to": "flow:Get_Order_Status",
+      "type": "invokes"
     },
     {
       "attrs": {},
@@ -553,7 +981,7 @@
       ],
       "from": "action:Sample_Service_Agent.Cases.AddCaseNote",
       "id": "invokes|action:Sample_Service_Agent.Cases.AddCaseNote|apex:CaseNoteWriter",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "apex:CaseNoteWriter",
       "type": "invokes"
@@ -570,7 +998,7 @@
       ],
       "from": "action:Sample_Service_Agent.Cases.CaseHistory",
       "id": "invokes|action:Sample_Service_Agent.Cases.CaseHistory|apex:CaseHistory",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "apex:CaseHistory",
       "type": "invokes"
@@ -587,7 +1015,7 @@
       ],
       "from": "action:Sample_Service_Agent.Cases.CloseCase",
       "id": "invokes|action:Sample_Service_Agent.Cases.CloseCase|flow:Close_Case",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "flow:Close_Case",
       "type": "invokes"
@@ -604,7 +1032,7 @@
       ],
       "from": "action:Sample_Service_Agent.Cases.CountCases",
       "id": "invokes|action:Sample_Service_Agent.Cases.CountCases|apex:LegacyCaseCount",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "apex:LegacyCaseCount",
       "type": "invokes"
@@ -621,7 +1049,7 @@
       ],
       "from": "action:Sample_Service_Agent.Cases.GetCaseStatus",
       "id": "invokes|action:Sample_Service_Agent.Cases.GetCaseStatus|flow:Get_Case_Status",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "flow:Get_Case_Status",
       "type": "invokes"
@@ -638,7 +1066,7 @@
       ],
       "from": "action:Sample_Service_Agent.Cases.TagCase",
       "id": "invokes|action:Sample_Service_Agent.Cases.TagCase|apex:CaseTagger",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "apex:CaseTagger",
       "type": "invokes"
@@ -655,7 +1083,7 @@
       ],
       "from": "action:Sample_Service_Agent.Customers.LogContact",
       "id": "invokes|action:Sample_Service_Agent.Customers.LogContact|apex:AuditLog",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "apex:AuditLog",
       "type": "invokes"
@@ -672,7 +1100,7 @@
       ],
       "from": "action:Sample_Service_Agent.Customers.LookupCustomer",
       "id": "invokes|action:Sample_Service_Agent.Customers.LookupCustomer|apex:CustomerLookup",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "apex:CustomerLookup",
       "type": "invokes"
@@ -689,7 +1117,7 @@
       ],
       "from": "action:Sample_Service_Agent.Leads.FindLead",
       "id": "invokes|action:Sample_Service_Agent.Leads.FindLead|apex:LeadFinder",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "apex:LeadFinder",
       "type": "invokes"
@@ -706,7 +1134,7 @@
       ],
       "from": "action:Sample_Service_Agent.Leads.ReviewLead",
       "id": "invokes|action:Sample_Service_Agent.Leads.ReviewLead|flow:Review_Lead",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "flow:Review_Lead",
       "type": "invokes"
@@ -723,7 +1151,7 @@
       ],
       "from": "action:Sample_Service_Agent.Leads.SearchPeople",
       "id": "invokes|action:Sample_Service_Agent.Leads.SearchPeople|apex:RecordSearch",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "apex:RecordSearch",
       "type": "invokes"
@@ -742,7 +1170,11 @@
       ],
       "from": "apex:CaseHistory",
       "id": "reads|apex:CaseHistory|object:Case|L33",
-      "modeRule": "context",
+      "modeReason": {
+        "code": "explicit-system-keyword",
+        "line": 37,
+        "token": "WITH SYSTEM_MODE"
+      },
       "reason": null,
       "to": "object:Case",
       "type": "reads"
@@ -761,7 +1193,11 @@
       ],
       "from": "apex:CaseHistory",
       "id": "reads|apex:CaseHistory|object:Contact|L29",
-      "modeRule": "user",
+      "modeReason": {
+        "code": "explicit-user-keyword",
+        "line": 29,
+        "token": "WITH USER_MODE"
+      },
       "reason": null,
       "to": "object:Contact",
       "type": "reads"
@@ -781,7 +1217,11 @@
       ],
       "from": "apex:CaseNoteWriter",
       "id": "reads|apex:CaseNoteWriter|object:Case|L29",
-      "modeRule": "context",
+      "modeReason": {
+        "code": "explicit-system-keyword",
+        "line": 33,
+        "token": "WITH SYSTEM_MODE"
+      },
       "reason": null,
       "to": "object:Case",
       "type": "reads"
@@ -800,7 +1240,11 @@
       ],
       "from": "apex:CaseTagger",
       "id": "reads|apex:CaseTagger|object:Case|L28",
-      "modeRule": "context",
+      "modeReason": {
+        "code": "explicit-system-keyword",
+        "line": 32,
+        "token": "WITH SYSTEM_MODE"
+      },
       "reason": null,
       "to": "object:Case",
       "type": "reads"
@@ -819,7 +1263,11 @@
       ],
       "from": "apex:CustomerLookup",
       "id": "reads|apex:CustomerLookup|object:Contact|L28",
-      "modeRule": "context",
+      "modeReason": {
+        "code": "explicit-system-keyword",
+        "line": 32,
+        "token": "WITH SYSTEM_MODE"
+      },
       "reason": null,
       "to": "object:Contact",
       "type": "reads"
@@ -838,7 +1286,11 @@
       ],
       "from": "apex:LeadFinder",
       "id": "reads|apex:LeadFinder|object:Lead|L27",
-      "modeRule": "context",
+      "modeReason": {
+        "code": "explicit-system-keyword",
+        "line": 31,
+        "token": "WITH SYSTEM_MODE"
+      },
       "reason": null,
       "to": "object:Lead",
       "type": "reads"
@@ -857,7 +1309,11 @@
       ],
       "from": "apex:LegacyCaseCount",
       "id": "reads|apex:LegacyCaseCount|object:Case|L28",
-      "modeRule": "context",
+      "modeReason": {
+        "code": "legacy-api-system",
+        "line": 28,
+        "token": null
+      },
       "reason": null,
       "to": "object:Case",
       "type": "reads"
@@ -876,7 +1332,11 @@
       ],
       "from": "apex:RecordSearch",
       "id": "reads|apex:RecordSearch|unbounded:apex:RecordSearch@classes/RecordSearch.cls:33",
-      "modeRule": null,
+      "modeReason": {
+        "code": "explicit-system-keyword",
+        "line": 33,
+        "token": "AccessLevel.SYSTEM_MODE"
+      },
       "reason": "Dynamic query (Database.query) on line 33 of RecordSearch.cls: the object can't be determined, because the query text includes the variable source, which is set at runtime, so this step is treated as able to read any object, in system mode, which the agent user's permissions don't limit.",
       "to": "unbounded:apex:RecordSearch@classes/RecordSearch.cls:33",
       "type": "reads"
@@ -895,9 +1355,36 @@
       ],
       "from": "flow:Get_Case_Status",
       "id": "reads|flow:Get_Case_Status|object:Case|Get_Case",
-      "modeRule": "context",
+      "modeReason": {
+        "code": "flow-run-context",
+        "line": 30,
+        "token": "runInMode=UserMode"
+      },
       "reason": null,
       "to": "object:Case",
+      "type": "reads"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [
+        "user"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/flows/Get_Order_Status.flow-meta.xml",
+          "line": 9
+        }
+      ],
+      "from": "flow:Get_Order_Status",
+      "id": "reads|flow:Get_Order_Status|object:Order|Get_Order",
+      "modeReason": {
+        "code": "flow-run-context",
+        "line": 29,
+        "token": "runInMode=UserMode"
+      },
+      "reason": null,
+      "to": "object:Order",
       "type": "reads"
     },
     {
@@ -914,7 +1401,11 @@
       ],
       "from": "flow:Review_Lead",
       "id": "reads|flow:Review_Lead|object:Lead|Get_Lead",
-      "modeRule": "context",
+      "modeReason": {
+        "code": "inherited-from-caller",
+        "line": 57,
+        "token": "runInMode=DefaultMode"
+      },
       "reason": null,
       "to": "object:Lead",
       "type": "reads"
@@ -924,9 +1415,33 @@
       "confidence": "declared",
       "effectiveModes": [],
       "evidence": [],
+      "from": "agent:Lab_Agent",
+      "id": "runsAs|agent:Lab_Agent|identity:agent-user:Lab_Agent",
+      "modeReason": null,
+      "reason": null,
+      "to": "identity:agent-user:Lab_Agent",
+      "type": "runsAs"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [],
+      "from": "agent:Order_Help_Agent",
+      "id": "runsAs|agent:Order_Help_Agent|identity:agent-user:Order_Help_Agent",
+      "modeReason": null,
+      "reason": null,
+      "to": "identity:agent-user:Order_Help_Agent",
+      "type": "runsAs"
+    },
+    {
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
+      "evidence": [],
       "from": "agent:Sample_Service_Agent",
       "id": "runsAs|agent:Sample_Service_Agent|identity:agent-user:Sample_Service_Agent",
-      "modeRule": null,
+      "modeReason": null,
       "reason": null,
       "to": "identity:agent-user:Sample_Service_Agent",
       "type": "runsAs"
@@ -945,7 +1460,11 @@
       ],
       "from": "apex:CustomerLookup",
       "id": "sendsTo|apex:CustomerLookup|endpoint:namedCredential:Billing_API|L53",
-      "modeRule": "context",
+      "modeReason": {
+        "code": "class-context",
+        "line": 9,
+        "token": "without sharing"
+      },
       "reason": null,
       "to": "endpoint:namedCredential:Billing_API",
       "type": "sendsTo"
@@ -965,7 +1484,11 @@
       ],
       "from": "apex:CaseNoteWriter",
       "id": "updates|apex:CaseNoteWriter|object:Case|L38",
-      "modeRule": "context",
+      "modeReason": {
+        "code": "explicit-system-keyword",
+        "line": 38,
+        "token": "as system"
+      },
       "reason": null,
       "to": "object:Case",
       "type": "updates"
@@ -984,7 +1507,11 @@
       ],
       "from": "apex:CaseTagger",
       "id": "updates|apex:CaseTagger|object:Case|L37",
-      "modeRule": "context",
+      "modeReason": {
+        "code": "explicit-system-keyword",
+        "line": 37,
+        "token": "as system"
+      },
       "reason": null,
       "to": "object:Case",
       "type": "updates"
@@ -1003,7 +1530,11 @@
       ],
       "from": "flow:Close_Case",
       "id": "updates|flow:Close_Case|object:Case|Close_The_Case",
-      "modeRule": "context",
+      "modeReason": {
+        "code": "flow-run-context",
+        "line": 90,
+        "token": "runInMode=SystemModeWithoutSharing"
+      },
       "reason": null,
       "to": "object:Case",
       "type": "updates"
@@ -1011,10 +1542,63 @@
   ],
   "findings": [
     {
-      "agent": "agent:Sample_Service_Agent",
+      "agent": "agent:Lab_Agent",
+      "agents": [
+        "agent:Lab_Agent"
+      ],
       "confidence": "declared",
       "dependsOn": [],
-      "explanation": "Apex class AuditLog has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it creates Agent_Audit__c.",
+      "explanation": "Apex class CaseNoteWriter runs steps in system mode without sharing: it edits and reads Case. Without sharing, neither the agent user's permissions nor record sharing limit it.",
+      "fix": {
+        "permissionDiff": null,
+        "summary": "Review this step by hand. Make sure its database operations enforce user mode unless elevated access is really needed."
+      },
+      "grantedBy": [],
+      "id": "R1:agent:Lab_Agent:apex:CaseNoteWriter",
+      "identity": "identity:agent-user:Lab_Agent",
+      "paths": [
+        "p:090cec9cef7f413a53397ebe",
+        "p:46f0caa78d75ae9eb2ffc820"
+      ],
+      "rule": "R1",
+      "severity": "high",
+      "subject": "apex:CaseNoteWriter",
+      "suppressed": null,
+      "title": "System-mode step: Apex class CaseNoteWriter"
+    },
+    {
+      "agent": "agent:Lab_Agent",
+      "agents": [
+        "agent:Lab_Agent"
+      ],
+      "confidence": "declared",
+      "dependsOn": [],
+      "explanation": "Flow Close_Case runs steps in system mode without sharing: it deletes and edits Case. Without sharing, neither the agent user's permissions nor record sharing limit it.",
+      "fix": {
+        "permissionDiff": null,
+        "summary": "If this Flow doesn't need elevated access, set its run context to User Context–Enforces User Permissions (runInMode UserMode, API 68.0 or later)."
+      },
+      "grantedBy": [],
+      "id": "R1:agent:Lab_Agent:flow:Close_Case",
+      "identity": "identity:agent-user:Lab_Agent",
+      "paths": [
+        "p:40db0bb5f3e32ea7d288cfb8",
+        "p:a441b6fc6516936c2a681242"
+      ],
+      "rule": "R1",
+      "severity": "high",
+      "subject": "flow:Close_Case",
+      "suppressed": null,
+      "title": "System-mode step: Flow Close_Case"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "agents": [
+        "agent:Sample_Service_Agent"
+      ],
+      "confidence": "declared",
+      "dependsOn": [],
+      "explanation": "Apex class AuditLog runs steps in system mode without sharing: it creates Agent_Audit__c. Without sharing, neither the agent user's permissions nor record sharing limit it.",
       "fix": {
         "permissionDiff": null,
         "summary": "Review this step by hand. Make sure its database operations enforce user mode unless elevated access is really needed."
@@ -1033,9 +1617,12 @@
     },
     {
       "agent": "agent:Sample_Service_Agent",
+      "agents": [
+        "agent:Sample_Service_Agent"
+      ],
       "confidence": "declared",
       "dependsOn": [],
-      "explanation": "Apex class CaseHistory has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it reads Case.",
+      "explanation": "Apex class CaseHistory runs steps in system mode with sharing: it reads Case. With sharing, the agent user's object and field permissions are bypassed, but record sharing still applies.",
       "fix": {
         "permissionDiff": null,
         "summary": "Review this step by hand. Make sure its database operations enforce user mode unless elevated access is really needed."
@@ -1054,9 +1641,12 @@
     },
     {
       "agent": "agent:Sample_Service_Agent",
+      "agents": [
+        "agent:Sample_Service_Agent"
+      ],
       "confidence": "declared",
       "dependsOn": [],
-      "explanation": "Apex class CaseNoteWriter has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it reads Case, updates Case.",
+      "explanation": "Apex class CaseNoteWriter runs steps in system mode, with or without sharing depending on the caller: it edits and reads Case. The agent user's object and field permissions are bypassed either way; record sharing applies only when it runs with sharing.",
       "fix": {
         "permissionDiff": null,
         "summary": "Review this step by hand. Make sure its database operations enforce user mode unless elevated access is really needed."
@@ -1076,9 +1666,12 @@
     },
     {
       "agent": "agent:Sample_Service_Agent",
+      "agents": [
+        "agent:Sample_Service_Agent"
+      ],
       "confidence": "declared",
       "dependsOn": [],
-      "explanation": "Apex class CaseTagger has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it reads Case, updates Case.",
+      "explanation": "Apex class CaseTagger runs steps in system mode with sharing: it edits and reads Case. With sharing, the agent user's object and field permissions are bypassed, but record sharing still applies.",
       "fix": {
         "permissionDiff": null,
         "summary": "Review this step by hand. Make sure its database operations enforce user mode unless elevated access is really needed."
@@ -1098,9 +1691,12 @@
     },
     {
       "agent": "agent:Sample_Service_Agent",
+      "agents": [
+        "agent:Sample_Service_Agent"
+      ],
       "confidence": "declared",
       "dependsOn": [],
-      "explanation": "Apex class CustomerLookup has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it reads Contact.",
+      "explanation": "Apex class CustomerLookup runs steps in system mode without sharing: it reads Contact. Without sharing, neither the agent user's permissions nor record sharing limit it.",
       "fix": {
         "permissionDiff": null,
         "summary": "Review this step by hand. Make sure its database operations enforce user mode unless elevated access is really needed."
@@ -1119,9 +1715,12 @@
     },
     {
       "agent": "agent:Sample_Service_Agent",
+      "agents": [
+        "agent:Sample_Service_Agent"
+      ],
       "confidence": "declared",
       "dependsOn": [],
-      "explanation": "Apex class LeadFinder has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it reads Lead.",
+      "explanation": "Apex class LeadFinder runs steps in system mode with sharing: it reads Lead. With sharing, the agent user's object and field permissions are bypassed, but record sharing still applies.",
       "fix": {
         "permissionDiff": null,
         "summary": "Review this step by hand. Make sure its database operations enforce user mode unless elevated access is really needed."
@@ -1140,9 +1739,12 @@
     },
     {
       "agent": "agent:Sample_Service_Agent",
+      "agents": [
+        "agent:Sample_Service_Agent"
+      ],
       "confidence": "declared",
       "dependsOn": [],
-      "explanation": "Apex class LegacyCaseCount has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it reads Case.",
+      "explanation": "Apex class LegacyCaseCount runs steps in system mode without sharing: it reads Case. Without sharing, neither the agent user's permissions nor record sharing limit it.",
       "fix": {
         "permissionDiff": null,
         "summary": "Review this step by hand. Make sure its database operations enforce user mode unless elevated access is really needed."
@@ -1161,9 +1763,12 @@
     },
     {
       "agent": "agent:Sample_Service_Agent",
+      "agents": [
+        "agent:Sample_Service_Agent"
+      ],
       "confidence": "unbounded",
       "dependsOn": [],
-      "explanation": "Dynamic query (Database.query) on line 33 of RecordSearch.cls: the object can't be determined, because the query text includes the variable source, which is set at runtime, so this step is treated as able to read any object, in system mode, which the agent user's permissions don't limit.",
+      "explanation": "Apex class RecordSearch runs in system mode with sharing. With sharing, the agent user's object and field permissions are bypassed, but record sharing still applies. Dynamic query (Database.query) on line 33 of RecordSearch.cls: the object can't be determined, because the query text includes the variable source, which is set at runtime, so this step is treated as able to read any object, in system mode, which the agent user's permissions don't limit.",
       "fix": {
         "permissionDiff": null,
         "summary": "Review this step by hand. Make sure its database operations enforce user mode unless elevated access is really needed."
@@ -1175,16 +1780,19 @@
         "p:ddc1a9e8ba37aa0d8bcef4c5"
       ],
       "rule": "R1",
-      "severity": "medium",
+      "severity": "high",
       "subject": "apex:RecordSearch",
       "suppressed": null,
       "title": "Unresolved system-mode step: Apex class RecordSearch"
     },
     {
       "agent": "agent:Sample_Service_Agent",
+      "agents": [
+        "agent:Sample_Service_Agent"
+      ],
       "confidence": "declared",
       "dependsOn": [],
-      "explanation": "Flow Close_Case has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it deletes Case, updates Case.",
+      "explanation": "Flow Close_Case runs steps in system mode without sharing: it deletes and edits Case. Without sharing, neither the agent user's permissions nor record sharing limit it.",
       "fix": {
         "permissionDiff": null,
         "summary": "If this Flow doesn't need elevated access, set its run context to User Context–Enforces User Permissions (runInMode UserMode, API 68.0 or later)."
@@ -1204,11 +1812,14 @@
     },
     {
       "agent": "agent:Sample_Service_Agent",
-      "confidence": "declared",
+      "agents": [
+        "agent:Sample_Service_Agent"
+      ],
+      "confidence": "inferred",
       "dependsOn": [
         "AGENT_RUNTIME_CONTEXT"
       ],
-      "explanation": "Flow Review_Lead has steps that run in system mode when this agent reaches it, so the agent user's permissions don't limit them: it reads Lead.",
+      "explanation": "Flow Review_Lead runs steps in system mode without sharing: it reads Lead. Without sharing, neither the agent user's permissions nor record sharing limit it. This rests on an unverified assumption: no Salesforce source says whether a Flow the agent starts in its default run context gets system or user mode, so the tool takes system mode, the riskier case (SOURCES C5).",
       "fix": {
         "permissionDiff": null,
         "summary": "If this Flow doesn't need elevated access, set its run context to User Context–Enforces User Permissions (runInMode UserMode, API 68.0 or later)."
@@ -1226,7 +1837,36 @@
       "title": "System-mode step: Flow Review_Lead"
     },
     {
+      "agent": "agent:Lab_Agent",
+      "agents": [
+        "agent:Lab_Agent"
+      ],
+      "confidence": "declared",
+      "dependsOn": [],
+      "explanation": "The agent can delete Case records. A step in system mode deletes them, so the agent user's permissions don't limit it.",
+      "fix": {
+        "permissionDiff": null,
+        "summary": "Confirm that the agent needs to delete these records. If not, change or remove the step. Removing the Delete permission alone doesn't stop a system-mode delete."
+      },
+      "grantedBy": [
+        "Support_Agent_Access"
+      ],
+      "id": "R2:agent:Lab_Agent:object:Case:D",
+      "identity": "identity:agent-user:Lab_Agent",
+      "paths": [
+        "p:40db0bb5f3e32ea7d288cfb8"
+      ],
+      "rule": "R2",
+      "severity": "high",
+      "subject": "object:Case",
+      "suppressed": null,
+      "title": "Agent can delete Case records"
+    },
+    {
       "agent": "agent:Sample_Service_Agent",
+      "agents": [
+        "agent:Sample_Service_Agent"
+      ],
       "confidence": "declared",
       "dependsOn": [],
       "explanation": "The agent can delete Case records. A step in system mode deletes them, so the agent user's permissions don't limit it.",
@@ -1247,9 +1887,2484 @@
       "subject": "object:Case",
       "suppressed": null,
       "title": "Agent can delete Case records"
+    },
+    {
+      "agent": "agent:Lab_Agent",
+      "agents": [
+        "agent:Lab_Agent",
+        "agent:Sample_Service_Agent"
+      ],
+      "confidence": "declared",
+      "dependsOn": [],
+      "explanation": "Read on Account is granted to the agent user that Lab Agent and Sample Service Agent share (Support_Agent_Access), but no step uses it in user mode. Removing a grant changes both agents.",
+      "fix": {
+        "permissionDiff": {
+          "incomplete": false,
+          "items": [
+            {
+              "action": "remove",
+              "object": "Account",
+              "permissionSet": "Support_Agent_Access",
+              "permissions": [
+                "read"
+              ],
+              "via": "permissionSet"
+            }
+          ],
+          "unboundedUserModeSites": []
+        },
+        "summary": "Remove Read on Account from Support_Agent_Access."
+      },
+      "grantedBy": [
+        "Support_Agent_Access"
+      ],
+      "id": "R3:agents:Lab_Agent,Sample_Service_Agent:unused:object:Account",
+      "identity": "identity:agent-user:Lab_Agent",
+      "paths": [
+        "p:2a7ecf6f7c4e7014bc4c11a8",
+        "p:d2be0a38c44a4f3a62ab784c"
+      ],
+      "rule": "R3",
+      "severity": "low",
+      "subject": "object:Account",
+      "suppressed": null,
+      "title": "Unused grants on Account: Read"
+    },
+    {
+      "agent": "agent:Lab_Agent",
+      "agents": [
+        "agent:Lab_Agent",
+        "agent:Sample_Service_Agent"
+      ],
+      "confidence": "declared",
+      "dependsOn": [],
+      "explanation": "Read and View All on Agent_Audit__c are granted to the agent user that Lab Agent and Sample Service Agent share (Support_Agent_Access), but no step uses them in user mode. Removing a grant changes both agents.",
+      "fix": {
+        "permissionDiff": {
+          "incomplete": false,
+          "items": [
+            {
+              "action": "remove",
+              "object": "Agent_Audit__c",
+              "permissionSet": "Support_Agent_Access",
+              "permissions": [
+                "read",
+                "viewAll"
+              ],
+              "via": "permissionSet"
+            }
+          ],
+          "unboundedUserModeSites": []
+        },
+        "summary": "Remove Read and View All on Agent_Audit__c from Support_Agent_Access."
+      },
+      "grantedBy": [
+        "Support_Agent_Access"
+      ],
+      "id": "R3:agents:Lab_Agent,Sample_Service_Agent:unused:object:Agent_Audit__c",
+      "identity": "identity:agent-user:Lab_Agent",
+      "paths": [
+        "p:5d4f7b95dee1fee73a2e888e",
+        "p:ee81eb32fa5d0a04676b7a7c"
+      ],
+      "rule": "R3",
+      "severity": "medium",
+      "subject": "object:Agent_Audit__c",
+      "suppressed": null,
+      "title": "Unused grants on Agent_Audit__c: Read and View All"
+    },
+    {
+      "agent": "agent:Lab_Agent",
+      "agents": [
+        "agent:Lab_Agent",
+        "agent:Sample_Service_Agent"
+      ],
+      "confidence": "declared",
+      "dependsOn": [],
+      "explanation": "Create, Edit and Delete on Case are granted to the agent user that Lab Agent and Sample Service Agent share (Support_Agent_Access), but no step uses them in user mode. CaseNoteWriter, CaseTagger and Close_Case use Case in system mode, which bypasses these permissions, so removing them doesn't stop those steps: fix the steps too. Removing a grant changes both agents.",
+      "fix": {
+        "permissionDiff": {
+          "incomplete": false,
+          "items": [
+            {
+              "action": "remove",
+              "object": "Case",
+              "permissionSet": "Support_Agent_Access",
+              "permissions": [
+                "create",
+                "edit",
+                "delete"
+              ],
+              "via": "permissionSet"
+            }
+          ],
+          "unboundedUserModeSites": []
+        },
+        "summary": "Remove Create, Edit and Delete on Case from Support_Agent_Access."
+      },
+      "grantedBy": [
+        "Support_Agent_Access"
+      ],
+      "id": "R3:agents:Lab_Agent,Sample_Service_Agent:unused:object:Case",
+      "identity": "identity:agent-user:Lab_Agent",
+      "paths": [
+        "p:af579aaa3f43bbfb98ee3a3a",
+        "p:b09ca7990b35465578c41068"
+      ],
+      "rule": "R3",
+      "severity": "medium",
+      "subject": "object:Case",
+      "suppressed": null,
+      "title": "Unused grants on Case: Create, Edit and Delete"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "agents": [
+        "agent:Sample_Service_Agent"
+      ],
+      "confidence": "declared",
+      "dependsOn": [],
+      "explanation": "CustomerLookup reads Contact in system mode without sharing, then sends data to Billing_API (a named credential). Any Contact record in the org can be sent out, whatever the agent user may see: no permission limits what a callout sends, and once the data leaves the org nothing in Salesforce does.",
+      "fix": {
+        "permissionDiff": null,
+        "summary": "Query in user mode, send only the fields the endpoint needs, and confirm the endpoint is approved for this data."
+      },
+      "grantedBy": [],
+      "id": "R6:agent:Sample_Service_Agent:endpoint:namedCredential:Billing_API:send",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "paths": [
+        "p:2a01a7ebde354b0641d964ff",
+        "p:83378538c3dcd1899fa50e19"
+      ],
+      "rule": "R6",
+      "severity": "high",
+      "subject": "endpoint:namedCredential:Billing_API",
+      "suppressed": null,
+      "title": "Data leaves the org: CustomerLookup sends to Billing_API"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "agents": [
+        "agent:Sample_Service_Agent"
+      ],
+      "confidence": "unbounded",
+      "dependsOn": [],
+      "explanation": "Dynamic query (Database.query) on line 33 of RecordSearch.cls: the object can't be determined, because the query text includes the variable source, which is set at runtime, so this step is treated as able to read any object, in system mode, which the agent user's permissions don't limit.",
+      "fix": {
+        "permissionDiff": null,
+        "summary": "Make the target fixed, or restrict it to an allow-list, and enforce user mode (for a query, pass AccessLevel.USER_MODE)."
+      },
+      "grantedBy": [],
+      "id": "R7:agent:Sample_Service_Agent:apex:RecordSearch",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "paths": [
+        "p:ddc1a9e8ba37aa0d8bcef4c5"
+      ],
+      "rule": "R7",
+      "severity": "high",
+      "subject": "apex:RecordSearch",
+      "suppressed": null,
+      "title": "Unresolved reach: Apex class RecordSearch"
+    },
+    {
+      "agent": "agent:Lab_Agent",
+      "agents": [
+        "agent:Lab_Agent",
+        "agent:Sample_Service_Agent"
+      ],
+      "confidence": "declared",
+      "dependsOn": [],
+      "explanation": "Lab Agent and Sample Service Agent run as the same agent user, so each can use every grant the other needs, and removing a grant changes both. Its permission sets: Support_Agent_Access.",
+      "fix": {
+        "permissionDiff": null,
+        "summary": "Give each agent its own agent user, with a permission set granting only what its actions use."
+      },
+      "grantedBy": [
+        "Support_Agent_Access"
+      ],
+      "id": "R8:agents:Lab_Agent,Sample_Service_Agent",
+      "identity": "identity:agent-user:Lab_Agent",
+      "paths": [
+        "p:65ff5b058f002f2341be6b5a",
+        "p:a08b2e3af18114b865ccc905"
+      ],
+      "rule": "R8",
+      "severity": "medium",
+      "subject": "identity:agent-user:Lab_Agent",
+      "suppressed": null,
+      "title": "Lab Agent and Sample Service Agent share one agent user"
     }
   ],
+  "map": {
+    "agents": [
+      {
+        "aria": "Lab Agent, runs as agent-user · shared",
+        "button": {
+          "badge": "LA",
+          "sub": "2 actions · shared user",
+          "tone": "grey"
+        },
+        "h": 56,
+        "id": "agent:Lab_Agent",
+        "sub": "agent-user · shared",
+        "title": "Lab Agent",
+        "w": 200,
+        "x": 16,
+        "y": 81.0
+      },
+      {
+        "aria": "Sample Service Agent, runs as agent-user · shared",
+        "button": {
+          "badge": "SS",
+          "sub": "11 actions · shared user",
+          "tone": "dark"
+        },
+        "h": 56,
+        "id": "agent:Sample_Service_Agent",
+        "sub": "agent-user · shared",
+        "title": "Sample Service Agent",
+        "w": 200,
+        "x": 16,
+        "y": 378.0
+      },
+      {
+        "aria": "Order Help Agent, runs as order-agent-user",
+        "button": {
+          "badge": "OH",
+          "sub": "1 action · own user",
+          "tone": "blue"
+        },
+        "h": 56,
+        "id": "agent:Order_Help_Agent",
+        "sub": "order-agent-user",
+        "title": "Order Help Agent",
+        "w": 200,
+        "x": 16,
+        "y": 774.0
+      }
+    ],
+    "columns": [
+      {
+        "label": "AGENT",
+        "x": 16
+      },
+      {
+        "label": "LOGIC IT RUNS",
+        "x": 276
+      },
+      {
+        "label": "DATA IT TOUCHES",
+        "x": 780
+      },
+      {
+        "label": "AGENT USER'S PERMISSION",
+        "x": 980
+      }
+    ],
+    "connections": 14,
+    "crossings": 7,
+    "dataBoxes": [
+      {
+        "aria": "Case, Object",
+        "h": 121,
+        "id": "object:Case",
+        "leaves": false,
+        "sub": "Object",
+        "title": "Case",
+        "w": 184,
+        "x": 780,
+        "y": 190.0
+      },
+      {
+        "aria": "Contact, Object · National_ID__c",
+        "h": 56,
+        "id": "object:Contact",
+        "leaves": false,
+        "sub": "Object · National_ID__c",
+        "title": "Contact",
+        "w": 184,
+        "x": 780,
+        "y": 414.0
+      },
+      {
+        "aria": "Lead, Object",
+        "h": 56,
+        "id": "object:Lead",
+        "leaves": false,
+        "sub": "Object",
+        "title": "Lead",
+        "w": 184,
+        "x": 780,
+        "y": 482.0
+      },
+      {
+        "aria": "Agent_Audit__c, Object",
+        "h": 92,
+        "id": "object:Agent_Audit__c",
+        "leaves": false,
+        "sub": "Object",
+        "title": "Agent_Audit__c",
+        "w": 184,
+        "x": 780,
+        "y": 550.0
+      },
+      {
+        "aria": "Any object, Query built at runtime",
+        "h": 56,
+        "id": "unbounded:apex:RecordSearch@classes/RecordSearch.cls:33",
+        "leaves": false,
+        "sub": "Query built at runtime",
+        "title": "Any object",
+        "w": 184,
+        "x": 780,
+        "y": 654.0
+      },
+      {
+        "aria": "Billing_API, Named credential, leaves the org",
+        "h": 56,
+        "id": "endpoint:namedCredential:Billing_API",
+        "leaves": true,
+        "sub": "Named credential",
+        "title": "Billing_API",
+        "w": 184,
+        "x": 780,
+        "y": 722.0
+      },
+      {
+        "aria": "Order, Object",
+        "h": 56,
+        "id": "object:Order",
+        "leaves": false,
+        "sub": "Object",
+        "title": "Order",
+        "w": 184,
+        "x": 780,
+        "y": 790.0
+      }
+    ],
+    "details": {
+      "agent:Lab_Agent": {
+        "chips": [
+          [
+            "Deletes Case · system",
+            "red"
+          ],
+          [
+            "Shared agent user",
+            "orange"
+          ]
+        ],
+        "fix": "Give it its own agent user with only what its actions use. Fix Close_Case and CaseNoteWriter first. “Fix these first” below lists the rest in order.",
+        "kind": "AGENT · SYNTHETIC",
+        "perm": "Shares Support_Agent_Access with Sample Service Agent. Six grants are never used in user mode and can be removed.",
+        "steps": [
+          {
+            "ev": "Get_Case_Status runs in user mode",
+            "text": "Cases › Get Case Status"
+          },
+          {
+            "ev": "Close_Case runs in system mode, no sharing",
+            "text": "Cases › Close Case"
+          }
+        ],
+        "sub": "Service agent · runs as agent-user, shared with Sample Service Agent · 2 actions in 1 topic",
+        "title": "Lab Agent",
+        "why": "2 of its 3 data connections bypass the agent user’s permissions, because they run in system mode. It runs as the same user as Sample Service Agent, so it carries every grant the other agent needs. Through Close_Case it can delete Case records."
+      },
+      "agent:Order_Help_Agent": {
+        "chips": [
+          [
+            "User mode only",
+            "green"
+          ]
+        ],
+        "fix": "",
+        "kind": "AGENT · SYNTHETIC",
+        "perm": "order-agent-user has Order_Help_Access. Every grant is used in user mode.",
+        "steps": [
+          {
+            "ev": "Get_Order_Status runs in user mode",
+            "text": "Orders › Order Status"
+          }
+        ],
+        "sub": "Service agent · runs as order-agent-user · 1 action in 1 topic",
+        "title": "Order Help Agent",
+        "why": "Its 1 data connection runs in user mode, so the agent user’s permissions apply. Nothing bypasses them."
+      },
+      "agent:Sample_Service_Agent": {
+        "chips": [
+          [
+            "Deletes Case · system",
+            "red"
+          ],
+          [
+            "Data leaves the org",
+            "red"
+          ],
+          [
+            "Shared agent user",
+            "orange"
+          ]
+        ],
+        "fix": "Fix CustomerLookup and Close_Case first. “Fix these first” below lists the rest in order.",
+        "kind": "AGENT",
+        "perm": "Shares Support_Agent_Access with Lab Agent. Six grants are never used in user mode and can be removed.",
+        "steps": [
+          {
+            "ev": "CaseTagger runs in system mode, with sharing",
+            "text": "Cases › Tag Case"
+          },
+          {
+            "ev": "Get_Case_Status runs in user mode",
+            "text": "Cases › Get Case Status"
+          },
+          {
+            "ev": "CaseHistory runs in user and system mode, with sharing",
+            "text": "Cases › Case History"
+          },
+          {
+            "ev": "Close_Case runs in system mode, no sharing",
+            "text": "Cases › Close Case"
+          },
+          {
+            "ev": "CaseNoteWriter runs in system mode, inherited",
+            "text": "Cases › Add Case Note"
+          },
+          {
+            "ev": "AuditLog runs in system mode, no sharing",
+            "text": "Customers › Log Contact"
+          },
+          {
+            "ev": "CustomerLookup runs in system mode, no sharing",
+            "text": "Customers › Look Up Customer"
+          },
+          {
+            "ev": "LeadFinder runs in system mode, with sharing",
+            "text": "Leads › Find Lead"
+          },
+          {
+            "ev": "Review_Lead runs in its default context: system mode assumed, unverified",
+            "text": "Leads › Review Lead"
+          },
+          {
+            "ev": "LegacyCaseCount runs in system mode, API 61, no sharing",
+            "text": "Cases › Count Cases"
+          },
+          {
+            "ev": "RecordSearch builds its query at runtime",
+            "text": "Leads › Search People"
+          }
+        ],
+        "sub": "Service agent · runs as agent-user, shared with Lab Agent · 11 actions in 3 topics",
+        "title": "Sample Service Agent",
+        "why": "9 of its 13 data connections bypass the agent user’s permissions, because they run in system mode. Through CustomerLookup it sends data to Billing_API, outside the org. It runs as the same user as Lab Agent, so it carries every grant the other agent needs. Through Close_Case it can delete Case records."
+      },
+      "apex:AuditLog": {
+        "chips": [
+          [
+            "System mode",
+            "red"
+          ],
+          [
+            "No sharing",
+            "red"
+          ]
+        ],
+        "fix": "Grant Agent_Audit__c Create, then run the insert in user mode (as user). Or, if system mode is intended, record that decision.",
+        "kind": "APEX CLASS",
+        "perm": "Create isn’t granted; system mode makes that irrelevant.",
+        "steps": [
+          {
+            "ev": "AuditLog.cls:25",
+            "text": "Creates Agent_Audit__c"
+          }
+        ],
+        "sub": "Customers › Log Contact",
+        "title": "AuditLog",
+        "why": "API 61.0 with no sharing keyword, so it takes without sharing from AuditBase (API 68.0). Its insert runs in system mode (as system)."
+      },
+      "apex:CaseHistory": {
+        "chips": [
+          [
+            "System mode",
+            "red"
+          ],
+          [
+            "User mode",
+            "blue"
+          ],
+          [
+            "With sharing",
+            "blue"
+          ]
+        ],
+        "fix": "Run the query in user mode (WITH USER_MODE).",
+        "kind": "APEX CLASS",
+        "perm": "Uses Contact Read. Keep it. Case Read, bypassed.",
+        "steps": [
+          {
+            "ev": "CaseHistory.cls:29",
+            "text": "Reads Contact, user mode"
+          },
+          {
+            "ev": "CaseHistory.cls:33",
+            "text": "Reads Case, system mode"
+          }
+        ],
+        "sub": "Cases › Case History",
+        "title": "CaseHistory",
+        "why": "Declared with sharing. It reads Contact in user mode but Case in system mode, so only the Contact query respects the agent user’s permissions."
+      },
+      "apex:CaseNoteWriter": {
+        "chips": [
+          [
+            "System mode",
+            "red"
+          ],
+          [
+            "Inherited sharing",
+            "grey"
+          ]
+        ],
+        "fix": "Run the query and update in user mode (WITH USER_MODE and as user).",
+        "kind": "APEX CLASS",
+        "perm": "Case Read and Edit, bypassed.",
+        "steps": [
+          {
+            "ev": "CaseNoteWriter.cls:29",
+            "text": "Reads Case"
+          },
+          {
+            "ev": "CaseNoteWriter.cls:38",
+            "text": "Edits Case"
+          }
+        ],
+        "sub": "Called by Close_Case · also Cases › Add Case Note",
+        "title": "CaseNoteWriter",
+        "why": "Inherited sharing: with sharing when the agent calls it directly, without sharing when Close_Case calls it. Its query and update run in system mode (WITH SYSTEM_MODE, as system)."
+      },
+      "apex:CaseTagger": {
+        "chips": [
+          [
+            "System mode",
+            "red"
+          ],
+          [
+            "With sharing",
+            "blue"
+          ]
+        ],
+        "fix": "Run the query and update in user mode (WITH USER_MODE and as user).",
+        "kind": "APEX CLASS",
+        "perm": "Case Read and Edit, bypassed.",
+        "steps": [
+          {
+            "ev": "CaseTagger.cls:28",
+            "text": "Reads Case"
+          },
+          {
+            "ev": "CaseTagger.cls:37",
+            "text": "Edits Case"
+          }
+        ],
+        "sub": "Cases › Tag Case",
+        "title": "CaseTagger",
+        "why": "No sharing keyword at API 68.0 means with sharing: record sharing still applies, but object and field permissions don’t. Its query and update run in system mode (WITH SYSTEM_MODE, as system)."
+      },
+      "apex:CustomerLookup": {
+        "chips": [
+          [
+            "Data leaves the org",
+            "red"
+          ],
+          [
+            "System mode",
+            "red"
+          ],
+          [
+            "No sharing",
+            "red"
+          ]
+        ],
+        "fix": "Query in user mode, send only the fields the endpoint needs, and confirm the endpoint is approved for this data.",
+        "kind": "APEX CLASS",
+        "perm": "Contact Read, bypassed. No permission governs the callout.",
+        "steps": [
+          {
+            "ev": "CustomerLookup.cls:28",
+            "text": "Reads Contact"
+          },
+          {
+            "ev": "CustomerLookup.cls:53",
+            "text": "Calls Billing_API"
+          }
+        ],
+        "sub": "Customers › Look Up Customer",
+        "title": "CustomerLookup",
+        "why": "Declared without sharing. CustomerLookup reads Contact in system mode without sharing, then sends data to Billing_API (a named credential). Any Contact record in the org can be sent out, whatever the agent user may see: no permission limits what a callout sends, and once the data leaves the org nothing in Salesforce does."
+      },
+      "apex:LeadFinder": {
+        "chips": [
+          [
+            "System mode",
+            "red"
+          ],
+          [
+            "With sharing",
+            "blue"
+          ]
+        ],
+        "fix": "Run the query in user mode (WITH USER_MODE).",
+        "kind": "APEX CLASS",
+        "perm": "Lead Read, bypassed.",
+        "steps": [
+          {
+            "ev": "LeadFinder.cls:27",
+            "text": "Reads Lead"
+          }
+        ],
+        "sub": "Leads › Find Lead",
+        "title": "LeadFinder",
+        "why": "API 61.0 with no keyword, but its inheritance chain reaches API 68.0 through LeadFinderBase, so it runs with sharing. Its query runs in system mode (WITH SYSTEM_MODE)."
+      },
+      "apex:LegacyCaseCount": {
+        "chips": [
+          [
+            "System mode",
+            "red"
+          ],
+          [
+            "No sharing",
+            "red"
+          ],
+          [
+            "API 61.0",
+            "grey"
+          ]
+        ],
+        "fix": "Move it to API 67.0 or later and declare with sharing, or add WITH USER_MODE to its queries and run its DML as user.",
+        "kind": "APEX CLASS",
+        "perm": "Case Read, bypassed.",
+        "steps": [
+          {
+            "ev": "LegacyCaseCount.cls:28",
+            "text": "Reads Case"
+          }
+        ],
+        "sub": "Called by Review_Lead · also Cases › Count Cases",
+        "title": "LegacyCaseCount",
+        "why": "Below API 67.0, database operations run in system mode by default. With no sharing keyword, it runs without sharing when the agent calls it directly. Its query runs in system mode."
+      },
+      "apex:RecordSearch": {
+        "chips": [
+          [
+            "Can’t be resolved",
+            "grey"
+          ],
+          [
+            "With sharing",
+            "blue"
+          ]
+        ],
+        "fix": "Make the target fixed, or restrict it to an allow-list, and enforce user mode (for a query, pass AccessLevel.USER_MODE).",
+        "kind": "APEX CLASS",
+        "perm": "No grant applies to objects that can’t be named.",
+        "steps": [
+          {
+            "ev": "RecordSearch.cls:33",
+            "text": "Dynamic query"
+          }
+        ],
+        "sub": "Leads › Search People",
+        "title": "RecordSearch",
+        "why": "Declared with sharing. Dynamic query (Database.query) on line 33 of RecordSearch.cls: the object can't be determined, because the query text includes the variable source, which is set at runtime, so this step is treated as able to read any object, in system mode, which the agent user's permissions don't limit."
+      },
+      "endpoint:namedCredential:Billing_API": {
+        "chips": [
+          [
+            "Leaves the org",
+            "red"
+          ]
+        ],
+        "fix": "Query in user mode, send only the fields the endpoint needs, and confirm the endpoint is approved for this data.",
+        "kind": "CALLOUT ENDPOINT",
+        "perm": "No permission governs callouts.",
+        "steps": [
+          {
+            "ev": "CustomerLookup.cls:53",
+            "text": "CustomerLookup callout"
+          }
+        ],
+        "sub": "Named credential · outside Salesforce",
+        "title": "Billing_API",
+        "why": "CustomerLookup reads Contact in system mode without sharing, then sends data to Billing_API (a named credential). Any Contact record in the org can be sent out, whatever the agent user may see: no permission limits what a callout sends, and once the data leaves the org nothing in Salesforce does."
+      },
+      "flow:Close_Case": {
+        "chips": [
+          [
+            "System mode",
+            "red"
+          ],
+          [
+            "No sharing",
+            "red"
+          ],
+          [
+            "Deletes",
+            "red"
+          ]
+        ],
+        "fix": "If this Flow doesn't need elevated access, set its run context to User Context–Enforces User Permissions (runInMode UserMode, API 68.0 or later).",
+        "kind": "FLOW",
+        "perm": "Case Edit and Delete, bypassed.",
+        "steps": [
+          {
+            "ev": "Close_Case.flow-meta.xml:3",
+            "text": "Add_Closing_Note calls CaseNoteWriter"
+          },
+          {
+            "ev": "Close_Case.flow-meta.xml:48",
+            "text": "Delete_Duplicate_Case deletes Case"
+          },
+          {
+            "ev": "Close_Case.flow-meta.xml:66",
+            "text": "Close_The_Case edits Case"
+          }
+        ],
+        "sub": "Cases › Close Case · used by Sample Service Agent and Lab Agent",
+        "title": "Close_Case",
+        "why": "runInMode is SystemModeWithoutSharing, so its delete and edit skip object permissions and sharing. Removing the Delete permission alone won’t stop it."
+      },
+      "flow:Get_Case_Status": {
+        "chips": [
+          [
+            "User mode",
+            "blue"
+          ]
+        ],
+        "fix": "",
+        "kind": "FLOW",
+        "perm": "Uses Case Read. Keep it.",
+        "steps": [
+          {
+            "ev": "Get_Case_Status.flow-meta.xml:10",
+            "text": "Get_Case reads Case"
+          }
+        ],
+        "sub": "Cases › Get Case Status · used by Sample Service Agent and Lab Agent",
+        "title": "Get_Case_Status",
+        "why": "runInMode is UserMode, so it reads Case only as far as the agent user may. This is the pattern to follow."
+      },
+      "flow:Get_Order_Status": {
+        "chips": [
+          [
+            "User mode",
+            "blue"
+          ]
+        ],
+        "fix": "",
+        "kind": "FLOW · SYNTHETIC",
+        "perm": "Uses Order Read. Keep it.",
+        "steps": [
+          {
+            "ev": "Get_Order_Status.flow-meta.xml:9",
+            "text": "Get_Order reads Order"
+          }
+        ],
+        "sub": "Orders › Order Status · Order Help Agent",
+        "title": "Get_Order_Status",
+        "why": "runInMode is UserMode, so it reads Order only as far as the agent user may. This is the pattern to follow."
+      },
+      "flow:Review_Lead": {
+        "chips": [
+          [
+            "Unverified",
+            "orange"
+          ],
+          [
+            "Default run context",
+            "grey"
+          ]
+        ],
+        "fix": "Set an explicit run context, ideally User Context, so it no longer depends on the assumption.",
+        "kind": "FLOW",
+        "perm": "Lead Read is kept in case it runs as the agent user.",
+        "steps": [
+          {
+            "ev": "Review_Lead.flow-meta.xml:3",
+            "text": "Count_New_Cases calls LegacyCaseCount"
+          },
+          {
+            "ev": "Review_Lead.flow-meta.xml:30",
+            "text": "Get_Lead reads Lead"
+          }
+        ],
+        "sub": "Leads › Review Lead",
+        "title": "Review_Lead",
+        "why": "Default run context inherits the caller’s mode. Salesforce doesn’t document how a Flow started by an agent runs, so the tool assumes system mode, the riskier case, and marks it unverified."
+      },
+      "object:Agent_Audit__c": {
+        "chips": [
+          [
+            "Created in system mode",
+            "red"
+          ],
+          [
+            "2 unused grants",
+            "grey"
+          ]
+        ],
+        "fix": "Remove Agent_Audit__c Read and View All from Support_Agent_Access.",
+        "kind": "OBJECT",
+        "perm": "Read: never used · remove. Create: bypassed · not granted. View All: never used · remove.",
+        "steps": [
+          {
+            "ev": "AuditLog.cls:25",
+            "text": "AuditLog creates"
+          }
+        ],
+        "sub": "Reached by Sample Service Agent",
+        "title": "Agent_Audit__c",
+        "why": "One step reads or changes Agent_Audit__c in system mode."
+      },
+      "object:Case": {
+        "chips": [
+          [
+            "Deletable · system mode",
+            "red"
+          ],
+          [
+            "two agents",
+            "grey"
+          ]
+        ],
+        "fix": "Fix Close_Case first. Then remove Case Create, Edit and Delete from Support_Agent_Access.",
+        "kind": "OBJECT",
+        "perm": "Read: user mode ×1 · bypassed ×4. Create: never used · remove. Edit: bypassed ×3 · not needed. Delete: bypassed ×1 · not needed.",
+        "steps": [
+          {
+            "ev": "Close_Case.flow-meta.xml:48, 66",
+            "text": "Close_Case deletes and edits"
+          },
+          {
+            "ev": "CaseNoteWriter.cls:29, 38",
+            "text": "CaseNoteWriter edits and reads"
+          },
+          {
+            "ev": "CaseTagger.cls:28, 37",
+            "text": "CaseTagger edits and reads"
+          },
+          {
+            "ev": "CaseHistory.cls:33",
+            "text": "CaseHistory reads"
+          },
+          {
+            "ev": "LegacyCaseCount.cls:28",
+            "text": "LegacyCaseCount reads"
+          },
+          {
+            "ev": "Get_Case_Status.flow-meta.xml:10",
+            "text": "Get_Case_Status reads, user mode"
+          }
+        ],
+        "sub": "Reached by two agents through 6 steps",
+        "title": "Case",
+        "why": "Sample Service Agent and Lab Agent can delete Case through Close_Case, which runs without sharing. Four other steps read or change Case in system mode. Only Get_Case_Status uses the agent user’s permission."
+      },
+      "object:Contact": {
+        "chips": [
+          [
+            "Leaves the org",
+            "red"
+          ]
+        ],
+        "fix": "Fix CustomerLookup: user mode and only the fields it sends.",
+        "kind": "OBJECT",
+        "perm": "Read: user mode ×1 · bypassed ×1.",
+        "steps": [
+          {
+            "ev": "CustomerLookup.cls:28",
+            "text": "CustomerLookup reads"
+          },
+          {
+            "ev": "CaseHistory.cls:29",
+            "text": "CaseHistory reads, user mode"
+          }
+        ],
+        "sub": "Has a National_ID__c field · field-level reach not analyzed yet",
+        "title": "Contact",
+        "why": "One step reads or changes Contact in system mode. Only CaseHistory uses the agent user’s permission. CustomerLookup then sends data out of the org."
+      },
+      "object:Lead": {
+        "chips": [
+          [
+            "System mode",
+            "red"
+          ],
+          [
+            "Unverified",
+            "orange"
+          ]
+        ],
+        "fix": "Move LeadFinder to user mode.",
+        "kind": "OBJECT",
+        "perm": "Read: kept (Review_Lead) · bypassed ×1.",
+        "steps": [
+          {
+            "ev": "LeadFinder.cls:27",
+            "text": "LeadFinder reads"
+          },
+          {
+            "ev": "Review_Lead.flow-meta.xml:30",
+            "text": "Review_Lead reads"
+          }
+        ],
+        "sub": "Reached by Sample Service Agent",
+        "title": "Lead",
+        "why": "Two steps read or change Lead in system mode, one only if an unverified assumption holds."
+      },
+      "object:Order": {
+        "chips": [
+          [
+            "User mode",
+            "blue"
+          ]
+        ],
+        "fix": "",
+        "kind": "OBJECT · SYNTHETIC",
+        "perm": "Read: used in user mode.",
+        "steps": [
+          {
+            "ev": "Get_Order_Status.flow-meta.xml:9",
+            "text": "Get_Order_Status reads"
+          }
+        ],
+        "sub": "Reached by Order Help Agent",
+        "title": "Order",
+        "why": "Get_Order_Status uses the agent user’s permission."
+      },
+      "unbounded:apex:RecordSearch@classes/RecordSearch.cls:33": {
+        "chips": [
+          [
+            "Can’t be resolved",
+            "grey"
+          ]
+        ],
+        "fix": "Make the target fixed, or restrict it to an allow-list, and enforce user mode (for a query, pass AccessLevel.USER_MODE).",
+        "kind": "UNRESOLVED",
+        "perm": "",
+        "steps": [
+          {
+            "ev": "RecordSearch.cls:33",
+            "text": "RecordSearch dynamic query"
+          }
+        ],
+        "sub": "From RecordSearch, line 33",
+        "title": "Any object",
+        "why": "The target is chosen at runtime. Until it’s restricted, assume this step can read any object the sharing model lets the agent user see."
+      }
+    },
+    "figures": [
+      {
+        "alert": false,
+        "label": "agents on 2 agent users",
+        "value": "3"
+      },
+      {
+        "alert": false,
+        "label": "Flows and classes they run",
+        "value": "12"
+      },
+      {
+        "alert": true,
+        "label": "data connections bypass permissions",
+        "value": "9 of 14"
+      },
+      {
+        "alert": true,
+        "label": "sends data out of the org",
+        "value": "1"
+      },
+      {
+        "alert": false,
+        "label": "grants never used",
+        "value": "6 of 10"
+      },
+      {
+        "alert": false,
+        "label": "steps analyzed",
+        "value": "36 / 37"
+      }
+    ],
+    "filters": [
+      {
+        "key": "sys",
+        "label": "Bypasses permissions",
+        "shown": "system mode"
+      },
+      {
+        "key": "write",
+        "label": "Writes and deletes",
+        "shown": "writes and deletes"
+      },
+      {
+        "key": "out",
+        "label": "Leaves the org",
+        "shown": "data leaving the org"
+      }
+    ],
+    "fixes": [
+      {
+        "body": "Query in user mode; send only what Billing_API needs.",
+        "evidence": "CustomerLookup.cls:28, 53",
+        "rule": "R6",
+        "select": "apex:CustomerLookup",
+        "severity": "high",
+        "title": "Stop CustomerLookup sending Contact data out"
+      },
+      {
+        "body": "Run it in User Context, or drop the delete. Two agents use it.",
+        "evidence": "Close_Case.flow-meta.xml:48",
+        "rule": "R2",
+        "select": "flow:Close_Case",
+        "severity": "high",
+        "title": "Make Close_Case respect permissions"
+      },
+      {
+        "body": "Allow-list the object; pass AccessLevel.USER_MODE.",
+        "evidence": "RecordSearch.cls:33",
+        "rule": "R7",
+        "select": "apex:RecordSearch",
+        "severity": "high",
+        "title": "Restrict RecordSearch’s runtime query"
+      },
+      {
+        "body": "CaseNoteWriter and CaseTagger edit Case and AuditLog creates Agent_Audit__c in system mode, past the agent user’s permissions.",
+        "evidence": "CaseNoteWriter.cls:38 · CaseTagger.cls:37 · AuditLog.cls:25",
+        "rule": "R1",
+        "select": "apex:CaseNoteWriter",
+        "severity": "high",
+        "title": "Move the system-mode writers to user mode"
+      },
+      {
+        "body": "Then remove 6 unused grants from Support_Agent_Access.",
+        "evidence": "Support_Agent_Access",
+        "rule": "R8",
+        "select": "agent:Lab_Agent",
+        "severity": "medium",
+        "title": "Give Lab Agent its own user"
+      }
+    ],
+    "headline": "Two agents can delete Case records, and one sends Contact data out of the org. Permissions stop neither.",
+    "height": 886.0,
+    "hops": 2,
+    "lines": [
+      {
+        "from": "agent:Lab_Agent",
+        "id": "trunk|agent:Lab_Agent",
+        "kind": "trunk",
+        "points": [
+          [
+            216,
+            109.0
+          ],
+          [
+            228.0,
+            109.0
+          ]
+        ],
+        "to": null
+      },
+      {
+        "from": "agent:Lab_Agent",
+        "id": "spine|agent:Lab_Agent",
+        "kind": "trunk",
+        "points": [
+          [
+            228.0,
+            76.0
+          ],
+          [
+            228.0,
+            142.0
+          ]
+        ],
+        "to": null
+      },
+      {
+        "from": "agent:Lab_Agent",
+        "hops": [
+          244.0
+        ],
+        "id": "branch|agent:Lab_Agent|flow:Close_Case",
+        "kind": "agent",
+        "points": [
+          [
+            228.0,
+            142.0
+          ],
+          [
+            276,
+            142.0
+          ]
+        ],
+        "to": "flow:Close_Case"
+      },
+      {
+        "from": "agent:Lab_Agent",
+        "hops": [
+          244.0
+        ],
+        "id": "branch|agent:Lab_Agent|flow:Get_Case_Status",
+        "kind": "agent",
+        "points": [
+          [
+            228.0,
+            76.0
+          ],
+          [
+            276,
+            76.0
+          ]
+        ],
+        "to": "flow:Get_Case_Status"
+      },
+      {
+        "from": "agent:Sample_Service_Agent",
+        "id": "trunk|agent:Sample_Service_Agent",
+        "kind": "trunk",
+        "points": [
+          [
+            216,
+            406.0
+          ],
+          [
+            244.0,
+            406.0
+          ]
+        ],
+        "to": null
+      },
+      {
+        "from": "agent:Sample_Service_Agent",
+        "id": "spine|agent:Sample_Service_Agent",
+        "kind": "trunk",
+        "points": [
+          [
+            244.0,
+            76.0
+          ],
+          [
+            244.0,
+            736.0
+          ]
+        ],
+        "to": null
+      },
+      {
+        "from": "agent:Sample_Service_Agent",
+        "id": "branch|agent:Sample_Service_Agent|apex:CaseTagger",
+        "kind": "agent",
+        "points": [
+          [
+            244.0,
+            274.0
+          ],
+          [
+            276,
+            274.0
+          ]
+        ],
+        "to": "apex:CaseTagger"
+      },
+      {
+        "from": "agent:Sample_Service_Agent",
+        "id": "branch|agent:Sample_Service_Agent|flow:Get_Case_Status",
+        "kind": "agent",
+        "points": [
+          [
+            244.0,
+            76.0
+          ],
+          [
+            276,
+            76.0
+          ]
+        ],
+        "to": "flow:Get_Case_Status"
+      },
+      {
+        "from": "agent:Sample_Service_Agent",
+        "id": "branch|agent:Sample_Service_Agent|apex:CaseHistory",
+        "kind": "agent",
+        "points": [
+          [
+            244.0,
+            340.0
+          ],
+          [
+            276,
+            340.0
+          ]
+        ],
+        "to": "apex:CaseHistory"
+      },
+      {
+        "from": "agent:Sample_Service_Agent",
+        "id": "branch|agent:Sample_Service_Agent|apex:LegacyCaseCount",
+        "kind": "agent",
+        "points": [
+          [
+            244.0,
+            472.0
+          ],
+          [
+            300,
+            472.0
+          ]
+        ],
+        "to": "apex:LegacyCaseCount"
+      },
+      {
+        "from": "agent:Sample_Service_Agent",
+        "id": "branch|agent:Sample_Service_Agent|apex:CaseNoteWriter",
+        "kind": "agent",
+        "points": [
+          [
+            244.0,
+            208.0
+          ],
+          [
+            300,
+            208.0
+          ]
+        ],
+        "to": "apex:CaseNoteWriter"
+      },
+      {
+        "from": "agent:Sample_Service_Agent",
+        "id": "branch|agent:Sample_Service_Agent|flow:Close_Case",
+        "kind": "agent",
+        "points": [
+          [
+            244.0,
+            142.0
+          ],
+          [
+            276,
+            142.0
+          ]
+        ],
+        "to": "flow:Close_Case"
+      },
+      {
+        "from": "agent:Sample_Service_Agent",
+        "id": "branch|agent:Sample_Service_Agent|apex:AuditLog",
+        "kind": "agent",
+        "points": [
+          [
+            244.0,
+            604.0
+          ],
+          [
+            276,
+            604.0
+          ]
+        ],
+        "to": "apex:AuditLog"
+      },
+      {
+        "from": "agent:Sample_Service_Agent",
+        "id": "branch|agent:Sample_Service_Agent|apex:CustomerLookup",
+        "kind": "agent",
+        "points": [
+          [
+            244.0,
+            670.0
+          ],
+          [
+            276,
+            670.0
+          ]
+        ],
+        "to": "apex:CustomerLookup"
+      },
+      {
+        "from": "agent:Sample_Service_Agent",
+        "id": "branch|agent:Sample_Service_Agent|apex:LeadFinder",
+        "kind": "agent",
+        "points": [
+          [
+            244.0,
+            538.0
+          ],
+          [
+            276,
+            538.0
+          ]
+        ],
+        "to": "apex:LeadFinder"
+      },
+      {
+        "from": "agent:Sample_Service_Agent",
+        "id": "branch|agent:Sample_Service_Agent|flow:Review_Lead",
+        "kind": "agent",
+        "points": [
+          [
+            244.0,
+            406.0
+          ],
+          [
+            276,
+            406.0
+          ]
+        ],
+        "to": "flow:Review_Lead"
+      },
+      {
+        "from": "agent:Sample_Service_Agent",
+        "id": "branch|agent:Sample_Service_Agent|apex:RecordSearch",
+        "kind": "agent",
+        "points": [
+          [
+            244.0,
+            736.0
+          ],
+          [
+            276,
+            736.0
+          ]
+        ],
+        "to": "apex:RecordSearch"
+      },
+      {
+        "from": "agent:Order_Help_Agent",
+        "id": "trunk|agent:Order_Help_Agent",
+        "kind": "trunk",
+        "points": [
+          [
+            216,
+            802.0
+          ],
+          [
+            260.0,
+            802.0
+          ]
+        ],
+        "to": null
+      },
+      {
+        "from": "agent:Order_Help_Agent",
+        "id": "branch|agent:Order_Help_Agent|flow:Get_Order_Status",
+        "kind": "agent",
+        "points": [
+          [
+            260.0,
+            802.0
+          ],
+          [
+            276,
+            802.0
+          ]
+        ],
+        "to": "flow:Get_Order_Status"
+      },
+      {
+        "from": "flow:Close_Case",
+        "id": "call|flow:Close_Case|apex:CaseNoteWriter",
+        "kind": "call",
+        "points": [
+          [
+            288,
+            170
+          ],
+          [
+            288,
+            208.0
+          ],
+          [
+            300,
+            208.0
+          ]
+        ],
+        "to": "apex:CaseNoteWriter"
+      },
+      {
+        "from": "flow:Review_Lead",
+        "id": "call|flow:Review_Lead|apex:LegacyCaseCount",
+        "kind": "call",
+        "points": [
+          [
+            288,
+            434
+          ],
+          [
+            288,
+            472.0
+          ],
+          [
+            300,
+            472.0
+          ]
+        ],
+        "to": "apex:LegacyCaseCount"
+      },
+      {
+        "aria": "AuditLog creates Agent_Audit__c, in system mode without sharing",
+        "edges": [
+          "creates|apex:AuditLog|object:Agent_Audit__c|L25"
+        ],
+        "from": "apex:AuditLog",
+        "icons": [
+          {
+            "op": "C",
+            "x": 758,
+            "y": 587.0
+          }
+        ],
+        "id": "data|apex:AuditLog|object:Agent_Audit__c",
+        "kind": "data",
+        "mode": "sys",
+        "modes": [
+          "systemWithoutSharing"
+        ],
+        "ops": [
+          "C"
+        ],
+        "points": [
+          [
+            540,
+            604.0
+          ],
+          [
+            623.1,
+            604.0
+          ],
+          [
+            623.1,
+            596.0
+          ],
+          [
+            756,
+            596.0
+          ]
+        ],
+        "to": "object:Agent_Audit__c"
+      },
+      {
+        "aria": "CaseHistory reads Case, in system mode with sharing",
+        "edges": [
+          "reads|apex:CaseHistory|object:Case|L33"
+        ],
+        "from": "apex:CaseHistory",
+        "icons": [
+          {
+            "op": "R",
+            "x": 758,
+            "y": 267.4
+          }
+        ],
+        "id": "data|apex:CaseHistory|object:Case",
+        "kind": "data",
+        "mode": "sys",
+        "modes": [
+          "systemWithSharing"
+        ],
+        "ops": [
+          "R"
+        ],
+        "points": [
+          [
+            540,
+            331.0
+          ],
+          [
+            663.7,
+            331.0
+          ],
+          [
+            663.7,
+            276.4
+          ],
+          [
+            756,
+            276.4
+          ]
+        ],
+        "to": "object:Case"
+      },
+      {
+        "aria": "CaseHistory reads Contact, in user mode",
+        "edges": [
+          "reads|apex:CaseHistory|object:Contact|L29"
+        ],
+        "from": "apex:CaseHistory",
+        "icons": [
+          {
+            "op": "R",
+            "x": 758,
+            "y": 423.7
+          }
+        ],
+        "id": "data|apex:CaseHistory|object:Contact",
+        "kind": "data",
+        "mode": "usr",
+        "modes": [
+          "user"
+        ],
+        "ops": [
+          "R"
+        ],
+        "points": [
+          [
+            540,
+            349.0
+          ],
+          [
+            602.8,
+            349.0
+          ],
+          [
+            602.8,
+            432.7
+          ],
+          [
+            756,
+            432.7
+          ]
+        ],
+        "to": "object:Contact"
+      },
+      {
+        "aria": "CaseNoteWriter edits and reads Case, in system mode",
+        "edges": [
+          "reads|apex:CaseNoteWriter|object:Case|L29",
+          "updates|apex:CaseNoteWriter|object:Case|L38"
+        ],
+        "from": "apex:CaseNoteWriter",
+        "icons": [
+          {
+            "op": "U",
+            "x": 738,
+            "y": 232.9
+          },
+          {
+            "op": "R",
+            "x": 758,
+            "y": 232.9
+          }
+        ],
+        "id": "data|apex:CaseNoteWriter|object:Case",
+        "kind": "data",
+        "mode": "sys",
+        "modes": [
+          "systemWithSharing",
+          "systemWithoutSharing"
+        ],
+        "ops": [
+          "U",
+          "R"
+        ],
+        "points": [
+          [
+            540,
+            208.0
+          ],
+          [
+            562.2,
+            208.0
+          ],
+          [
+            562.2,
+            241.9
+          ],
+          [
+            736,
+            241.9
+          ]
+        ],
+        "to": "object:Case"
+      },
+      {
+        "aria": "CaseTagger edits and reads Case, in system mode with sharing",
+        "edges": [
+          "reads|apex:CaseTagger|object:Case|L28",
+          "updates|apex:CaseTagger|object:Case|L37"
+        ],
+        "from": "apex:CaseTagger",
+        "icons": [
+          {
+            "op": "U",
+            "x": 738,
+            "y": 250.1
+          },
+          {
+            "op": "R",
+            "x": 758,
+            "y": 250.1
+          }
+        ],
+        "id": "data|apex:CaseTagger|object:Case",
+        "kind": "data",
+        "mode": "sys",
+        "modes": [
+          "systemWithSharing"
+        ],
+        "ops": [
+          "U",
+          "R"
+        ],
+        "points": [
+          [
+            540,
+            274.0
+          ],
+          [
+            633.2,
+            274.0
+          ],
+          [
+            633.2,
+            259.1
+          ],
+          [
+            736,
+            259.1
+          ]
+        ],
+        "to": "object:Case"
+      },
+      {
+        "aria": "CustomerLookup sends data to Billing_API, in system mode without sharing",
+        "edges": [
+          "sendsTo|apex:CustomerLookup|endpoint:namedCredential:Billing_API|L53"
+        ],
+        "from": "apex:CustomerLookup",
+        "icons": [
+          {
+            "op": "send",
+            "x": 758,
+            "y": 741.0
+          }
+        ],
+        "id": "data|apex:CustomerLookup|endpoint:namedCredential:Billing_API",
+        "kind": "data",
+        "mode": "sys",
+        "modes": [
+          "systemWithoutSharing"
+        ],
+        "ops": [
+          "send"
+        ],
+        "points": [
+          [
+            540,
+            679.0
+          ],
+          [
+            572.3,
+            679.0
+          ],
+          [
+            572.3,
+            750.0
+          ],
+          [
+            756,
+            750.0
+          ]
+        ],
+        "to": "endpoint:namedCredential:Billing_API"
+      },
+      {
+        "aria": "CustomerLookup reads Contact, in system mode without sharing",
+        "edges": [
+          "reads|apex:CustomerLookup|object:Contact|L28"
+        ],
+        "from": "apex:CustomerLookup",
+        "icons": [
+          {
+            "op": "R",
+            "x": 758,
+            "y": 442.3
+          }
+        ],
+        "id": "data|apex:CustomerLookup|object:Contact",
+        "kind": "data",
+        "mode": "sys",
+        "modes": [
+          "systemWithoutSharing"
+        ],
+        "ops": [
+          "R"
+        ],
+        "points": [
+          [
+            540,
+            661.0
+          ],
+          [
+            684.0,
+            661.0
+          ],
+          [
+            684.0,
+            451.3
+          ],
+          [
+            756,
+            451.3
+          ]
+        ],
+        "to": "object:Contact"
+      },
+      {
+        "aria": "LeadFinder reads Lead, in system mode with sharing",
+        "edges": [
+          "reads|apex:LeadFinder|object:Lead|L27"
+        ],
+        "from": "apex:LeadFinder",
+        "icons": [
+          {
+            "op": "R",
+            "x": 758,
+            "y": 510.3
+          }
+        ],
+        "id": "data|apex:LeadFinder|object:Lead",
+        "kind": "data",
+        "mode": "sys",
+        "modes": [
+          "systemWithSharing"
+        ],
+        "ops": [
+          "R"
+        ],
+        "points": [
+          [
+            540,
+            538.0
+          ],
+          [
+            643.4,
+            538.0
+          ],
+          [
+            643.4,
+            519.3
+          ],
+          [
+            756,
+            519.3
+          ]
+        ],
+        "to": "object:Lead"
+      },
+      {
+        "aria": "LegacyCaseCount reads Case, in system mode without sharing",
+        "edges": [
+          "reads|apex:LegacyCaseCount|object:Case|L28"
+        ],
+        "from": "apex:LegacyCaseCount",
+        "icons": [
+          {
+            "op": "R",
+            "x": 758,
+            "y": 284.7
+          }
+        ],
+        "id": "data|apex:LegacyCaseCount|object:Case",
+        "kind": "data",
+        "mode": "sys",
+        "modes": [
+          "systemWithoutSharing"
+        ],
+        "ops": [
+          "R"
+        ],
+        "points": [
+          [
+            540,
+            472.0
+          ],
+          [
+            673.8,
+            472.0
+          ],
+          [
+            673.8,
+            293.7
+          ],
+          [
+            756,
+            293.7
+          ]
+        ],
+        "to": "object:Case"
+      },
+      {
+        "aria": "RecordSearch reads Any object, through a step that can’t be resolved",
+        "edges": [
+          "reads|apex:RecordSearch|unbounded:apex:RecordSearch@classes/RecordSearch.cls:33"
+        ],
+        "from": "apex:RecordSearch",
+        "icons": [
+          {
+            "op": "R",
+            "x": 758,
+            "y": 673.0
+          }
+        ],
+        "id": "data|apex:RecordSearch|unbounded:apex:RecordSearch@classes/RecordSearch.cls:33",
+        "kind": "data",
+        "mode": "pos",
+        "modes": [
+          "systemWithSharing"
+        ],
+        "ops": [
+          "R"
+        ],
+        "points": [
+          [
+            540,
+            736.0
+          ],
+          [
+            653.5,
+            736.0
+          ],
+          [
+            653.5,
+            682.0
+          ],
+          [
+            756,
+            682.0
+          ]
+        ],
+        "to": "unbounded:apex:RecordSearch@classes/RecordSearch.cls:33"
+      },
+      {
+        "aria": "Close_Case deletes and edits Case, in system mode without sharing",
+        "edges": [
+          "deletes|flow:Close_Case|object:Case|Delete_Duplicate_Case",
+          "updates|flow:Close_Case|object:Case|Close_The_Case"
+        ],
+        "from": "flow:Close_Case",
+        "icons": [
+          {
+            "op": "D",
+            "x": 738,
+            "y": 215.6
+          },
+          {
+            "op": "U",
+            "x": 758,
+            "y": 215.6
+          }
+        ],
+        "id": "data|flow:Close_Case|object:Case",
+        "kind": "data",
+        "mode": "sys",
+        "modes": [
+          "systemWithoutSharing"
+        ],
+        "ops": [
+          "D",
+          "U"
+        ],
+        "points": [
+          [
+            540,
+            142.0
+          ],
+          [
+            582.5,
+            142.0
+          ],
+          [
+            582.5,
+            224.6
+          ],
+          [
+            736,
+            224.6
+          ]
+        ],
+        "to": "object:Case"
+      },
+      {
+        "aria": "Get_Case_Status reads Case, in user mode",
+        "edges": [
+          "reads|flow:Get_Case_Status|object:Case|Get_Case"
+        ],
+        "from": "flow:Get_Case_Status",
+        "icons": [
+          {
+            "op": "R",
+            "x": 758,
+            "y": 198.3
+          }
+        ],
+        "id": "data|flow:Get_Case_Status|object:Case",
+        "kind": "data",
+        "mode": "usr",
+        "modes": [
+          "user"
+        ],
+        "ops": [
+          "R"
+        ],
+        "points": [
+          [
+            540,
+            76.0
+          ],
+          [
+            612.9,
+            76.0
+          ],
+          [
+            612.9,
+            207.3
+          ],
+          [
+            756,
+            207.3
+          ]
+        ],
+        "to": "object:Case"
+      },
+      {
+        "aria": "Get_Order_Status reads Order, in user mode",
+        "edges": [
+          "reads|flow:Get_Order_Status|object:Order|Get_Order"
+        ],
+        "from": "flow:Get_Order_Status",
+        "icons": [
+          {
+            "op": "R",
+            "x": 758,
+            "y": 809.0
+          }
+        ],
+        "id": "data|flow:Get_Order_Status|object:Order",
+        "kind": "data",
+        "mode": "usr",
+        "modes": [
+          "user"
+        ],
+        "ops": [
+          "R"
+        ],
+        "points": [
+          [
+            540,
+            802.0
+          ],
+          [
+            552.0,
+            802.0
+          ],
+          [
+            552.0,
+            818.0
+          ],
+          [
+            756,
+            818.0
+          ]
+        ],
+        "to": "object:Order"
+      },
+      {
+        "aria": "Review_Lead reads Lead, in system mode if an unverified assumption holds",
+        "edges": [
+          "reads|flow:Review_Lead|object:Lead|Get_Lead"
+        ],
+        "from": "flow:Review_Lead",
+        "icons": [
+          {
+            "op": "R",
+            "x": 758,
+            "y": 491.7
+          }
+        ],
+        "id": "data|flow:Review_Lead|object:Lead",
+        "kind": "data",
+        "mode": "unv",
+        "modes": [
+          "systemWithoutSharing"
+        ],
+        "ops": [
+          "R"
+        ],
+        "points": [
+          [
+            540,
+            406.0
+          ],
+          [
+            592.6,
+            406.0
+          ],
+          [
+            592.6,
+            500.7
+          ],
+          [
+            756,
+            500.7
+          ]
+        ],
+        "to": "object:Lead"
+      }
+    ],
+    "logic": [
+      {
+        "aria": "Get_Case_Status, Cases › Get Case Status, Flow · user mode",
+        "h": 56,
+        "id": "flow:Get_Case_Status",
+        "mode": "usr",
+        "modeText": "Flow · user mode",
+        "parent": null,
+        "title": "Get_Case_Status",
+        "top": "Cases › Get Case Status",
+        "w": 264,
+        "x": 276,
+        "y": 48
+      },
+      {
+        "aria": "Close_Case, Cases › Close Case, Flow · system · no sharing",
+        "h": 56,
+        "id": "flow:Close_Case",
+        "mode": "sys",
+        "modeText": "Flow · system · no sharing",
+        "parent": null,
+        "title": "Close_Case",
+        "top": "Cases › Close Case",
+        "w": 264,
+        "x": 276,
+        "y": 114
+      },
+      {
+        "aria": "CaseNoteWriter, Called · also Add Case Note, Apex · system · inherited",
+        "h": 56,
+        "id": "apex:CaseNoteWriter",
+        "mode": "sys",
+        "modeText": "Apex · system · inherited",
+        "parent": "flow:Close_Case",
+        "title": "CaseNoteWriter",
+        "top": "Called · also Add Case Note",
+        "w": 240,
+        "x": 300,
+        "y": 180
+      },
+      {
+        "aria": "CaseTagger, Cases › Tag Case, Apex · system · with sharing",
+        "h": 56,
+        "id": "apex:CaseTagger",
+        "mode": "sys",
+        "modeText": "Apex · system · with sharing",
+        "parent": null,
+        "title": "CaseTagger",
+        "top": "Cases › Tag Case",
+        "w": 264,
+        "x": 276,
+        "y": 246
+      },
+      {
+        "aria": "CaseHistory, Cases › Case History, Apex · with sharing · mixed",
+        "h": 56,
+        "id": "apex:CaseHistory",
+        "mode": "sys",
+        "modeText": "Apex · with sharing · mixed",
+        "parent": null,
+        "title": "CaseHistory",
+        "top": "Cases › Case History",
+        "w": 264,
+        "x": 276,
+        "y": 312
+      },
+      {
+        "aria": "Review_Lead, Leads › Review Lead, Flow · default · unverified",
+        "h": 56,
+        "id": "flow:Review_Lead",
+        "mode": "unv",
+        "modeText": "Flow · default · unverified",
+        "parent": null,
+        "title": "Review_Lead",
+        "top": "Leads › Review Lead",
+        "w": 264,
+        "x": 276,
+        "y": 378
+      },
+      {
+        "aria": "LegacyCaseCount, Called · also Count Cases, Apex · API 61 · system · no sharing",
+        "h": 56,
+        "id": "apex:LegacyCaseCount",
+        "mode": "sys",
+        "modeText": "Apex · API 61 · system · no sharing",
+        "parent": "flow:Review_Lead",
+        "title": "LegacyCaseCount",
+        "top": "Called · also Count Cases",
+        "w": 240,
+        "x": 300,
+        "y": 444
+      },
+      {
+        "aria": "LeadFinder, Leads › Find Lead, Apex · system · with sharing",
+        "h": 56,
+        "id": "apex:LeadFinder",
+        "mode": "sys",
+        "modeText": "Apex · system · with sharing",
+        "parent": null,
+        "title": "LeadFinder",
+        "top": "Leads › Find Lead",
+        "w": 264,
+        "x": 276,
+        "y": 510
+      },
+      {
+        "aria": "AuditLog, Customers › Log Contact, Apex · system · no sharing",
+        "h": 56,
+        "id": "apex:AuditLog",
+        "mode": "sys",
+        "modeText": "Apex · system · no sharing",
+        "parent": null,
+        "title": "AuditLog",
+        "top": "Customers › Log Contact",
+        "w": 264,
+        "x": 276,
+        "y": 576
+      },
+      {
+        "aria": "CustomerLookup, Customers › Look Up Customer, Apex · system · no sharing",
+        "h": 56,
+        "id": "apex:CustomerLookup",
+        "mode": "sys",
+        "modeText": "Apex · system · no sharing",
+        "parent": null,
+        "title": "CustomerLookup",
+        "top": "Customers › Look Up Customer",
+        "w": 264,
+        "x": 276,
+        "y": 642
+      },
+      {
+        "aria": "RecordSearch, Leads › Search People, Apex · query built at runtime",
+        "h": 56,
+        "id": "apex:RecordSearch",
+        "mode": "pos",
+        "modeText": "Apex · query built at runtime",
+        "parent": null,
+        "title": "RecordSearch",
+        "top": "Leads › Search People",
+        "w": 264,
+        "x": 276,
+        "y": 708
+      },
+      {
+        "aria": "Get_Order_Status, Orders › Order Status, Flow · user mode",
+        "h": 56,
+        "id": "flow:Get_Order_Status",
+        "mode": "usr",
+        "modeText": "Flow · user mode",
+        "parent": null,
+        "title": "Get_Order_Status",
+        "top": "Orders › Order Status",
+        "w": 264,
+        "x": 276,
+        "y": 774
+      }
+    ],
+    "modes": [
+      {
+        "count": 9,
+        "label": "Bypasses permissions",
+        "mode": "sys"
+      },
+      {
+        "count": 1,
+        "label": "Unverified",
+        "mode": "unv"
+      },
+      {
+        "count": 3,
+        "label": "Permission applies",
+        "mode": "usr"
+      },
+      {
+        "count": 1,
+        "label": "Can’t be resolved",
+        "mode": "pos"
+      }
+    ],
+    "notes": [
+      "Lab Agent and Order Help Agent are synthetic, added to show a multi-agent org.",
+      "Record-level sharing isn’t evaluated, so object-level reach is an upper bound.",
+      "Rules R4 and R5 need blast-radius.config.json."
+    ],
+    "permissions": [
+      {
+        "for": "object:Case",
+        "groups": [
+          {
+            "header": "agent-user · Support_Agent_Access",
+            "rows": [
+              {
+                "label": "Read",
+                "text": "User mode ×1 · bypassed ×4",
+                "tone": "blue"
+              },
+              {
+                "label": "Create",
+                "text": "Never used · remove",
+                "tone": "grey"
+              },
+              {
+                "label": "Edit",
+                "text": "Bypassed ×3 · not needed",
+                "tone": "red"
+              },
+              {
+                "label": "Delete",
+                "text": "Bypassed ×1 · not needed",
+                "tone": "red"
+              }
+            ]
+          }
+        ],
+        "h": 121,
+        "w": 276,
+        "x": 980,
+        "y": 190.0
+      },
+      {
+        "for": "object:Contact",
+        "groups": [
+          {
+            "header": "agent-user · Support_Agent_Access",
+            "rows": [
+              {
+                "label": "Read",
+                "text": "User mode ×1 · bypassed ×1",
+                "tone": "blue"
+              }
+            ]
+          }
+        ],
+        "h": 56,
+        "w": 276,
+        "x": 980,
+        "y": 414.0
+      },
+      {
+        "for": "object:Lead",
+        "groups": [
+          {
+            "header": "agent-user · Support_Agent_Access",
+            "rows": [
+              {
+                "label": "Read",
+                "text": "Kept (Review_Lead) · bypassed ×1",
+                "tone": "orange"
+              }
+            ]
+          }
+        ],
+        "h": 56,
+        "w": 276,
+        "x": 980,
+        "y": 482.0
+      },
+      {
+        "for": "object:Agent_Audit__c",
+        "groups": [
+          {
+            "header": "agent-user · Support_Agent_Access",
+            "rows": [
+              {
+                "label": "Read",
+                "text": "Never used · remove",
+                "tone": "grey"
+              },
+              {
+                "label": "Create",
+                "text": "Bypassed · not granted",
+                "tone": "red"
+              },
+              {
+                "label": "View All",
+                "text": "Never used · remove",
+                "tone": "grey"
+              }
+            ]
+          }
+        ],
+        "h": 92,
+        "w": 276,
+        "x": 980,
+        "y": 550.0
+      },
+      {
+        "for": "unbounded:apex:RecordSearch@classes/RecordSearch.cls:33",
+        "groups": [
+          {
+            "header": "agent-user",
+            "rows": [
+              {
+                "label": "Read",
+                "text": "No grant applies",
+                "tone": "grey"
+              }
+            ]
+          }
+        ],
+        "h": 56,
+        "w": 276,
+        "x": 980,
+        "y": 654.0
+      },
+      {
+        "for": "endpoint:namedCredential:Billing_API",
+        "groups": [
+          {
+            "header": "agent-user",
+            "rows": [
+              {
+                "label": "Send",
+                "text": "No permission governs it",
+                "tone": "red"
+              }
+            ]
+          }
+        ],
+        "h": 56,
+        "w": 276,
+        "x": 980,
+        "y": 722.0
+      },
+      {
+        "for": "object:Order",
+        "groups": [
+          {
+            "header": "order-agent-user · Order_Help_Access",
+            "rows": [
+              {
+                "label": "Read",
+                "text": "Used in user mode",
+                "tone": "blue"
+              }
+            ]
+          }
+        ],
+        "h": 56,
+        "w": 276,
+        "x": 980,
+        "y": 790.0
+      }
+    ],
+    "rules": [
+      {
+        "findings": 12,
+        "name": "System-mode escalation",
+        "rule": "R1",
+        "status": "found"
+      },
+      {
+        "findings": 2,
+        "name": "Destructive reach",
+        "rule": "R2",
+        "status": "found"
+      },
+      {
+        "findings": 3,
+        "name": "Over-privileged agent user",
+        "rule": "R3",
+        "status": "found"
+      },
+      {
+        "findings": 0,
+        "name": "Untrusted input to outbound",
+        "rule": "R4",
+        "status": "needsConfig"
+      },
+      {
+        "findings": 0,
+        "name": "Sensitive field exposure",
+        "rule": "R5",
+        "status": "needsConfig"
+      },
+      {
+        "findings": 1,
+        "name": "External reach",
+        "rule": "R6",
+        "status": "found"
+      },
+      {
+        "findings": 1,
+        "name": "Unresolved reach",
+        "rule": "R7",
+        "status": "found"
+      },
+      {
+        "findings": 1,
+        "name": "Shared agent user",
+        "rule": "R8",
+        "status": "found"
+      }
+    ],
+    "unresolved": [
+      {
+        "file": "metadata/classes/RecordSearch.cls",
+        "line": 33,
+        "reason": "Dynamic query (Database.query) on line 33 of RecordSearch.cls: the object can't be determined, because the query text includes the variable source, which is set at runtime, so this step is treated as able to read any object, in system mode, which the agent user's permissions don't limit.",
+        "site": "apex:RecordSearch#L33:data:R:"
+      }
+    ],
+    "width": 1272
+  },
   "nodes": [
+    {
+      "attrs": {
+        "target": "Close_Case",
+        "targetType": "flow"
+      },
+      "id": "action:Lab_Agent.Cases.CloseCase",
+      "label": "Close Case",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Lab_Agent_v1/Lab_Agent_v1.genAiPlannerBundle",
+        "line": 16
+      },
+      "type": "action"
+    },
+    {
+      "attrs": {
+        "target": "Get_Case_Status",
+        "targetType": "flow"
+      },
+      "id": "action:Lab_Agent.Cases.GetCaseStatus",
+      "label": "Get Case Status",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Lab_Agent_v1/Lab_Agent_v1.genAiPlannerBundle",
+        "line": 24
+      },
+      "type": "action"
+    },
+    {
+      "attrs": {
+        "target": "Get_Order_Status",
+        "targetType": "flow"
+      },
+      "id": "action:Order_Help_Agent.Orders.OrderStatus",
+      "label": "Order Status",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle",
+        "line": 13
+      },
+      "type": "action"
+    },
     {
       "attrs": {
         "target": "CaseNoteWriter",
@@ -1392,6 +4507,38 @@
         "line": 234
       },
       "type": "action"
+    },
+    {
+      "attrs": {
+        "activeVersion": "v1",
+        "agentType": "service",
+        "analyzed": true,
+        "notAnalyzedReason": null,
+        "style": "planner"
+      },
+      "id": "agent:Lab_Agent",
+      "label": "Lab Agent",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Lab_Agent_v1/Lab_Agent_v1.genAiPlannerBundle",
+        "line": 1
+      },
+      "type": "agent"
+    },
+    {
+      "attrs": {
+        "activeVersion": "v1",
+        "agentType": "service",
+        "analyzed": true,
+        "notAnalyzedReason": null,
+        "style": "planner"
+      },
+      "id": "agent:Order_Help_Agent",
+      "label": "Order Help Agent",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle",
+        "line": 1
+      },
+      "type": "agent"
     },
     {
       "attrs": {
@@ -1663,6 +4810,23 @@
     },
     {
       "attrs": {
+        "contextRule": "user",
+        "effectiveContexts": [
+          "user"
+        ],
+        "processType": "AutoLaunchedFlow",
+        "runInMode": "UserMode"
+      },
+      "id": "flow:Get_Order_Status",
+      "label": "Get Order Status",
+      "source": {
+        "file": "metadata/flows/Get_Order_Status.flow-meta.xml",
+        "line": 1
+      },
+      "type": "flow"
+    },
+    {
+      "attrs": {
         "contextRule": "inherit",
         "effectiveContexts": [
           "systemWithoutSharing"
@@ -1680,6 +4844,103 @@
     },
     {
       "attrs": {
+        "fieldAccess": {
+          "Contact.National_ID__c": {
+            "read": [
+              "Support_Agent_Access"
+            ]
+          }
+        },
+        "identityKind": "fixedUser",
+        "objectAccess": {
+          "Account": {
+            "read": [
+              "Support_Agent_Access"
+            ]
+          },
+          "Agent_Audit__c": {
+            "read": [
+              "Support_Agent_Access"
+            ],
+            "viewAll": [
+              "Support_Agent_Access"
+            ]
+          },
+          "Case": {
+            "create": [
+              "Support_Agent_Access"
+            ],
+            "delete": [
+              "Support_Agent_Access"
+            ],
+            "edit": [
+              "Support_Agent_Access"
+            ],
+            "read": [
+              "Support_Agent_Access"
+            ]
+          },
+          "Contact": {
+            "read": [
+              "Support_Agent_Access"
+            ]
+          },
+          "Lead": {
+            "read": [
+              "Support_Agent_Access"
+            ]
+          }
+        },
+        "permissionSets": [
+          "Support_Agent_Access"
+        ],
+        "systemPermissions": {
+          "modifyAllData": [],
+          "viewAllData": []
+        },
+        "userId": "005000000000001AAA",
+        "username": "agent-user@example.invalid"
+      },
+      "id": "identity:agent-user:Lab_Agent",
+      "label": "Agent user of Lab Agent",
+      "source": null,
+      "type": "identity"
+    },
+    {
+      "attrs": {
+        "fieldAccess": {},
+        "identityKind": "fixedUser",
+        "objectAccess": {
+          "Order": {
+            "read": [
+              "Order_Help_Access"
+            ]
+          }
+        },
+        "permissionSets": [
+          "Order_Help_Access"
+        ],
+        "systemPermissions": {
+          "modifyAllData": [],
+          "viewAllData": []
+        },
+        "userId": "005000000000002AAA",
+        "username": "order-agent-user@example.invalid"
+      },
+      "id": "identity:agent-user:Order_Help_Agent",
+      "label": "Agent user of Order Help Agent",
+      "source": null,
+      "type": "identity"
+    },
+    {
+      "attrs": {
+        "fieldAccess": {
+          "Contact.National_ID__c": {
+            "read": [
+              "Support_Agent_Access"
+            ]
+          }
+        },
         "identityKind": "fixedUser",
         "objectAccess": {
           "Account": {
@@ -1762,6 +5023,33 @@
       "label": "Lead",
       "source": null,
       "type": "object"
+    },
+    {
+      "attrs": {},
+      "id": "object:Order",
+      "label": "Order",
+      "source": null,
+      "type": "object"
+    },
+    {
+      "attrs": {},
+      "id": "topic:Lab_Agent.Cases",
+      "label": "Cases",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Lab_Agent_v1/Lab_Agent_v1.genAiPlannerBundle",
+        "line": 7
+      },
+      "type": "topic"
+    },
+    {
+      "attrs": {},
+      "id": "topic:Order_Help_Agent.Orders",
+      "label": "Orders",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle",
+        "line": 7
+      },
+      "type": "topic"
     },
     {
       "attrs": {},
@@ -1867,6 +5155,75 @@
       "target": "object:Agent_Audit__c"
     },
     {
+      "agent": "agent:Lab_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "user"
+      ],
+      "edges": [
+        "hasTopic|agent:Lab_Agent|topic:Lab_Agent.Cases",
+        "hasAction|topic:Lab_Agent.Cases|action:Lab_Agent.Cases.GetCaseStatus",
+        "invokes|action:Lab_Agent.Cases.GetCaseStatus|flow:Get_Case_Status",
+        "reads|flow:Get_Case_Status|object:Case|Get_Case"
+      ],
+      "id": "p:058accf9341ffaea6af0cb69",
+      "identity": "identity:agent-user:Lab_Agent",
+      "mode": "user",
+      "op": "R",
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Lab_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithoutSharing",
+        "systemWithoutSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Lab_Agent|topic:Lab_Agent.Cases",
+        "hasAction|topic:Lab_Agent.Cases|action:Lab_Agent.Cases.CloseCase",
+        "invokes|action:Lab_Agent.Cases.CloseCase|flow:Close_Case",
+        "calls|flow:Close_Case|apex:CaseNoteWriter|Add_Closing_Note",
+        "reads|apex:CaseNoteWriter|object:Case|L29"
+      ],
+      "id": "p:090cec9cef7f413a53397ebe",
+      "identity": "identity:agent-user:Lab_Agent",
+      "mode": "systemWithoutSharing",
+      "op": "R",
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithoutSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Sample_Service_Agent|topic:Sample_Service_Agent.Customers",
+        "hasAction|topic:Sample_Service_Agent.Customers|action:Sample_Service_Agent.Customers.LookupCustomer",
+        "invokes|action:Sample_Service_Agent.Customers.LookupCustomer|apex:CustomerLookup",
+        "sendsTo|apex:CustomerLookup|endpoint:namedCredential:Billing_API|L53"
+      ],
+      "id": "p:2a01a7ebde354b0641d964ff",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithoutSharing",
+      "op": "send",
+      "target": "endpoint:namedCredential:Billing_API"
+    },
+    {
+      "agent": "agent:Lab_Agent",
+      "confidence": "declared",
+      "contexts": [],
+      "edges": [
+        "runsAs|agent:Lab_Agent|identity:agent-user:Lab_Agent"
+      ],
+      "id": "p:2a7ecf6f7c4e7014bc4c11a8",
+      "identity": "identity:agent-user:Lab_Agent",
+      "mode": "user",
+      "op": "R",
+      "target": "object:Account"
+    },
+    {
       "agent": "agent:Sample_Service_Agent",
       "confidence": "declared",
       "contexts": [
@@ -1882,6 +5239,44 @@
       "identity": "identity:agent-user:Sample_Service_Agent",
       "mode": "systemWithoutSharing",
       "op": "R",
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Lab_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithoutSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Lab_Agent|topic:Lab_Agent.Cases",
+        "hasAction|topic:Lab_Agent.Cases|action:Lab_Agent.Cases.CloseCase",
+        "invokes|action:Lab_Agent.Cases.CloseCase|flow:Close_Case",
+        "deletes|flow:Close_Case|object:Case|Delete_Duplicate_Case"
+      ],
+      "id": "p:40db0bb5f3e32ea7d288cfb8",
+      "identity": "identity:agent-user:Lab_Agent",
+      "mode": "systemWithoutSharing",
+      "op": "D",
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Lab_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithoutSharing",
+        "systemWithoutSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Lab_Agent|topic:Lab_Agent.Cases",
+        "hasAction|topic:Lab_Agent.Cases|action:Lab_Agent.Cases.CloseCase",
+        "invokes|action:Lab_Agent.Cases.CloseCase|flow:Close_Case",
+        "calls|flow:Close_Case|apex:CaseNoteWriter|Add_Closing_Note",
+        "updates|apex:CaseNoteWriter|object:Case|L38"
+      ],
+      "id": "p:46f0caa78d75ae9eb2ffc820",
+      "identity": "identity:agent-user:Lab_Agent",
+      "mode": "systemWithoutSharing",
+      "op": "U",
       "target": "object:Case"
     },
     {
@@ -1923,6 +5318,19 @@
     {
       "agent": "agent:Sample_Service_Agent",
       "confidence": "declared",
+      "contexts": [],
+      "edges": [
+        "runsAs|agent:Sample_Service_Agent|identity:agent-user:Sample_Service_Agent"
+      ],
+      "id": "p:5d4f7b95dee1fee73a2e888e",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "user",
+      "op": "R",
+      "target": "object:Agent_Audit__c"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
       "contexts": [
         "systemWithoutSharing"
       ],
@@ -1937,6 +5345,37 @@
       "mode": "systemWithoutSharing",
       "op": "R",
       "target": "object:Lead"
+    },
+    {
+      "agent": "agent:Order_Help_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "user"
+      ],
+      "edges": [
+        "hasTopic|agent:Order_Help_Agent|topic:Order_Help_Agent.Orders",
+        "hasAction|topic:Order_Help_Agent.Orders|action:Order_Help_Agent.Orders.OrderStatus",
+        "invokes|action:Order_Help_Agent.Orders.OrderStatus|flow:Get_Order_Status",
+        "reads|flow:Get_Order_Status|object:Order|Get_Order"
+      ],
+      "id": "p:63868a77b408b1c38f6c68b5",
+      "identity": "identity:agent-user:Order_Help_Agent",
+      "mode": "user",
+      "op": "R",
+      "target": "object:Order"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "contexts": [],
+      "edges": [
+        "runsAs|agent:Sample_Service_Agent|identity:agent-user:Sample_Service_Agent"
+      ],
+      "id": "p:65ff5b058f002f2341be6b5a",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "user",
+      "op": "R",
+      "target": "identity:agent-user:Sample_Service_Agent"
     },
     {
       "agent": "agent:Sample_Service_Agent",
@@ -1975,6 +5414,19 @@
       "target": "object:Contact"
     },
     {
+      "agent": "agent:Lab_Agent",
+      "confidence": "declared",
+      "contexts": [],
+      "edges": [
+        "runsAs|agent:Lab_Agent|identity:agent-user:Lab_Agent"
+      ],
+      "id": "p:a08b2e3af18114b865ccc905",
+      "identity": "identity:agent-user:Lab_Agent",
+      "mode": "user",
+      "op": "R",
+      "target": "identity:agent-user:Lab_Agent"
+    },
+    {
       "agent": "agent:Sample_Service_Agent",
       "confidence": "declared",
       "contexts": [
@@ -1989,6 +5441,24 @@
       "id": "p:a2076274501f31386217a11e",
       "identity": "identity:agent-user:Sample_Service_Agent",
       "mode": "systemWithSharing",
+      "op": "U",
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Lab_Agent",
+      "confidence": "declared",
+      "contexts": [
+        "systemWithoutSharing"
+      ],
+      "edges": [
+        "hasTopic|agent:Lab_Agent|topic:Lab_Agent.Cases",
+        "hasAction|topic:Lab_Agent.Cases|action:Lab_Agent.Cases.CloseCase",
+        "invokes|action:Lab_Agent.Cases.CloseCase|flow:Close_Case",
+        "updates|flow:Close_Case|object:Case|Close_The_Case"
+      ],
+      "id": "p:a441b6fc6516936c2a681242",
+      "identity": "identity:agent-user:Lab_Agent",
+      "mode": "systemWithoutSharing",
       "op": "U",
       "target": "object:Case"
     },
@@ -2009,6 +5479,45 @@
       "mode": "systemWithSharing",
       "op": "R",
       "target": "object:Lead"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "contexts": [],
+      "edges": [
+        "runsAs|agent:Sample_Service_Agent|identity:agent-user:Sample_Service_Agent"
+      ],
+      "id": "p:af579aaa3f43bbfb98ee3a3a",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "user",
+      "op": "R",
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Lab_Agent",
+      "confidence": "declared",
+      "contexts": [],
+      "edges": [
+        "runsAs|agent:Lab_Agent|identity:agent-user:Lab_Agent"
+      ],
+      "id": "p:b09ca7990b35465578c41068",
+      "identity": "identity:agent-user:Lab_Agent",
+      "mode": "user",
+      "op": "R",
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "confidence": "declared",
+      "contexts": [],
+      "edges": [
+        "runsAs|agent:Sample_Service_Agent|identity:agent-user:Sample_Service_Agent"
+      ],
+      "id": "p:d2be0a38c44a4f3a62ab784c",
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "user",
+      "op": "R",
+      "target": "object:Account"
     },
     {
       "agent": "agent:Sample_Service_Agent",
@@ -2065,6 +5574,19 @@
       "target": "object:Case"
     },
     {
+      "agent": "agent:Lab_Agent",
+      "confidence": "declared",
+      "contexts": [],
+      "edges": [
+        "runsAs|agent:Lab_Agent|identity:agent-user:Lab_Agent"
+      ],
+      "id": "p:ee81eb32fa5d0a04676b7a7c",
+      "identity": "identity:agent-user:Lab_Agent",
+      "mode": "user",
+      "op": "R",
+      "target": "object:Agent_Audit__c"
+    },
+    {
       "agent": "agent:Sample_Service_Agent",
       "confidence": "declared",
       "contexts": [
@@ -2102,6 +5624,102 @@
     }
   ],
   "reach": [
+    {
+      "agent": "agent:Lab_Agent",
+      "basis": "escalation",
+      "confidence": "declared",
+      "grantedBy": [
+        "Support_Agent_Access"
+      ],
+      "identity": "identity:agent-user:Lab_Agent",
+      "mode": "systemWithoutSharing",
+      "modes": [
+        "systemWithoutSharing"
+      ],
+      "op": "D",
+      "paths": [
+        "p:40db0bb5f3e32ea7d288cfb8"
+      ],
+      "pathsTruncated": false,
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Lab_Agent",
+      "basis": "escalation",
+      "confidence": "declared",
+      "grantedBy": [
+        "Support_Agent_Access"
+      ],
+      "identity": "identity:agent-user:Lab_Agent",
+      "mode": "systemWithoutSharing",
+      "modes": [
+        "systemWithoutSharing",
+        "user"
+      ],
+      "op": "R",
+      "paths": [
+        "p:090cec9cef7f413a53397ebe",
+        "p:058accf9341ffaea6af0cb69"
+      ],
+      "pathsTruncated": false,
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Lab_Agent",
+      "basis": "escalation",
+      "confidence": "declared",
+      "grantedBy": [
+        "Support_Agent_Access"
+      ],
+      "identity": "identity:agent-user:Lab_Agent",
+      "mode": "systemWithoutSharing",
+      "modes": [
+        "systemWithoutSharing"
+      ],
+      "op": "U",
+      "paths": [
+        "p:a441b6fc6516936c2a681242",
+        "p:46f0caa78d75ae9eb2ffc820"
+      ],
+      "pathsTruncated": false,
+      "target": "object:Case"
+    },
+    {
+      "agent": "agent:Order_Help_Agent",
+      "basis": "permission",
+      "confidence": "declared",
+      "grantedBy": [
+        "Order_Help_Access"
+      ],
+      "identity": "identity:agent-user:Order_Help_Agent",
+      "mode": "user",
+      "modes": [
+        "user"
+      ],
+      "op": "R",
+      "paths": [
+        "p:63868a77b408b1c38f6c68b5"
+      ],
+      "pathsTruncated": false,
+      "target": "object:Order"
+    },
+    {
+      "agent": "agent:Sample_Service_Agent",
+      "basis": "escalation",
+      "confidence": "declared",
+      "grantedBy": [],
+      "identity": "identity:agent-user:Sample_Service_Agent",
+      "mode": "systemWithoutSharing",
+      "modes": [
+        "systemWithoutSharing"
+      ],
+      "op": "send",
+      "paths": [
+        "p:2a01a7ebde354b0641d964ff"
+      ],
+      "pathsTruncated": false,
+      "target": "endpoint:namedCredential:Billing_API"
+    },
     {
       "agent": "agent:Sample_Service_Agent",
       "basis": "escalation",
@@ -2230,7 +5848,7 @@
     "asOf": "2026-12-01",
     "redacted": false
   },
-  "schemaVersion": "0.1.0",
+  "schemaVersion": "0.2.0",
   "scope": {
     "agentTypes": [
       "service"
@@ -2242,36 +5860,89 @@
         "verified": false
       }
     },
+    "config": false,
     "inactive": [],
     "notAnalyzed": [],
     "notes": [
       "Object-level access is an upper bound: record-level sharing is not evaluated in v0.1.",
-      "Only rules R1 and R2 are evaluated. No finding from another rule doesn't mean there is nothing to find.",
       "Apex is read per class, not per method: every operation in a reachable class counts, even in methods the agent never calls.",
       "Calls to classes outside the snapshot, such as managed packages, aren't followed.",
-      "Callouts are shown on the paths, but outbound reach isn't counted until rule R6.",
-      "Flows are analyzed at object level, not field level.",
-      "blast-radius.config.json isn't read yet: no sensitive fields, untrusted inputs or suppressions.",
-      "The least-privilege diff isn't computed yet."
+      "Reach is analyzed at object level, not field level, so the least-privilege diff never suggests removing a field permission.",
+      "No blast-radius.config.json was given (--config), so rules R4 and R5, which need its sensitive fields and untrusted inputs, weren't evaluated."
+    ],
+    "rules": [
+      {
+        "findings": 12,
+        "name": "System-mode escalation",
+        "rule": "R1",
+        "status": "found"
+      },
+      {
+        "findings": 2,
+        "name": "Destructive reach",
+        "rule": "R2",
+        "status": "found"
+      },
+      {
+        "findings": 3,
+        "name": "Over-privileged agent user",
+        "rule": "R3",
+        "status": "found"
+      },
+      {
+        "findings": 0,
+        "name": "Untrusted input to outbound",
+        "rule": "R4",
+        "status": "needsConfig"
+      },
+      {
+        "findings": 0,
+        "name": "Sensitive field exposure",
+        "rule": "R5",
+        "status": "needsConfig"
+      },
+      {
+        "findings": 1,
+        "name": "External reach",
+        "rule": "R6",
+        "status": "found"
+      },
+      {
+        "findings": 1,
+        "name": "Unresolved reach",
+        "rule": "R7",
+        "status": "found"
+      },
+      {
+        "findings": 1,
+        "name": "Shared agent user",
+        "rule": "R8",
+        "status": "found"
+      }
     ],
     "rulesEvaluated": [
       "R1",
-      "R2"
-    ],
-    "rulesNotEvaluated": [
+      "R2",
       "R3",
-      "R4",
-      "R5",
       "R6",
       "R7",
       "R8"
+    ],
+    "rulesNotEvaluated": [
+      "R4",
+      "R5"
     ]
   },
   "snapshot": {
     "apiVersion": "68.0",
-    "contentHash": "sha256:a8e7491c39719e43c7c19786157d2ad91408d16f61245be8f48306ff13ee4e56",
+    "contentHash": "sha256:88df5760be65fd0aabba5df3dadcf6aa09ef606c03f88a6f72b6c0fcf6ce6cbf",
     "orgId": "local-sample",
-    "source": "local"
+    "source": "local",
+    "synthetic": [
+      "agent:Lab_Agent",
+      "agent:Order_Help_Agent",
+      "flow:Get_Order_Status"
+    ]
   },
   "tool": {
     "name": "blast-radius",

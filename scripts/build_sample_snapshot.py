@@ -26,6 +26,7 @@ import json
 import shutil
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
 REPOSITORY = Path(__file__).resolve().parents[1]
@@ -47,6 +48,9 @@ FOLDERS = ("classes", "flows", "permissionsets")
 # Produced by publishing the agent: kept only in the snapshot, scrubbed.
 PUBLISHED = TARGET / "metadata"
 PUBLISHED_FOLDERS = ("bots", "genAiPlannerBundles")
+# SYNTHETIC demo data, never deployed: more agents and their logic, so the report
+# shows a multi-agent org (samples/vulnerable-org/synthetic/README.md).
+SYNTHETIC = SAMPLE / "synthetic" / "metadata"
 AGENT = "Sample_Service_Agent"
 PERMISSION_SET = "Support_Agent_Access"
 PERMISSIONS = {
@@ -63,18 +67,16 @@ def read_xml(path: Path, root_tag: str) -> xml.Element:
     return xml.parse(path.read_text(encoding="utf-8"), path.name, root_tag)
 
 
-def records() -> dict[str, list[dict[str, object]]]:
-    bot = read_xml(PUBLISHED / "bots" / AGENT / f"{AGENT}.bot-meta.xml", "Bot")
-    versions = sorted(
-        p.name.split(".")[0] for p in (PUBLISHED / "bots" / AGENT).glob("*.botVersion-meta.xml")
-    )
-    if versions != ["v2"]:
-        raise SystemExit(f"expected only the v2 BotVersion, found {versions}")
-    user, profile, agent_id = synthetic_id("005", 1), synthetic_id("00e", 1), synthetic_id("0Xx", 1)
-    permission_set = read_xml(
-        SOURCE / "permissionsets" / f"{PERMISSION_SET}.permissionset-meta.xml", "PermissionSet"
-    )
-    set_id = synthetic_id("0PS", 1)
+def _agents() -> list[tuple[str, Path, str]]:
+    """(developer name, folder holding its bots/ and genAiPlannerBundles/, active version)."""
+    found = [(AGENT, PUBLISHED, "v2")]
+    for folder in sorted((SYNTHETIC / "bots").iterdir()):
+        found.append((folder.name, SYNTHETIC, "v1"))
+    return found
+
+
+def _permission_rows(path: Path, set_id: str) -> tuple[list[dict[str, object]], ...]:
+    permission_set = read_xml(path, "PermissionSet")
     object_rows = []
     for grant in xml.children(permission_set, "objectPermissions"):
         row: dict[str, object] = {
@@ -94,8 +96,88 @@ def records() -> dict[str, list[dict[str, object]]]:
         }
         for grant in xml.children(permission_set, "fieldPermissions")
     ]
+    set_row: dict[str, object] = {
+        "Id": set_id,
+        "IsCustom": True,
+        "IsOwnedByProfile": False,
+        "Label": xml.child_text(permission_set, "label"),
+        "Name": path.name.removesuffix(".permissionset-meta.xml"),
+        "NamespacePrefix": None,
+        "PermissionSetGroupId": None,
+        "PermissionsModifyAllData": False,
+        "PermissionsViewAllData": False,
+        "ProfileId": None,
+    }
+    return object_rows, field_rows, [set_row]
+
+
+def records() -> dict[str, list[dict[str, object]]]:
+    versions = sorted(
+        p.name.split(".")[0] for p in (PUBLISHED / "bots" / AGENT).glob("*.botVersion-meta.xml")
+    )
+    if versions != ["v2"]:
+        raise SystemExit(f"expected only the v2 BotVersion, found {versions}")
+    # One permission set per agent user, numbered in a fixed order.
+    set_files = [
+        SOURCE / "permissionsets" / f"{PERMISSION_SET}.permissionset-meta.xml",
+        *sorted((SYNTHETIC / "permissionsets").glob("*.permissionset-meta.xml")),
+    ]
+    users: dict[str, str] = {}
+    definitions: list[dict[str, object]] = []
+    bot_versions: list[dict[str, object]] = []
+    user_rows: list[dict[str, object]] = []
+    assignments: list[dict[str, object]] = []
+    object_rows: list[dict[str, object]] = []
+    field_rows: list[dict[str, object]] = []
+    set_rows: list[dict[str, object]] = []
+    for number, (name, base, version) in enumerate(_agents(), start=1):
+        bot = read_xml(base / "bots" / name / f"{name}.bot-meta.xml", "Bot")
+        username = str(xml.child_text(bot, "botUser"))
+        if username not in users:
+            index = len(users) + 1
+            if index > len(set_files):
+                raise SystemExit(f"no permission set for agent user {username}")
+            user = synthetic_id("005", index)
+            users[username] = user
+            set_id = synthetic_id("0PS", index)
+            user_rows.append(
+                {
+                    "Id": user,
+                    "IsActive": True,
+                    "ProfileId": synthetic_id("00e", 1),
+                    "Username": username,
+                }
+            )
+            assignments.append(
+                {"AssigneeId": user, "PermissionSetGroupId": None, "PermissionSetId": set_id}
+            )
+            objects, fields, sets = _permission_rows(set_files[index - 1], set_id)
+            object_rows += objects
+            field_rows += fields
+            set_rows += sets
+        agent_id = synthetic_id("0Xx", number)
+        definitions.append(
+            {
+                "AgentType": xml.child_text(bot, "agentType"),
+                "BotUserId": users[username],
+                "DeveloperName": name,
+                "Id": agent_id,
+                "MasterLabel": xml.child_text(bot, "label"),
+                "Type": xml.child_text(bot, "type"),
+            }
+        )
+        bot_versions.append(
+            {
+                "BotDefinitionId": agent_id,
+                "DeveloperName": version,
+                "Id": synthetic_id("0X9", number + 1),
+                "Status": "Active",
+                "VersionNumber": int(version.removeprefix("v")),
+            }
+        )
     flow_rows: list[dict[str, object]] = []
-    for path in sorted((SOURCE / "flows").glob("*.flow-meta.xml")):
+    flow_files = [*(SOURCE / "flows").glob("*.flow-meta.xml"), *(SYNTHETIC / "flows").glob("*")]
+    for path in sorted(flow_files, key=lambda p: p.name):
         name = path.name.removesuffix(".flow-meta.xml")
         flow = read_xml(path, "Flow")
         flow_rows.append(
@@ -110,67 +192,44 @@ def records() -> dict[str, list[dict[str, object]]]:
                 "ProcessType": xml.child_text(flow, "processType"),
             }
         )
+
+    def by(*keys: str) -> Callable[[dict[str, object]], tuple[str, ...]]:
+        return lambda row: tuple(str(row[k]) for k in keys)
+
     return {
-        "BotDefinition": [
-            {
-                "AgentType": xml.child_text(bot, "agentType"),
-                "BotUserId": user,
-                "DeveloperName": AGENT,
-                "Id": agent_id,
-                "MasterLabel": xml.child_text(bot, "label"),
-                "Type": xml.child_text(bot, "type"),
-            }
-        ],
-        "BotVersion": [
-            {
-                "BotDefinitionId": agent_id,
-                "DeveloperName": "v2",
-                "Id": synthetic_id("0X9", 2),
-                "Status": "Active",
-                "VersionNumber": 2,
-            }
-        ],
-        "FieldPermissions": field_rows,
+        "BotDefinition": sorted(definitions, key=by("DeveloperName")),
+        "BotVersion": sorted(bot_versions, key=by("Id")),
+        "FieldPermissions": sorted(field_rows, key=by("ParentId", "Field")),
         "FlowDefinitionView": flow_rows,
-        "ObjectPermissions": object_rows,
+        "ObjectPermissions": sorted(object_rows, key=by("ParentId", "SobjectType")),
         "Organization": [{"NamespacePrefix": None}],
-        "PermissionSet": [
-            {
-                "Id": set_id,
-                "IsCustom": True,
-                "IsOwnedByProfile": False,
-                "Label": xml.child_text(permission_set, "label"),
-                "Name": PERMISSION_SET,
-                "NamespacePrefix": None,
-                "PermissionSetGroupId": None,
-                "PermissionsModifyAllData": False,
-                "PermissionsViewAllData": False,
-                "ProfileId": None,
-            }
-        ],
-        "PermissionSetAssignment": [
-            {"AssigneeId": user, "PermissionSetGroupId": None, "PermissionSetId": set_id}
-        ],
-        "User": [
-            {
-                "Id": user,
-                "IsActive": True,
-                "ProfileId": profile,
-                "Username": "agent-user@example.invalid",
-            }
-        ],
+        "PermissionSet": sorted(set_rows, key=by("Id")),
+        "PermissionSetAssignment": sorted(assignments, key=by("AssigneeId")),
+        "User": sorted(user_rows, key=by("Id")),
     }
+
+
+def synthetic_nodes() -> list[str]:
+    """The node IDs of the made-up demo components, for the manifest."""
+    agents = [f"agent:{p.name}" for p in (SYNTHETIC / "bots").iterdir()]
+    flows = [
+        f"flow:{p.name.removesuffix('.flow-meta.xml')}" for p in (SYNTHETIC / "flows").iterdir()
+    ]
+    return sorted(agents + flows)
 
 
 def build(target: Path) -> None:
     files: dict[str, bytes] = {}
-    sources = [(SOURCE, f) for f in FOLDERS] + [(PUBLISHED, f) for f in PUBLISHED_FOLDERS]
+    sources = [(SOURCE, f) for f in FOLDERS]
+    sources += [(PUBLISHED, f"bots/{AGENT}"), (PUBLISHED, f"genAiPlannerBundles/{AGENT}_v2")]
+    sources += [(SYNTHETIC, f) for f in (*FOLDERS, *PUBLISHED_FOLDERS)]
     for base, folder in sources:
         for path in sorted((base / folder).rglob("*")):
             if path.is_file():
-                files[f"metadata/{folder}/{path.relative_to(base / folder).as_posix()}"] = (
-                    path.read_bytes()
-                )
+                name = f"metadata/{folder}/{path.relative_to(base / folder).as_posix()}"
+                if name in files:
+                    raise SystemExit(f"{name} is both in the sample and in synthetic/")
+                files[name] = path.read_bytes()
     for name, rows in records().items():
         files[f"records/{name}.json"] = (
             json.dumps(rows, indent=2, sort_keys=True).encode("utf-8") + b"\n"
@@ -185,6 +244,7 @@ def build(target: Path) -> None:
         "orgId": "local-sample",
         "snapshotFormat": 1,
         "source": "local",
+        "synthetic": synthetic_nodes(),
         "toolVersion": __version__,
     }
     files["manifest.json"] = canonical_json(manifest)

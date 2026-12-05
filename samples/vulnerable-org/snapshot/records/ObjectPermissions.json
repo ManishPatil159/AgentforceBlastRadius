@@ -48,5 +48,15 @@
     "PermissionsRead": true,
     "PermissionsViewAllRecords": false,
     "SobjectType": "Lead"
+  },
+  {
+    "ParentId": "0PS000000000002GAA",
+    "PermissionsCreate": false,
+    "PermissionsDelete": false,
+    "PermissionsEdit": false,
+    "PermissionsModifyAllRecords": false,
+    "PermissionsRead": true,
+    "PermissionsViewAllRecords": false,
+    "SobjectType": "Order"
   }
 ]

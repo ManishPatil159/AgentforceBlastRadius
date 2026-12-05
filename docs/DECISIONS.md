@@ -356,7 +356,7 @@ Short decision records. Each one names the concrete problem it solves today. All
 ## D-030 One generated showcase in git
 - **Status:** accepted (2026-12-03).
 - **Problem:** the README needs a screenshot, and reviewers want to see a report without installing anything, but generated output in git goes stale silently.
-- **Decision:** `docs/assets/showcase/` holds the sample's HTML report and four screenshots at 1440 x 900, rebuilt by `scripts/build_showcase.py` with headless Chrome. `screenshots.json` records the SHA-256 of the report they were taken from. `tests/test_golden.py` fails if the report or that hash is out of date, and compares the report JSON with `tests/golden/sample-report.json` (rewritten only by `pytest --update-golden`). Nothing else generated is committed.
+- **Decision:** `docs/assets/showcase/` holds the sample's HTML report and its screenshots at 1440 x 900 (eight since D-032: four map states, light and dark), rebuilt by `scripts/build_showcase.py` with headless Chrome. `screenshots.json` records the SHA-256 of the report they were taken from. `tests/test_golden.py` fails if the report or that hash is out of date, and compares the report JSON with `tests/golden/sample-report.json` (rewritten only by `pytest --update-golden`). Nothing else generated is committed.
 
 ## D-031 No real record IDs, no template content, and only deployable sample source in git
 - **Status:** accepted (2026-12-03, before the first commit).
@@ -368,3 +368,39 @@ Short decision records. Each one names the concrete problem it solves today. All
   - No Salesforce default agent text (template topic and action instructions, descriptions, messages) is committed. `tests/test_template_text.py` checks every committable file, base64 decoded, against digests of six-word runs of that text (`tests/fixtures/template-text.json`, built by `scripts/build_template_digests.py` from a local retrieve), so the repository holds no copy of the text itself. The sample's default topics (`agent_router`, `escalation`, `off_topic`, `ambiguous_question`) keep their names with instructions written for this project.
   - Planning and review notes are kept out of the repository.
 - **Supersedes:** the D-023 and D-026 notes that record ID suffixes are kept as retrieved, and that the synthetic fixture (then `fx/synth/`) is a copy of the real-format fixture. It now lives in `tests/fixtures/synth/`.
+
+## D-032 One page with an org map; layout and wording in the report JSON (round 3)
+- **Status:** accepted (2026-12-04).
+- **Problem:** the tabbed report split one question, "what can each agent do, and does a permission stop it", across six tabs and an agent picker. With several agents and shared users, the paths had to be read per agent and compared by hand.
+- **Decision:** the page leads with a generated headline and key figures, then one map of every agent → logic → data → the agent user's permission (the design in the local mockup). The layout is layered: rows ordered by barycenter sweeps, then improved by adjacent swaps while the crossings of the routed lines go down; lines are orthogonal between ports on box edges. The coordinates, the crossing count and every word on the page (boxes, drawer, headline, fixes) are computed in Python and stored in the report as `map`, extending D-010: the script only draws, highlights and shows details. A test fails if the sample's crossings increase.
+- **Interaction (revised again 2026-12-05, before merge):** selecting a box traces its lineage and opens its details; selecting it again clears both. Agent buttons only trace. Each box keeps an info button with a 44 px hit area (the icon stays small). Where one agent's line crosses another agent's trunk, it hops (stored per line as `hops`, counted in `map.hops`). Agent, logic and data boxes are wide enough that no label is cut off, the toolbar stays on one line at 1440 px, and the page follows `hashchange`. Supersedes the 2026-12-04 interaction below.
+- **Interaction (revised 2026-12-04, after review):** selecting a box highlights its lineage and nothing else; the details drawer, which covers part of the map, opens only from the box's info button (or a "Fix these first" card) and closes with Esc or its close button, leaving the highlight. The theme toggle is in the page header, as in the design.
+- **Constraints kept:** the CSP still allows only the page's own script and style by hash, so positions are rules in that style sheet, not inline styles; all text is escaped; no network; meaning is never carried by colour alone (each box states its mode in words, each line has an accessible label).
+- **Colours:** the mockup's palette, except where WCAG AA needs more contrast: light-theme secondary text `#6E6E76` (was `#8B8B93`), the light "unverified" line `#E8590C` (was `#F76B15`, 2.8:1), structural lines `#8B8B93` / `#738091`, and dark secondary text `#9AA4B2`. A test checks both themes.
+- **Supersedes:** the tabs, matrix and agent picker of D-010's 2026-12-02 revisions.
+
+## D-033 Rules R3–R8, and "needs config" instead of silence
+- **Status:** accepted (2026-12-04).
+- **Problem:** only R1 and R2 existed; the report said so, but a reader could still take an absent finding for a clean result.
+- **Decision:** R3–R8 are implemented as ARCHITECTURE §2.5 and RULES.md describe. The least-privilege diff is computed once per agent user (rev 13) and stored as `agentUsers`; R3's findings are keyed per agent user (revised 2026-12-05, before merge): one per user and object, `R3:agents:<A>,<B>:unused:object:<Object>`, listing every agent of the user, like R8; an unused View All is merged into that finding. Every finding carries an `agents` list. R4 and R5 need the config's sensitive fields and untrusted inputs: without `--config` they are listed in `scope.rules` as `needsConfig`. Every rule is always listed with `found`, `nothingFound` or `needsConfig`. A finding that rests on an unverified assumption is at most `inferred`.
+
+## D-034 Config: only from `--config`, and unapplied settings fail loudly
+- **Status:** accepted (2026-12-04).
+- **Problem:** ARCHITECTURE §8 reads the config from the current directory too, so the same scan could give different reports depending on where it runs. Suppressions and redaction aren't implemented, and silently ignoring them would show findings someone accepted, or unmasked user names someone asked to hide.
+- **Decision:** the config is read only from `--config`, validated against `config.schema.json`. Non-empty `suppressions` and `redact: true` fail the scan with a clear error; `failOn` is accepted and the report warns that it isn't applied yet.
+
+## D-035 SYNTHETIC demo agents in the sample snapshot
+- **Status:** accepted (2026-12-04).
+- **Problem:** the committed sample has one agent, so the report couldn't show a shared agent user (R8) or an agent whose permissions do apply, and the `Lab_Agent` retrieve timed out (rev 16).
+- **Decision:** `samples/vulnerable-org/synthetic/` holds made-up metadata that is never deployed: `Lab_Agent` (same agent user, Close Case and Get Case Status), `Order_Help_Agent` (its own user and `Order_Help_Access`, one user-mode Flow, `Get_Order_Status`, that reads Order). `scripts/build_sample_snapshot.py` adds them to the snapshot with fake IDs and lists their node IDs in the manifest's optional `synthetic` field. The report labels them SYNTHETIC and says so in its footer.
+
+## D-036 Mode evidence as a fixed code, token and line
+- **Status:** accepted (2026-12-04).
+- **Problem:** `modeRule: "context"` said only that a site took its node's context, not why, so a reviewer couldn't check a system-mode claim against the source.
+- **Decision:** each data and `sendsTo` edge carries `modeReason`: a code from a fixed enum, the source token that decides it, and the token's line. The schema rejects anything else, including `modeRule`. A test confirms that every system-mode site in an API 68.0 sample class has an explicit system-mode token on the recorded line. Schema `0.2.0`. The parse stage's `logic.json` holds the same code (`modeReason`, `modeToken`, `modeLine`) and no raw `mode` or `modeRule`; the graph decides a site's modes from the code alone.
+
+## D-037 Playwright, as a dev dependency, for checks only a browser can make
+- **Status:** accepted (2026-12-05).
+- **Problem:** the map's Read glyph drew its pupil as an empty outline: the CSS styled only `path`, and the pupil is a `circle`. Text checks of the CSS passed. Whether a shape is visible depends on the cascade, which only a browser computes.
+- **Decision:** `playwright` (Python, 1.65) is a dev dependency, never a runtime one. `tests/test_glyphs_browser.py` renders the sample report with the installed Chrome (found as `scripts/build_showcase.py` finds it; no browser download) in an offline context, in both themes, and checks every operation-glyph shape in the legend and on the map has a visible stroke or fill, and that the pupil is filled in its glyph's colour. The probe runs in a child process, because Playwright's event loop uses local sockets that the test suite's network guard refuses. The test skips when Chrome isn't installed; GitHub's hosted runners have it.
+- **Also:** the legend and the map now style the glyphs with one pair of rules (stroked paths, a filled pupil) in a `--glyph` colour each place sets.

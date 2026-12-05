@@ -5,5 +5,19 @@
     "Id": "0X9000000000002CAA",
     "Status": "Active",
     "VersionNumber": 2
+  },
+  {
+    "BotDefinitionId": "0Xx000000000002CAA",
+    "DeveloperName": "v1",
+    "Id": "0X9000000000003CAA",
+    "Status": "Active",
+    "VersionNumber": 1
+  },
+  {
+    "BotDefinitionId": "0Xx000000000003CAA",
+    "DeveloperName": "v1",
+    "Id": "0X9000000000004CAA",
+    "Status": "Active",
+    "VersionNumber": 1
   }
 ]

@@ -4,9 +4,9 @@
 
 An Agentforce Service Agent runs as one fixed agent user. Through its topics and actions it calls Flows and Apex, and some of those run in **system mode**, where the agent user's permissions don't apply. None of this is visible in one place in Setup. `blast-radius` reads an org's agent metadata and permissions, traces every path from each agent through its actions and code to the data it reaches, and shows **what** each agent can read, create, edit or delete, **in which mode**, **through which path**, and **whether a permission actually limits it**. It runs locally, never changes the org, and works without AI.
 
-![The paths view for the sample agent: actions, the Flows and Apex they call, the objects they touch, and whether the agent user's permission limits each operation](docs/assets/showcase/paths-dark.png)
+![The org map for the sample: three agents, the Flows and Apex classes they run, the objects and endpoint they touch, and whether the agent user's permission applies to each](docs/assets/showcase/map-light.png)
 
-> **Status: pre-release (v0.0.0).** The pipeline runs end to end on a snapshot. Rules R1 and R2 are implemented; R3–R8, live extraction from an org (`--org`) and the `demo` command are planned. See [CHANGELOG.md](CHANGELOG.md).
+> **Status: pre-release (v0.0.0).** The pipeline runs end to end on a snapshot, with rules R1–R8 and the least-privilege diff. Live extraction from an org (`--org`) and the `demo` command are planned. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Quick start
 
@@ -16,9 +16,12 @@ Needs [uv](https://docs.astral.sh/uv/) and, until the Apex grammar publishes whe
 uv sync --locked
 uv run blast-radius scan --snapshot samples/vulnerable-org/snapshot --out out/demo
 # then open out/demo/blast-radius-report.html in a browser
+# rules R4 and R5 also need the project config:
+uv run blast-radius scan --snapshot samples/vulnerable-org/snapshot --out out/demo \
+    --config samples/vulnerable-org/blast-radius.config.json
 ```
 
-The scan reads the committed snapshot of a synthetic sample org. No Salesforce org or network access is needed, and the report is one self-contained HTML file. The same report, with screenshots, is in [docs/assets/showcase/](docs/assets/showcase/).
+The scan reads the committed snapshot of a synthetic sample org; two of its three agents, `Lab_Agent` and `Order_Help_Agent`, are SYNTHETIC additions ([samples/vulnerable-org/synthetic/](samples/vulnerable-org/synthetic/README.md)). No Salesforce org or network access is needed, and the report is one self-contained HTML file. The same report, with screenshots, is in [docs/assets/showcase/](docs/assets/showcase/).
 
 Exit codes: `0` reports written (findings don't change it), `1` scan failed and nothing was written, `2` invalid command line.
 
@@ -30,8 +33,8 @@ flowchart LR
     snap["Snapshot<br/>metadata + permission records<br/>manifest with content hash"] --> parseStep
     parseStep["Parse<br/>agents, topics, actions<br/>Flows, Apex (tree-sitter)<br/>permission sets"] --> graphStep
     graphStep["Graph<br/>every reachable step<br/>with its run mode<br/>and confidence"] --> rulesStep
-    rulesStep["Rules<br/>R1 system-mode escalation<br/>R2 destructive reach"] --> reportStep
-    reportStep["Report<br/>JSON (versioned schema)<br/>HTML (offline, strict CSP)"]
+    rulesStep["Rules R1–R8<br/>least-privilege diff<br/>per agent user"] --> reportStep
+    reportStep["Report<br/>JSON (versioned schema)<br/>HTML org map (offline, strict CSP)"]
 ```
 
 Each stage passes plain JSON to the next; there is no database or server. The run mode of every database operation is decided where it happens: the Flow's run context, the Apex class's sharing declaration and API version, and explicit `WITH USER_MODE` or `AccessLevel` arguments ([ARCHITECTURE §5.1](docs/ARCHITECTURE.md)). Every edge carries a confidence label (`declared`, `inferred`, `ai-resolved` or `unbounded`), and every finding carries its full path with file and line for each step. Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Decisions: [docs/DECISIONS.md](docs/DECISIONS.md). Salesforce behaviour it relies on, with sources: [docs/SOURCES.md](docs/SOURCES.md).
@@ -43,8 +46,9 @@ Each stage passes plain JSON to the next; there is no database or server. The ru
 - Agentforce **Service Agents** (one fixed agent user), their active version, topics and actions.
 - Flows: run context, record operations, Apex actions and subflows.
 - Apex: sharing declarations and inheritance, user and system mode (including the API 67.0 user-mode default), SOQL, SOSL, DML, `Database` methods, callouts, calls between classes, and dynamic queries built from constants.
-- The agent user's object permissions, View All, Modify All, View All Data and Modify All Data, through permission sets.
-- Rules **R1** (system-mode escalation) and **R2** (destructive reach), checked against the sample's answer key, [expected-findings.json](samples/vulnerable-org/expected-findings.json).
+- The agent user's object permissions, View All, Modify All, View All Data and Modify All Data, through permission sets, and every way each grant is used: in user mode, bypassed in system mode, or never.
+- Rules **R1–R8**: system-mode escalation, destructive reach, over-privileged agent user (with a least-privilege diff per agent user), untrusted input to outbound, sensitive field exposure, external reach, unresolved reach and shared agent users ([docs/RULES.md](docs/RULES.md)). R4 and R5 need `blast-radius.config.json` (`--config`); without it the report says "needs config". Checked against the sample's answer key, [expected-findings.json](samples/vulnerable-org/expected-findings.json).
+- **The report:** one offline page with a generated headline and an org map of every agent → logic → data → the agent user's permission. Select a box or an agent to trace its lineage and see why, the evidence with file and line, and the fix. Light and dark themes.
 - **Coverage:** every report counts the steps it resolved and lists the ones it couldn't, with the cause. "No findings" never means "safe".
 
 **Doesn't cover (yet)**
@@ -54,7 +58,7 @@ Each stage passes plain JSON to the next; there is no database or server. The ru
 - Flows are analyzed at object level, not field level. Prompt templates aren't analyzed.
 - Automation triggered by the agent's writes isn't followed: Apex triggers and record-triggered Flows on objects the agent creates, edits or deletes also run, but aren't part of the reach yet.
 - **Outbound and asynchronous Apex beyond callouts:** `setEndpoint` callouts are shown; `Messaging.sendEmail`, platform events (`EventBus.publish`) and queued or future jobs aren't detected yet, and aren't counted as unresolved.
-- Rules R3–R8 (over-privileged agent user, untrusted input to outbound paths, sensitive fields, external reach, unresolved reach, shared agent users), the least-privilege diff, and `blast-radius.config.json`.
+- Suppressions, `failOn` and `redact` in `blast-radius.config.json` (a config with suppressions or `redact: true` fails the scan rather than be ignored), and field classification from metadata (sensitive fields come from the config).
 - Employee Agents, and extraction from a live org.
 
 When the tool can't resolve a step, it assumes the worst: a system-mode step it can't follow is treated as able to reach any object.

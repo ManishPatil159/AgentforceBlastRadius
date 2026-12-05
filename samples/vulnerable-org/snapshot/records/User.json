@@ -4,5 +4,11 @@
     "IsActive": true,
     "ProfileId": "00e000000000001AAA",
     "Username": "agent-user@example.invalid"
+  },
+  {
+    "Id": "005000000000002AAA",
+    "IsActive": true,
+    "ProfileId": "00e000000000001AAA",
+    "Username": "order-agent-user@example.invalid"
   }
 ]

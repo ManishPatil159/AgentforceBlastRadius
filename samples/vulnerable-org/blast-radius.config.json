@@ -2,7 +2,8 @@
   "configVersion": 1,
   "sensitiveFields": {
     "add": [
-      "Case.Internal_Notes__c"
+      "Case.Internal_Notes__c",
+      "Contact.National_ID__c"
     ],
     "remove": []
   },

@@ -54,7 +54,8 @@ def contributions(store: GraphStore, principal: Json, step: Step) -> list[Contri
     """
     edge = store.edges[step.edge]
     if edge["type"] == "sendsTo":
-        return []  # outbound reach is on the graph; reach entries for it come with R6
+        # Outbound: no permission governs what a callout sends (rule R6).
+        return [Contribution(edge["to"], "send", m, edge["confidence"]) for m in step.modes]
     unbounded = store.nodes[edge["to"]]["type"] == "unbounded"
     if edge["type"] in OPERATIONS and not unbounded:
         return [
@@ -204,10 +205,15 @@ def reach_for(
                     slot.setdefault(item.mode, []).append(item.confidence)
     reach = []
     for (target, op), by_mode in sorted(modes.items()):
-        store.node(target, "object", target.removeprefix("object:"))
         mode = most_privileged(set(by_mode))
-        grants = granted_by(principal, target.removeprefix("object:"), op)
-        basis = "escalation" if mode != USER else ("permission" if grants else "blocked")
+        if op == "send":
+            # Nothing in the agent user's permissions limits what a callout sends.
+            grants: list[str] = []
+            basis = "escalation"
+        else:
+            store.node(target, "object", target.removeprefix("object:"))
+            grants = granted_by(principal, target.removeprefix("object:"), op)
+            basis = "escalation" if mode != USER else ("permission" if grants else "blocked")
         mine = [c for c in candidates if (c.contribution.target, c.contribution.op) == (target, op)]
         confidence = strongest(by_mode[mode])
         chosen = select(mine, mode, confidence)

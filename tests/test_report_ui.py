@@ -1,0 +1,521 @@
+"""The page: the map's layout (round 3 C4-C6), what it shows, and both themes.
+
+The layout is computed in Python and stored in the report JSON (``report["map"]``),
+so most checks read that; the rest read the HTML the scan writes.
+"""
+
+from __future__ import annotations
+
+import html
+import itertools
+import json
+import re
+import tempfile
+import unittest
+from pathlib import Path
+from typing import Any
+
+from blast_radius.pipeline import REPORT_HTML, scan
+from blast_radius.report.html import _CSS, ICONS
+from blast_radius.report.map import (
+    BOX_TEXT_PAD,
+    DATA_X,
+    LOGIC_W,
+    LOGIC_X,
+    MODE_TEXT_PAD,
+    text_width,
+)
+
+REPOSITORY = Path(__file__).resolve().parents[1]
+SNAPSHOT = REPOSITORY / "samples" / "vulnerable-org" / "snapshot"
+AS_OF = "2026-12-01"
+Json = dict[str, Any]
+
+# The crossings of the routed lines on the sample. Lower is fine (update this);
+# higher fails: a layout change must not tangle the map (C4).
+SAMPLE_CROSSINGS = 7
+
+
+def scan_sample() -> tuple[Json, str]:
+    with tempfile.TemporaryDirectory() as out:
+        report = scan(SNAPSHOT, Path(out), AS_OF)
+        page = (Path(out) / REPORT_HTML).read_text(encoding="utf-8")
+    return report, page
+
+
+def found(pattern: str, text: str, flags: int = 0) -> re.Match[str]:
+    match = re.search(pattern, text, flags)
+    assert match is not None, pattern
+    return match
+
+
+def visible_text(page: str) -> str:
+    text = re.sub(r"<script\b.*?</script>", " ", page, flags=re.DOTALL)
+    text = re.sub(r"<style\b.*?</style>", " ", text, flags=re.DOTALL)
+    text = re.sub(r"<[^>]+>", " ", text)
+    return html.unescape(re.sub(r"\s+", " ", text))
+
+
+class MapLayoutTests(unittest.TestCase):
+    """C4: columns, ordering, ports, and the crossing count."""
+
+    report: Json
+    map: Json
+    page: str
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.report, cls.page = scan_sample()
+        cls.map = cls.report["map"]
+
+    def test_crossings_do_not_increase(self) -> None:
+        self.assertLessEqual(self.map["crossings"], SAMPLE_CROSSINGS)
+
+    def test_layout_is_deterministic(self) -> None:
+        again, _ = scan_sample()
+        self.assertEqual(again["map"], self.map)
+
+    def test_columns_in_order(self) -> None:
+        self.assertEqual(
+            [c["label"] for c in self.map["columns"]],
+            ["AGENT", "LOGIC IT RUNS", "DATA IT TOUCHES", "AGENT USER'S PERMISSION"],
+        )
+        agent_x = {a["x"] for a in self.map["agents"]}
+        logic_x = {b["x"] for b in self.map["logic"]}
+        data_x = {b["x"] for b in self.map["dataBoxes"]}
+        perm_x = {b["x"] for b in self.map["permissions"]}
+        self.assertLess(max(agent_x), min(logic_x))
+        self.assertLess(max(logic_x), min(data_x))
+        self.assertLess(max(data_x), min(perm_x))
+
+    def test_boxes_in_a_column_never_overlap(self) -> None:
+        for column in ("agents", "logic", "dataBoxes", "permissions"):
+            boxes = sorted(self.map[column], key=lambda b: b["y"])
+            for upper, lower in itertools.pairwise(boxes):
+                with self.subTest(column=column, box=lower.get("id") or lower.get("for")):
+                    self.assertLessEqual(upper["y"] + upper["h"], lower["y"])
+
+    def test_called_logic_sits_indented_under_its_caller(self) -> None:
+        logic = {b["id"]: b for b in self.map["logic"]}
+        called = [b for b in self.map["logic"] if b["parent"]]
+        self.assertEqual({b["id"] for b in called}, {"apex:CaseNoteWriter", "apex:LegacyCaseCount"})
+        order = [b["id"] for b in self.map["logic"]]
+        for box in called:
+            self.assertGreater(box["x"], logic[box["parent"]]["x"])
+            self.assertEqual(order.index(box["id"]), order.index(box["parent"]) + 1)
+
+    def test_lines_start_and_end_on_box_edges(self) -> None:
+        boxes = {b["id"]: b for b in [*self.map["logic"], *self.map["dataBoxes"]]}
+        for line in self.map["lines"]:
+            if line["kind"] != "data":
+                continue
+            with self.subTest(line["id"]):
+                (x1, y1), (_, y2) = line["points"][0], line["points"][-1]
+                source, target = boxes[line["from"]], boxes[line["to"]]
+                self.assertEqual(x1, LOGIC_X + LOGIC_W)
+                self.assertTrue(source["y"] < y1 < source["y"] + source["h"])
+                self.assertTrue(target["y"] < y2 < target["y"] + target["h"])
+                # The icons fill the gap between the line's end and the data box.
+                self.assertEqual(len(line["icons"]), len(line["ops"]))
+                self.assertLessEqual(line["icons"][-1]["x"] + 18, DATA_X)
+
+    def test_hops_where_an_agent_line_crosses_another_agents_trunk(self) -> None:
+        self.assertEqual(self.map["hops"], 2)
+        hopped = {line["id"]: line["hops"] for line in self.map["lines"] if line.get("hops")}
+        self.assertEqual(
+            sorted(hopped),
+            [
+                "branch|agent:Lab_Agent|flow:Close_Case",
+                "branch|agent:Lab_Agent|flow:Get_Case_Status",
+            ],
+        )
+        spine = next(x for x in self.map["lines"] if x["id"] == "spine|agent:Sample_Service_Agent")
+        for xs in hopped.values():
+            self.assertEqual(xs, [spine["points"][0][0]])
+        self.assertIn(" A 4 4 0 0 1 ", self.page)
+
+    def test_labels_fit_their_boxes(self) -> None:
+        for column, lines in (
+            ("agents", (("title", 13, True, BOX_TEXT_PAD), ("sub", 11, False, BOX_TEXT_PAD))),
+            (
+                "logic",
+                (
+                    ("top", 11, False, BOX_TEXT_PAD),
+                    ("title", 13, True, BOX_TEXT_PAD),
+                    ("modeText", 11, False, MODE_TEXT_PAD),
+                ),
+            ),
+            ("dataBoxes", (("title", 13, True, BOX_TEXT_PAD), ("sub", 11, False, BOX_TEXT_PAD))),
+        ):
+            for box in self.map[column]:
+                for key, size, bold, pad in lines:
+                    with self.subTest(box=box["id"], line=key):
+                        # The mode line's dot takes about 14 px.
+                        extra = 14 if key == "modeText" else 0
+                        self.assertLessEqual(
+                            text_width(box[key], size, bold) + extra, box["w"] - pad
+                        )
+        self.assertEqual({b["x"] + b["w"] for b in self.map["logic"]}, {LOGIC_X + LOGIC_W})
+
+    def test_permission_box_sits_beside_its_data_box(self) -> None:
+        data = {b["id"]: b for b in self.map["dataBoxes"]}
+        self.assertEqual({p["for"] for p in self.map["permissions"]}, set(data))
+        for perm in self.map["permissions"]:
+            self.assertEqual(
+                (perm["y"], perm["h"]), (data[perm["for"]]["y"], data[perm["for"]]["h"])
+            )
+
+    def test_endpoints_leave_the_org_at_the_bottom_of_their_group(self) -> None:
+        order = [b["id"] for b in self.map["dataBoxes"]]
+        billing = order.index("endpoint:namedCredential:Billing_API")
+        same_user = [i for i, b in enumerate(order) if b not in ("object:Order", order[billing])]
+        self.assertGreater(billing, max(same_user))
+        box = self.map["dataBoxes"][billing]
+        self.assertTrue(box["leaves"])
+
+    def test_lines_carry_no_text_and_colour_follows_mode(self) -> None:
+        modes = {
+            line["to"].split(":")[-1] if line["to"].startswith("object") else line["to"]: line[
+                "mode"
+            ]
+            for line in self.map["lines"]
+            if line["kind"] == "data" and line["from"] == "apex:CaseHistory"
+        }
+        self.assertEqual(modes, {"Case": "sys", "Contact": "usr"})
+        review = next(
+            item
+            for item in self.map["lines"]
+            if item["from"] == "flow:Review_Lead" and item["kind"] == "data"
+        )
+        self.assertEqual(review["mode"], "unv")
+        search = next(x for x in self.map["lines"] if x["from"] == "apex:RecordSearch")
+        self.assertEqual(search["mode"], "pos")
+        counts = {m["mode"]: m["count"] for m in self.map["modes"]}
+        self.assertEqual(counts, {"sys": 9, "unv": 1, "usr": 3, "pos": 1})
+
+
+class PageTests(unittest.TestCase):
+    report: Json
+    page: str
+    map: Json
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.report, cls.page = scan_sample()
+        cls.map = cls.report["map"]
+
+    def test_headline_and_key_figures(self) -> None:
+        self.assertEqual(
+            self.map["headline"],
+            "Two agents can delete Case records, and one sends Contact data out of the org. "
+            "Permissions stop neither.",
+        )
+        figures = [(f["value"], f["label"]) for f in self.map["figures"]]
+        self.assertIn(("3", "agents on 2 agent users"), figures)
+        self.assertIn(("9 of 14", "data connections bypass permissions"), figures)
+        self.assertIn(("1", "sends data out of the org"), figures)
+        self.assertIn(("6 of 10", "grants never used"), figures)
+        text = visible_text(self.page)
+        self.assertIn("WHAT YOUR AGENTS CAN DO", text)
+        self.assertIn("Bypasses permissions 9", text)
+
+    def test_old_tabs_and_picker_are_gone(self) -> None:
+        self.assertNotIn('role="tab"', self.page)
+        self.assertNotIn("agent-button", self.page)
+        self.assertNotIn("tabpanel", self.page)
+
+    def test_toolbar_has_agents_filters_legend_and_theme(self) -> None:
+        picks = re.findall(r'data-pick="(-?\d+)"', self.page)
+        self.assertEqual(len(picks), 1 + len(self.map["agents"]))
+        text = visible_text(self.page)
+        for label in (
+            "All agents",
+            "Show only",
+            "Bypasses permissions",
+            "Writes and deletes",
+            "Leaves the org",
+            "Dark theme",
+        ):
+            self.assertIn(label, text)
+        for word in (
+            "Read",
+            "Create",
+            "Edit",
+            "Delete",
+            "Send out",
+            "Unverified",
+            "Permission applies",
+        ):
+            self.assertIn(word, text)
+        self.assertIn('id="theme"', self.page)
+        self.assertIn("Showing every path in the org.", text)
+
+    def test_agent_buttons_have_badges_worst_first(self) -> None:
+        agents = self.map["agents"]
+        self.assertEqual(
+            [
+                a["button"]["badge"]
+                for a in sorted(agents, key=lambda a: self.page.index(f">{a['title']}<"))
+            ],
+            ["LA", "SS", "OH"],
+        )
+        subs = {a["id"]: a["button"]["sub"] for a in agents}
+        self.assertEqual(subs["agent:Lab_Agent"], "2 actions · shared user")
+        self.assertEqual(subs["agent:Sample_Service_Agent"], "11 actions · shared user")
+        self.assertEqual(subs["agent:Order_Help_Agent"], "1 action · own user")
+
+    def test_every_agent_on_a_shared_user_is_marked_shared(self) -> None:
+        boxes = {a["id"]: a["sub"] for a in self.map["agents"]}
+        self.assertEqual(boxes["agent:Lab_Agent"], "agent-user · shared")
+        self.assertEqual(boxes["agent:Sample_Service_Agent"], "agent-user · shared")
+        self.assertEqual(boxes["agent:Order_Help_Agent"], "order-agent-user")
+
+    def test_toolbar_buttons_fit_on_one_line_at_1440px(self) -> None:
+        """No button clips: the buttons, at their widest estimated text, fit the toolbar.
+
+        At a 1440 px window: main is 1376 wide less 2 x 32 padding, the card has a 1 px
+        border, and the toolbar 24 px padding on each side. Widths come from each
+        button's CSS (padding, border, badge, gap) and a conservative text estimate.
+        """
+        available = 1376 - 2 * 32 - 2 - 2 * 24
+        gap, chip_gap = 6, 8
+
+        def agent_button(title: str, sub: str, badge: bool) -> float:
+            text = max(text_width(title, 13, True), text_width(sub, 11))
+            return 2 + (7 + 30 + 8 if badge else 14) + text + 12
+
+        all_sub = found(r'data-pick="-1".*?<span class="s">([^<]*)</span>', self.page).group(1)
+        buttons = [agent_button("All agents", all_sub, False)]
+        buttons += [agent_button(a["title"], a["button"]["sub"], True) for a in self.map["agents"]]
+        agents = sum(buttons) + gap * (len(buttons) - 1)
+        separator = 1 + 2 * 4
+        show_only = text_width("Show only", 12, True) + 2
+        chips = [2 + 24 + text_width(f["label"], 13) for f in self.map["filters"]]
+        items = [agents, separator, show_only, *chips]
+        total = sum(items) + chip_gap * (len(items) - 1)
+        self.assertLessEqual(total, available)
+        self.assertIn("white-space:nowrap", found(r"\.agent-btn \.s\{([^}]*)\}", _CSS).group(1))
+        self.assertNotIn("overflow", found(r"\.agents\{([^}]*)\}", _CSS).group(1))
+
+    def test_every_box_has_a_drawer_with_why_evidence_permission_and_fix(self) -> None:
+        ids = json.loads(found(r'id="view-data">(.*?)</script>', self.page).group(1))["ids"]
+        for k, node in enumerate(ids):
+            with self.subTest(node):
+                template = found(rf'<template id="d-{k}">(.*?)</template>', self.page, re.DOTALL)
+                assert template is not None
+                body = template.group(1)
+                self.assertIn('class="kind"', body)
+                self.assertIn("<h3>WHY</h3>", body)
+                self.assertTrue("<h3>FIX</h3>" in body or 'class="nofix"' in body)
+                self.assertIn(f'data-n="{k}"', self.page)
+
+    def test_a_box_and_its_info_button_both_trace_and_open_details(self) -> None:
+        boxes = re.findall(r'<div class="box \w+" id="n-(\d+)" data-n="\d+">(.*?)</div>', self.page)
+        ids = json.loads(found(r'id="view-data">(.*?)</script>', self.page).group(1))["ids"]
+        self.assertEqual(len(boxes), len(ids))
+        for k, body in boxes:
+            with self.subTest(box=k):
+                self.assertEqual(body.count(f'data-hit="{k}"'), 1)
+                self.assertEqual(body.count(f'data-info="{k}"'), 1)
+                self.assertRegex(body, rf'data-info="{k}"[^>]*aria-label="Details: ')
+        # Every permission box has an info button too, for its data box.
+        for k in re.findall(r'<div class="perm" id="p-(\d+)"', self.page):
+            self.assertIn(f'data-info="{k}"', self.page)
+        script = found(r"<script>(.*?)</script>", self.page, re.DOTALL).group(1)
+        start = script.index("A box traces its lineage and opens its details")
+        hit = script[start : script.index('all("[data-info]")', start)]
+        self.assertIn("{ sel: k, info: k }", hit)
+        self.assertIn("S.info >= 0 ? document.getElementById", script)
+
+    def test_info_buttons_have_44px_hit_areas(self) -> None:
+        rule = found(r"\.info\{([^}]*)\}", _CSS).group(1)
+        self.assertIn("width:44px", rule)
+        self.assertIn("height:44px", rule)
+        self.assertIn('<span class="ic">', self.page)
+
+    def test_toolbar_stays_on_one_line(self) -> None:
+        self.assertIn("flex-wrap:nowrap", found(r"\.toolbar\{([^}]*)\}", _CSS).group(1))
+
+    def test_hash_changes_update_the_page(self) -> None:
+        script = found(r"<script>(.*?)</script>", self.page, re.DOTALL).group(1)
+        self.assertIn('addEventListener("hashchange"', script)
+
+    def test_theme_toggle_is_in_the_header(self) -> None:
+        header = found(r"<header.*?</header>", self.page, re.DOTALL).group(0)
+        self.assertIn('id="theme"', header)
+        self.assertEqual(self.page.count('id="theme"'), 1)
+
+    def test_drawer_says_which_sharing_applies(self) -> None:
+        details = self.map["details"]
+        self.assertIn(
+            "without sharing when Close_Case calls it", details["apex:CaseNoteWriter"]["why"]
+        )
+        self.assertIn(["No sharing", "red"], details["apex:CustomerLookup"]["chips"])
+        self.assertIn(["With sharing", "blue"], details["apex:CaseTagger"]["chips"])
+        self.assertIn("record sharing still applies", details["apex:CaseTagger"]["why"])
+        boxes = {b["id"]: b["modeText"] for b in self.map["logic"]}
+        self.assertEqual(boxes["flow:Close_Case"], "Flow · system · no sharing")
+        self.assertEqual(boxes["apex:LeadFinder"], "Apex · system · with sharing")
+        self.assertEqual(boxes["flow:Review_Lead"], "Flow · default · unverified")
+        evidence = [s["ev"] for s in details["flow:Close_Case"]["steps"]]
+        self.assertIn("Close_Case.flow-meta.xml:48", evidence)
+
+    def test_permission_states_show_every_use(self) -> None:
+        rows = {
+            p["for"]: [(r["label"], r["text"]) for g in p["groups"] for r in g["rows"]]
+            for p in self.map["permissions"]
+        }
+        self.assertEqual(
+            rows["object:Case"],
+            [
+                ("Read", "User mode ×1 · bypassed ×4"),
+                ("Create", "Never used · remove"),
+                ("Edit", "Bypassed ×3 · not needed"),
+                ("Delete", "Bypassed ×1 · not needed"),
+            ],
+        )
+        self.assertEqual(rows["object:Lead"], [("Read", "Kept (Review_Lead) · bypassed ×1")])
+        self.assertEqual(
+            rows["endpoint:namedCredential:Billing_API"], [("Send", "No permission governs it")]
+        )
+
+    def test_fix_cards_are_ordered_by_severity_and_select_a_box(self) -> None:
+        fixes = self.map["fixes"]
+        self.assertEqual(len(fixes), 5)
+        ranks = [("high", "medium", "low", "info").index(f["severity"]) for f in fixes]
+        self.assertEqual(ranks, sorted(ranks))
+        self.assertEqual(
+            [f["title"] for f in fixes],
+            [
+                "Stop CustomerLookup sending Contact data out",
+                "Make Close_Case respect permissions",
+                "Restrict RecordSearch’s runtime query",
+                "Move the system-mode writers to user mode",
+                "Give Lab Agent its own user",
+            ],
+        )
+        goes = [int(k) for k in re.findall(r'data-go="(-?\d+)"', self.page)]
+        self.assertEqual(len(goes), 5)
+        self.assertTrue(all(k >= 0 for k in goes))
+
+    def test_footer_marks_synthetic_data_and_lists_every_rule(self) -> None:
+        text = visible_text(self.page)
+        self.assertIn("Lab Agent and Order Help Agent are synthetic", text)
+        self.assertIn("Rules R4 and R5 need blast-radius.config.json", text)
+        for rule in self.report["scope"]["rules"]:
+            self.assertIn(f"{rule['rule']} {rule['name']}", text)
+        self.assertIn("Not affiliated with or endorsed by Salesforce", text)
+
+    def test_meaning_is_never_carried_by_colour_alone(self) -> None:
+        for line in self.map["lines"]:
+            if line["kind"] == "data":
+                self.assertRegex(line["aria"], r"in (system|user) mode|can’t be resolved")
+        for box in self.map["logic"]:
+            self.assertRegex(box["modeText"], r"system|user mode|unverified|runtime|resolved|mixed")
+        # The lines draw no text of their own.
+        svg = found(r'<svg class="lines".*?</svg>', self.page, re.DOTALL).group(0)
+        self.assertNotIn("<text", svg)
+
+    def test_every_operation_has_an_icon(self) -> None:
+        self.assertEqual(set(ICONS), {"R", "C", "U", "D", "send"})
+
+    def test_legend_and_map_draw_the_same_glyphs(self) -> None:
+        """Both use class "glyph"; the Read glyph's pupil is the only non-path shape.
+
+        tests/test_glyphs_browser.py checks in a browser that each shape is visible.
+        """
+        shapes = {tag for icon in ICONS.values() for tag in re.findall(r"<(\w+)", icon)}
+        self.assertEqual(shapes, {"path", "circle"})
+        self.assertIn('class="pupil"', ICONS["R"])
+        self.assertEqual(self.page.count('<svg class="op glyph"'), len(ICONS))
+        self.assertIn('<g class="glyph" transform="translate(1 1)">', self.page)
+
+
+class ThemeTests(unittest.TestCase):
+    """Light by default, dark as in the design; both pass WCAG AA."""
+
+    @staticmethod
+    def tokens() -> tuple[dict[str, str], dict[str, str]]:
+        light = dict(
+            re.findall(r"--([\w-]+):([^;}]+)", found(r":root\{(.*?)\}", _CSS, re.S).group(1))
+        )
+        dark_block = found(r"html\[data-theme=dark\]\{(.*?)\}", _CSS, re.S).group(1)
+        return light, {**light, **dict(re.findall(r"--([\w-]+):([^;}]+)", dark_block))}
+
+    @staticmethod
+    def rgb(value: str, over: str) -> tuple[float, ...]:
+        value = value.strip()
+        if value.startswith("#"):
+            return tuple(int(value[i : i + 2], 16) for i in (1, 3, 5))
+        r, g, b, a = (
+            float(x) for x in found(r"rgba\((\d+),(\d+),(\d+),([\d.]+)\)", value).groups()
+        )
+        base = ThemeTests.rgb(over, over)
+        return tuple(a * c + (1 - a) * o for c, o in zip((r, g, b), base, strict=True))
+
+    @staticmethod
+    def contrast(a: tuple[float, ...], b: tuple[float, ...]) -> float:
+        def lum(c: tuple[float, ...]) -> float:
+            def ch(x: float) -> float:
+                x /= 255
+                return x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4
+
+            r, g, bb = (ch(x) for x in c)
+            return 0.2126 * r + 0.7152 * g + 0.0722 * bb
+
+        high, low = sorted((lum(a), lum(b)), reverse=True)
+        return (high + 0.05) / (low + 0.05)
+
+    def test_light_is_the_default(self) -> None:
+        _, page = scan_sample()
+        self.assertIn('<html lang="en" data-theme="light">', page)
+        self.assertIn('"theme=" + S.theme', page)
+
+    def test_both_themes_pass_wcag_aa(self) -> None:
+        text = [
+            ("text", "surface"),
+            ("text2", "surface"),
+            ("text3", "surface"),
+            ("text2", "bg"),
+            ("text3", "bg"),
+            ("text2", "box"),
+            ("text3", "box"),
+            ("red-text", "box"),
+            ("orange-text", "box"),
+            ("blue-text", "box"),
+            ("grey-text", "box"),
+            ("off-sub", "surface"),
+            ("on-fg", "on-bg"),
+            ("on-sub", "on-bg"),
+            ("red-text", "red-bg"),
+            ("orange-text", "orange-bg"),
+            ("blue-text", "blue-bg"),
+            ("grey-text", "grey-bg"),
+            ("green-text", "green-bg"),
+            ("nofix", "nofix-bg"),
+            ("av-fg", "av-bg"),
+            ("av-blue", "av-bg"),
+            ("av-dark-fg", "av-dark-bg"),
+            ("text", "chip"),
+        ]
+        graphics = [
+            ("red", "bg"),
+            ("orange", "bg"),
+            ("blue", "bg"),
+            ("pos", "bg"),
+            ("struct", "bg"),
+            ("sel", "surface"),
+            ("focus", "surface"),
+            ("num", "surface"),
+        ]
+        for name, theme in zip(("light", "dark"), self.tokens(), strict=True):
+            for pairs, need in ((text, 4.5), (graphics, 3.0)):
+                for fg, bg in pairs:
+                    with self.subTest(theme=name, fg=fg, bg=bg):
+                        back = self.rgb(theme[bg], theme["surface"])
+                        ratio = self.contrast(self.rgb(theme[fg], theme["surface"]), back)
+                        self.assertGreaterEqual(ratio, need)
+
+
+if __name__ == "__main__":
+    unittest.main()

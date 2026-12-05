@@ -92,6 +92,24 @@ def canonical_objects(logic: Json, principals: Json) -> None:
                 site["object"] = spelling[site["object"].lower()]
 
 
+_FLOW_REASONS = {"inherit": "inherited-from-caller", "unknown": "unrecognised-run-mode"}
+
+
+def _flow_reason(facts: Json) -> Json:
+    """Why a Flow element runs in the mode it does: the Flow's run context."""
+    line = facts.get("runInModeLine")
+    return {
+        "code": _FLOW_REASONS.get(facts["contextRule"], "flow-run-context"),
+        "token": f"runInMode={facts['runInMode']}" if line else "runInMode absent (DefaultMode)",
+        "line": line or facts["line"],
+    }
+
+
+def _site_reason(site: Json) -> Json:
+    """Why an Apex database operation runs in the mode it does (§5.1 table 2)."""
+    return {"code": site["modeReason"], "token": site["modeToken"], "line": site["modeLine"]}
+
+
 def _resolved(site: Json) -> bool:
     return bool(site.get("object") or site.get("target") or site.get("endpoint"))
 
@@ -148,6 +166,7 @@ class Builder:
                 "userId": facts["botUserId"],
                 "permissionSets": principal["permissionSets"],
                 "objectAccess": principal["objects"],
+                "fieldAccess": principal.get("fields", {}),
                 "systemPermissions": principal["system"],
             },
         )
@@ -221,6 +240,7 @@ class Builder:
         reason: str,
         site: str,
         modes: tuple[str, ...] = WORST_CASE,
+        mode_reason: Json | None = None,
     ) -> None:
         file, line = evidence["file"], evidence["line"]
         node_id = f"unbounded:{owner.node}@{file.removeprefix('metadata/')}:{line}"
@@ -237,6 +257,7 @@ class Builder:
             evidence=where,
             confidence="unbounded",
             reason=reason,
+            mode_reason=mode_reason,
         )
         self.store.add_modes(edge, set(modes))
         self._step(walk, owner, Step(edge, None, modes))
@@ -389,7 +410,7 @@ class Builder:
                     object_id,
                     discriminator=element["name"],
                     evidence=evidence,
-                    mode_rule="context",
+                    mode_reason=_flow_reason(facts),
                 )
                 self.store.add_modes(edge, {state.context})
                 self._step(walk, state, Step(edge, None, (state.context,)))
@@ -421,9 +442,16 @@ class Builder:
             self._step(walk, state, Step(edge, callee))
             walk.sites[site] = None
 
-    def _site_modes(self, rule: str, state: State) -> tuple[str, ...]:
-        """The modes of a database operation, for reach (§5.1 table 2)."""
-        if rule == "user" or (rule == "apiDefault" and state.entry == "new"):
+    def _site_modes(self, reason: str, state: State) -> tuple[str, ...]:
+        """The modes of a database operation, for reach, from its ``modeReason`` (§5.1 table 2).
+
+        An explicit user-mode signal is user mode. The API 67.0 default is user mode only
+        when the Apex entry class is also at 67.0 or later (mixed-version chains, C25).
+        Everything else runs in the node's context: system mode with its sharing.
+        """
+        if reason == "explicit-user-keyword" or (
+            reason == "api-default-user" and state.entry == "new"
+        ):
             return (USER,)
         return (state.context,)
 
@@ -471,7 +499,7 @@ class Builder:
         self, walk: AgentWalk, state: State, site: Json, evidence: Json, key: str, short: str
     ) -> None:
         line = site["line"]
-        modes = self._site_modes(site["modeRule"], state)
+        modes = self._site_modes(site["modeReason"], state)
         edge_type = _EDGE_FOR_OP[site["op"]]
         if site["object"] is None:
             how = _DATA_HOW.get(site["how"], f"Dynamic query ({site['how']})")
@@ -482,7 +510,9 @@ class Builder:
                 f"{site['cause']}"
             )
             reason = unbounded_reason(cause, site["op"], modes)
-            self._unbounded(walk, state, edge_type, evidence, reason, key, modes)
+            self._unbounded(
+                walk, state, edge_type, evidence, reason, key, modes, _site_reason(site)
+            )
             return
         object_id = self.store.node(f"object:{site['object']}", "object", site["object"])
         edge = self.store.edge(
@@ -492,7 +522,7 @@ class Builder:
             discriminator=f"L{line}",
             evidence=evidence,
             confidence="inferred" if site.get("inferred") else "declared",
-            mode_rule=site["modeRule"],
+            mode_reason=_site_reason(site),
         )
         self.store.add_modes(edge, set(modes))
         self._step(walk, state, Step(edge, None, modes))
@@ -519,11 +549,22 @@ class Builder:
             endpoint,
             discriminator=f"L{line}",
             evidence=evidence,
-            mode_rule="context",
+            mode_reason=self._class_reason(state),
         )
         self.store.add_modes(edge, set(modes))
         self._step(walk, state, Step(edge, None, modes))
         walk.sites[key] = None
+
+    def _class_reason(self, state: State) -> Json:
+        """A callout runs in its class's context: the sharing declaration that decides it."""
+        facts = self.apex[state.node.removeprefix("apex:")]
+        declaring = facts["sharingFrom"]
+        token = None
+        if declaring is not None:
+            token = f"{self.apex[declaring]['sharing']} sharing"
+            if declaring != state.node.removeprefix("apex:"):
+                token += f" (from {declaring})"
+        return {"code": "class-context", "token": token, "line": facts["line"]}
 
     def check(self) -> None:
         """Fail if a Flow target without source couldn't be classified (ARCHITECTURE §6.1)."""

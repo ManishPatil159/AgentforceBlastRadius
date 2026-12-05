@@ -4,12 +4,14 @@ Thanks for helping. Issues and pull requests are welcome; for a security problem
 
 ## Set up
 
-You need [uv](https://docs.astral.sh/uv/) and a C compiler (the Apex grammar builds from source; see D-005 in [docs/DECISIONS.md](docs/DECISIONS.md)). The Mermaid check also needs Node.js and Chrome.
+You need [uv](https://docs.astral.sh/uv/) and a C compiler (the Apex grammar builds from source; see D-005 in [docs/DECISIONS.md](docs/DECISIONS.md)). The Mermaid check also needs Node.js and Chrome, and the browser test of the report's glyphs (D-037) uses the installed Chrome; it skips without it.
 
 ```bash
 uv sync --locked
-uv run pre-commit install
+uv run pre-commit install   # installs the pre-commit and commit-msg hooks
 ```
+
+The commit-msg hook (`scripts/check_commit_msg.py`) rejects a message with a `Co-Authored-By` trailer.
 
 ## Before you open a pull request
 

@@ -190,8 +190,15 @@ class ContextRuleTests(unittest.TestCase):
         facts = resolve(
             {"A": (f"public class A {body}", "68.0"), "B": (f"public class B {body}", "61.0")}
         )
-        self.assertEqual({s["modeRule"] for s in facts["A"]["sites"]}, {"apiDefault"})
-        self.assertEqual({s["modeRule"] for s in facts["B"]["sites"]}, {"context"})
+        self.assertEqual({s["modeReason"] for s in facts["A"]["sites"]}, {"api-default-user"})
+        self.assertEqual(
+            {s["modeReason"] for s in facts["B"]["sites"]},
+            {"legacy-api-system", "security-enforced"},
+        )
+        for name in ("A", "B"):
+            for site in facts[name]["sites"]:
+                self.assertNotIn("mode", site)
+                self.assertNotIn("modeRule", site)
         self.assertEqual(facts["A"]["warnings"][0]["code"], "apex-security-enforced-67")
 
     def test_inherited_and_legacy_take_the_callers_context(self) -> None:
@@ -215,10 +222,16 @@ class ContextRuleTests(unittest.TestCase):
         builder = Builder({"flows": {}, "apexClasses": {}, "unretrievedFlows": None})
         new = State("apex:A", "systemWithSharing", False, "new")
         old = State("apex:A", "systemWithSharing", False, "old")
-        self.assertEqual(builder._site_modes("apiDefault", new), ("user",))
-        self.assertEqual(builder._site_modes("apiDefault", old), ("systemWithSharing",))
-        self.assertEqual(builder._site_modes("context", new), ("systemWithSharing",))
-        self.assertEqual(builder._site_modes("user", old), ("user",))
+        self.assertEqual(builder._site_modes("api-default-user", new), ("user",))
+        self.assertEqual(builder._site_modes("api-default-user", old), ("systemWithSharing",))
+        for reason in (
+            "explicit-system-keyword",
+            "legacy-api-system",
+            "security-enforced",
+            "dynamic-access-level",
+        ):
+            self.assertEqual(builder._site_modes(reason, new), ("systemWithSharing",), reason)
+        self.assertEqual(builder._site_modes("explicit-user-keyword", old), ("user",))
 
 
 class SampleApexTests(unittest.TestCase):

@@ -28,6 +28,11 @@ def parse_identity(snapshot: Snapshot, user_ids: list[str]) -> Json:
     permission_sets = {str(row["Id"]): row for row in snapshot.records("PermissionSet")}
     assignments = snapshot.records("PermissionSetAssignment")
     object_rows = snapshot.records("ObjectPermissions")
+    field_rows = (
+        snapshot.records("FieldPermissions")
+        if "records/FieldPermissions.json" in snapshot.files
+        else []
+    )
     users = {str(row["Id"]): row for row in snapshot.records("User")}
     organization = snapshot.records("Organization")
     if len(organization) != 1 or "NamespacePrefix" not in organization[0]:
@@ -51,8 +56,49 @@ def parse_identity(snapshot: Snapshot, user_ids: list[str]) -> Json:
         principals[user_id] = {
             "username": users[user_id].get("Username"),
             **_grants([permission_sets[i] for i in assigned], object_rows),
+            "fields": _field_grants([permission_sets[i] for i in assigned], field_rows),
+            "setKinds": {
+                str(permission_sets[i]["Name"]): _set_kind(
+                    permission_sets[i], organization[0]["NamespacePrefix"]
+                )
+                for i in assigned
+            },
         }
     return {"principals": principals}
+
+
+def _field_grants(sets: list[Json], field_rows: list[Json]) -> Json:
+    """Field-level grants, ``Object.Field`` -> read/edit -> permission sets. Shown, not analyzed."""
+    found: dict[str, dict[str, set[str]]] = {}
+    for row in sets:
+        for grant in field_rows:
+            if grant.get("ParentId") != str(row["Id"]) or not grant.get("Field"):
+                continue
+            slot = found.setdefault(str(grant["Field"]), {})
+            for key, column in (("read", "PermissionsRead"), ("edit", "PermissionsEdit")):
+                if grant.get(column) is True:
+                    slot.setdefault(key, set()).add(str(row["Name"]))
+    return {
+        name: {key: sorted(by) for key, by in sorted(grants.items())}
+        for name, grants in sorted(found.items())
+    }
+
+
+def _set_kind(row: Json, org_namespace: object) -> str:
+    """Who can change a permission set's grants (ARCHITECTURE §2.5, D-025).
+
+    ``profile``: owned by the user's profile. ``platform``: managed, from a namespace
+    other than the org's. ``standard``: a standard Salesforce set. ``custom``: the
+    org's own set.
+    """
+    if row.get("IsOwnedByProfile") is True:
+        return "profile"
+    namespace = row.get("NamespacePrefix")
+    if namespace and namespace != org_namespace:
+        return "platform"
+    if not namespace and row.get("IsCustom") is False:
+        return "standard"
+    return "custom"
 
 
 def _grants(sets: list[Json], object_rows: list[Json]) -> Json:
