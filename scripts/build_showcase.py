@@ -40,6 +40,12 @@ _STATES = {
     "case-selected": "&sel=object%3ACase&info=object%3ACase",
     "lab-agent-traced": "&sel=agent%3ALab_Agent",
     "leaves-the-org": "&show=out",
+    # Order Help Agent's group: an action the tool doesn't analyze, its Any object and the
+    # dashed unknown destination, with the agent user's permission beside them.
+    "order-help-agent-traced": "&sel=agent%3AOrder_Help_Agent",
+    # An action the tool doesn't analyze: what's known, what isn't, and where it may send.
+    "action-not-analyzed": "&sel=action%3AOrder_Help_Agent.Orders.TrackOrderShipment"
+    "&info=action%3AOrder_Help_Agent.Orders.TrackOrderShipment",
 }
 SHOTS = {
     f"{name}-{theme}.png": f"view=map{'&theme=dark' if theme == 'dark' else ''}{state}"

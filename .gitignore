@@ -61,6 +61,8 @@ htmlcov/
 dist/
 build/
 *.egg-info/
+# Release notes cut from CHANGELOG.md for `gh release create`
+/release-notes.md
 
 # ---------------------------------------------------------------
 # Editors and tools: shared recommendations only

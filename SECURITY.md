@@ -12,7 +12,7 @@ Only the latest commit on `main` is supported until the first release.
 
 ## What the tool is trusted with
 
-`blast-radius` reads an org's metadata and permission records, and writes a JSON and an HTML report on the user's machine. Its own security rules:
+`blast-radius` reads a local snapshot of an org's metadata and permission records (0.1.0 never connects to an org; extraction with the `sf` CLI is next), and writes a JSON and an HTML report on the user's machine. Its own security rules:
 
 - **Read-only against orgs.** Extraction (planned) runs only retrieve and query commands of the `sf` CLI, under the user's existing login. It never deploys, changes records, runs Apex or queries business records.
 - **No network during a scan** from a snapshot, no telemetry and no server.

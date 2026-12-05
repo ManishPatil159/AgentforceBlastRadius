@@ -1,8 +1,10 @@
 {
   "asOf": "2026-12-01",
   "report": "blast-radius-report.html",
-  "reportSha256": "005ede1f2287f396f446f37b95bdabbe407381382797bb210adfef5340a23e90",
+  "reportSha256": "85b85bc8af9fcfa41fa235ea4170840c767c6ed63fee5de98f60e32639ccadda",
   "screenshots": {
+    "action-not-analyzed-dark.png": "view=map&theme=dark&sel=action%3AOrder_Help_Agent.Orders.TrackOrderShipment&info=action%3AOrder_Help_Agent.Orders.TrackOrderShipment",
+    "action-not-analyzed-light.png": "view=map&sel=action%3AOrder_Help_Agent.Orders.TrackOrderShipment&info=action%3AOrder_Help_Agent.Orders.TrackOrderShipment",
     "case-selected-dark.png": "view=map&theme=dark&sel=object%3ACase&info=object%3ACase",
     "case-selected-light.png": "view=map&sel=object%3ACase&info=object%3ACase",
     "lab-agent-traced-dark.png": "view=map&theme=dark&sel=agent%3ALab_Agent",
@@ -10,7 +12,9 @@
     "leaves-the-org-dark.png": "view=map&theme=dark&show=out",
     "leaves-the-org-light.png": "view=map&show=out",
     "map-dark.png": "view=map&theme=dark",
-    "map-light.png": "view=map"
+    "map-light.png": "view=map",
+    "order-help-agent-traced-dark.png": "view=map&theme=dark&sel=agent%3AOrder_Help_Agent",
+    "order-help-agent-traced-light.png": "view=map&sel=agent%3AOrder_Help_Agent"
   },
   "viewport": "1440x900"
 }

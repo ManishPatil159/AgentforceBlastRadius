@@ -8,18 +8,11 @@ from __future__ import annotations
 from blast_radius.common import Json
 from blast_radius.graph.model import OPERATIONS, SYSTEM_MODES, weakest
 from blast_radius.graph.reach import Candidate
-from blast_radius.report_text import join_words
+from blast_radius.report_text import join_words, subject_words
 from blast_radius.rules import RuleInput, finding, sharing_effect, sharing_short
 
 _VERBS = {"R": "reads", "C": "creates", "U": "edits", "D": "deletes"}
 _OP_ORDER = "DUCR"
-_KINDS = {
-    "flow": "Flow",
-    "apexClass": "Apex class",
-    "action": "Action",
-    "topic": "Topic",
-    "agent": "Agent",
-}
 _USER_MODE_FLOW = (
     "If this Flow doesn't need elevated access, set its run context to User Context–Enforces User "
     "Permissions (runInMode UserMode, API 68.0 or later)."
@@ -39,9 +32,10 @@ def evaluate(data: RuleInput) -> list[Json]:
     for steps in data.walk.steps.values():
         for step in steps:
             edge = data.edges[step.edge]
-            # Outbound steps are R6's; R1 is about data reach.
+            # Outbound steps are R6's; R1 is about data reach. A step the tool doesn't
+            # analyze is R7's alone (D-038).
             system = SYSTEM_MODES.intersection(step.modes)
-            if system and edge["type"] != "sendsTo":
+            if system and edge["type"] != "sendsTo" and not edge["attrs"].get("notAnalyzed"):
                 owners.setdefault(edge["from"], set()).add(step.edge)
                 modes.setdefault(edge["from"], set()).update(system)
     return [
@@ -51,8 +45,7 @@ def evaluate(data: RuleInput) -> list[Json]:
 
 def _finding(data: RuleInput, owner: str, edge_ids: set[str], modes: set[str]) -> Json:
     node = data.nodes[owner]
-    kind = _KINDS.get(node["type"], node["type"])
-    name = owner.split(":", 1)[1]
+    who = subject_words(data.nodes, owner)
 
     def unresolved(edge_id: str) -> bool:
         return bool(data.nodes[data.edges[edge_id]["to"]]["type"] == "unbounded")
@@ -70,12 +63,12 @@ def _finding(data: RuleInput, owner: str, edge_ids: set[str], modes: set[str]) -
     sentences = []
     if known:
         sentences.append(
-            f"{kind} {name} runs steps {sharing_short(modes)}: it {join_words(known)}. "
+            f"{who} runs steps {sharing_short(modes)}: it {join_words(known)}. "
             f"{sharing_effect(modes)}"
         )
     if unknown:
         if not known:
-            sentences.append(f"{kind} {name} runs {sharing_short(modes)}. {sharing_effect(modes)}")
+            sentences.append(f"{who} runs {sharing_short(modes)}. {sharing_effect(modes)}")
         sentences.append(" ".join(unknown))
     writes = any(data.edges[e]["type"] != "reads" for e in edge_ids)
     # An unresolved system-mode step may read or change any object (A7).
@@ -93,7 +86,7 @@ def _finding(data: RuleInput, owner: str, edge_ids: set[str], modes: set[str]) -
         subject=owner,
         severity="high" if writes or unknown else "medium",
         confidence=_confidence(evidence, unknown),
-        title=f"{'System-mode' if known else 'Unresolved system-mode'} step: {kind} {name}",
+        title=f"{'System-mode' if known else 'Unresolved system-mode'} step: {who}",
         explanation=" ".join(sentences),
         fix=_USER_MODE_FLOW if node["type"] == "flow" and known else _REVIEW_FIX,
         evidence=evidence,

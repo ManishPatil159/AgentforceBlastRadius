@@ -124,6 +124,7 @@ def _graph_and_rules_stage(work: Path, config: Json | None) -> None:
     findings: list[Json] = []
     summaries: Json = {}
     all_sites: Json = {}
+    not_analyzed: Json = {}
     per_agent: Json = {}
     edge_modes: Json = {}
     for walk, principal in walks:
@@ -145,6 +146,7 @@ def _graph_and_rules_stage(work: Path, config: Json | None) -> None:
         reach += mine
         findings += found
         all_sites.update(walk.sites)
+        not_analyzed.update(walk.not_analyzed)
         per_agent[walk.agent] = coverage_counts(walk.sites)
         edge_modes[walk.agent] = _edge_modes(walk)
         summaries[walk.agent] = _summary(
@@ -181,6 +183,7 @@ def _graph_and_rules_stage(work: Path, config: Json | None) -> None:
                 "overall": coverage_counts(all_sites),
                 "perAgent": per_agent,
                 "unresolved": [all_sites[k] for k in sorted(all_sites) if all_sites[k] is not None],
+                "notAnalyzed": [not_analyzed[k] for k in sorted(not_analyzed)],
             },
             "warnings": [builder.warnings[k] for k in sorted(builder.warnings)],
         },

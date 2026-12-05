@@ -10,10 +10,13 @@ from dataclasses import dataclass, field
 
 from blast_radius.common import USER_MODE_FROM_API, Json, ScanError
 from blast_radius.graph.model import (
+    MAY_SEND,
+    UNKNOWN_DESTINATION,
     USER,
     WORST_CASE,
     GraphStore,
     State,
+    action_type_label,
     resolve_apex_context,
     resolve_flow_context,
     unbounded_reason,
@@ -26,6 +29,7 @@ _EDGE_FOR_ELEMENT = {
     "delete": "deletes",
 }
 _EDGE_FOR_OP = {"R": "reads", "C": "creates", "U": "updates", "D": "deletes"}
+AGENT_KIND = {"flow": "Flow", "apex": "Apex"}
 _DATA_HOW = {"SOQL": "Query", "SOSL": "Search", "DML": "DML statement"}
 _MANAGED_MODES = {
     "SystemModeWithoutSharing": ("systemWithoutSharing",),
@@ -64,6 +68,8 @@ class AgentWalk:
     steps: dict[State, list[Step]] = field(default_factory=dict)
     sites: dict[str, Json | None] = field(default_factory=dict)
     """Site key -> None when resolved, else the unresolved entry (ARCHITECTURE §6.2)."""
+    not_analyzed: dict[str, Json] = field(default_factory=dict)
+    """Site key -> an agent action or Flow action call of a type the tool doesn't analyze."""
 
 
 def canonical_objects(logic: Json, principals: Json) -> None:
@@ -241,7 +247,8 @@ class Builder:
         site: str,
         modes: tuple[str, ...] = WORST_CASE,
         mode_reason: Json | None = None,
-    ) -> None:
+    ) -> str:
+        """Add a step into an unbounded node; return its edge's ID."""
         file, line = evidence["file"], evidence["line"]
         node_id = f"unbounded:{owner.node}@{file.removeprefix('metadata/')}:{line}"
         if "column" in evidence:
@@ -262,6 +269,7 @@ class Builder:
         self.store.add_modes(edge, set(modes))
         self._step(walk, owner, Step(edge, None, modes))
         walk.sites[site] = {"site": site, "file": file, "line": line, "reason": reason}
+        return edge
 
     def _flow_state(
         self, walk: AgentWalk, name: str, caller: State | None, pending: list[State]
@@ -378,19 +386,65 @@ class Builder:
         elif kind == "flow" and target:
             self._flow_without_source(walk, state, "invokes", target, evidence, site)
             return
-        else:
-            if kind == "apex":
-                cause = f"The source of Apex class {target} isn't in the snapshot"
+        elif kind in ("flow", "apex"):
+            if not target:
+                what = "Flow" if kind == "flow" else "class"
+                cause = f"This {AGENT_KIND[kind]} action names no {what}"
             else:
-                cause = (
-                    f"This action's target, {target}, has type {kind!r}, which isn't analyzed yet"
-                )
+                cause = f"The source of Apex class {target} isn't in the snapshot"
             reason = unbounded_reason(cause, "", WORST_CASE)
             self._unbounded(walk, state, "invokes", evidence, reason, site)
+            return
+        else:
+            label = action_type_label(kind)
+            named = f", {target} ({label})," if target else f" ({label})"
+            cause = f"This action's target{named} isn't analyzed yet"
+            if not kind:
+                cause = "This action has no target type, so its target isn't analyzed"
+            item = {"kind": "agentAction", "actionType": kind, "label": label, "target": target}
+            self._not_analyzed(walk, state, "invokes", evidence, site, cause, item)
             return
         edge = self.store.edge("invokes", state.node, callee.node, evidence=evidence)
         self._step(walk, state, Step(edge, callee))
         walk.sites[site] = None
+
+    def _not_analyzed(
+        self,
+        walk: AgentWalk,
+        owner: State,
+        edge_type: str,
+        evidence: Json,
+        site: str,
+        cause: str,
+        item: Json,
+    ) -> None:
+        """A step of a type the tool doesn't analyze: the worst case (ARCHITECTURE §6.1).
+
+        It may read or change any object, and it may send data out of the org to an
+        unknown destination: one shared node, so the map shows one box for all of them.
+        It is one site in coverage, listed by type in ``coverage.notAnalyzed``.
+        """
+        reason = unbounded_reason(cause, "", WORST_CASE)
+        reach = self._unbounded(walk, owner, edge_type, evidence, reason, site)
+        # R7 reports it; R1 skips it (D-038).
+        self.store.edges[reach]["attrs"]["notAnalyzed"] = item["label"]
+        where = {"file": evidence["file"], "line": evidence["line"]}
+        self.store.node(UNKNOWN_DESTINATION, "unbounded", "Unknown destination")
+        edge = self.store.edge(
+            "sendsTo",
+            owner.node,
+            UNKNOWN_DESTINATION,
+            # A Flow's element name, so two calls on one line stay two edges.
+            discriminator=site.split("#", 1)[1] if "#" in site else None,
+            evidence=where,
+            confidence="unbounded",
+            reason=f"{cause}. {MAY_SEND}",
+        )
+        self.store.edges[edge]["attrs"]["notAnalyzed"] = item["label"]
+        self.store.add_modes(edge, set(WORST_CASE))
+        self._step(walk, owner, Step(edge, None, WORST_CASE))
+        walk.sites[site] = {**where, "site": site, "reason": f"{reason} {MAY_SEND}"}
+        walk.not_analyzed[site] = {**where, "site": site, "owner": owner.node, **item}
 
     def _expand_flow(self, walk: AgentWalk, state: State, pending: list[State]) -> None:
         name = state.node.removeprefix("flow:")
@@ -425,6 +479,9 @@ class Builder:
             elif kind == "subflow":
                 self._flow_without_source(walk, state, "calls", target, evidence, site)
                 continue
+            elif kind == "notAnalyzed":
+                self._flow_action(walk, state, element, evidence, site)
+                continue
             else:
                 if element["reason"]:
                     cause = (
@@ -441,6 +498,30 @@ class Builder:
             )
             self._step(walk, state, Step(edge, callee))
             walk.sites[site] = None
+
+    def _flow_action(
+        self, walk: AgentWalk, state: State, element: Json, evidence: Json, site: str
+    ) -> None:
+        """A Flow action call of a type that isn't analyzed, such as Send email."""
+        action_type = element["actionType"]
+        label = action_type_label(action_type, flow=True)
+        if action_type:
+            cause = (
+                f"Flow element {element['name']} on line {element['line']} ({label}) "
+                "isn't analyzed yet"
+            )
+        else:
+            cause = (
+                f"Flow element {element['name']} on line {element['line']} has no action type, "
+                "so it isn't analyzed"
+            )
+        item = {
+            "kind": "flowAction",
+            "actionType": action_type,
+            "label": label,
+            "target": element["target"],
+        }
+        self._not_analyzed(walk, state, "calls", evidence, site, cause, item)
 
     def _site_modes(self, reason: str, state: State) -> tuple[str, ...]:
         """The modes of a database operation, for reach, from its ``modeReason`` (§5.1 table 2).

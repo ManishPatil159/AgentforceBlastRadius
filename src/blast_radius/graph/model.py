@@ -19,6 +19,89 @@ WORST_CASE = (USER, "systemWithoutSharing")
 CONFIDENCE_ORDER = ("unbounded", "ai-resolved", "inferred", "declared")
 OPERATIONS = {"reads": "R", "creates": "C", "updates": "U", "deletes": "D"}
 
+# Agent action target types (GenAiFunction invocationTargetType, SOURCES C2), as people
+# say them. Only flow and apex targets are analyzed; any other type is reported as not
+# analyzed, by this label. The last three are only in the reference's XML schema.
+AGENT_ACTION_TYPES = {
+    "api": "API",
+    "apex": "Apex",
+    "auraEnabled": "Aura-enabled method",
+    "createCatalogItemRequest": "Catalog item request",
+    "executeIntegrationProcedure": "Integration Procedure",
+    "externalService": "External Service",
+    "flow": "Flow",
+    "generatePromptResponse": "Prompt template",
+    "mcpTool": "MCP tool",
+    "namedQuery": "Named query",
+    "quickAction": "Quick action",
+    "retriever": "Data 360 retriever",
+    "runExpressionSet": "Expression Set",
+    "slack": "Slack action",
+    "standardInvocableAction": "Standard action",
+    "stub": "Stub",
+    "apexRest": "Apex REST",
+    "cdpMlPrediction": "Data 360 ML prediction",
+    "externalConnector": "External connector",
+}
+# Flow action call types (FlowActionCall actionType, SOURCES C26): a curated few of the
+# enum's values. Only apex is analyzed.
+FLOW_ACTION_TYPES = {
+    "apex": "Apex",
+    "chatterPost": "Chatter post",
+    "customNotificationAction": "Custom notification",
+    "emailAlert": "Email alert",
+    "emailSimple": "Send email",
+    "executeIntegrationProcedure": "Integration Procedure",
+    "externalConnector": "External connector",
+    "externalService": "External Service",
+    "flow": "Flow",
+    "generatePromptResponse": "Prompt template",
+    "namedQuery": "Named query",
+    "quickAction": "Quick action",
+    "runExpressionSet": "Expression Set",
+    "slackPostMessage": "Slack message",
+    "submit": "Submit for approval",
+}
+
+# One shared node for every place a step not analyzed may send data to.
+UNKNOWN_DESTINATION = "unbounded:unknown-destination"
+MAY_SEND = "It may also send data out of the org, to an unknown destination."
+
+
+def action_type_label(value: str | None, flow: bool = False) -> str:
+    """An agent action's (or, with ``flow``, a Flow action call's) type as people say it."""
+    if not value:
+        return "No action type" if flow else "No target type"
+    table = FLOW_ACTION_TYPES if flow else AGENT_ACTION_TYPES
+    return table.get(value, f"Type '{value[:60]}'")
+
+
+def _plural(label: str) -> str:
+    """``External Services``; a raw or missing type stays as it is."""
+    if label.startswith(("Type '", "No ")) or not label[-1].isalpha() or label.endswith("s"):
+        return label
+    return label + "s"
+
+
+def is_possible_send(edge: Json) -> bool:
+    """An edge to the unknown destination: a step not analyzed may send data out."""
+    return bool(edge["to"] == UNKNOWN_DESTINATION)
+
+
+def not_analyzed_summary(items: list[Json]) -> str:
+    """``2 actions not analyzed: 1 Prompt template, 1 External Service``; "" for none."""
+    if not items:
+        return ""
+    counts: dict[str, int] = {}
+    for item in items:
+        counts[item["label"]] = counts.get(item["label"], 0) + 1
+    parts = [
+        f"{n} {_plural(label) if n > 1 else label}"
+        for label, n in sorted(counts.items(), key=lambda x: (-x[1], x[0]))
+    ]
+    noun = "action" if len(items) == 1 else "actions"
+    return f"{len(items)} {noun} not analyzed: {', '.join(parts)}"
+
 
 def weakest(confidences: list[str]) -> str:
     """The least certain of the given confidence labels."""

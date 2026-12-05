@@ -13,6 +13,7 @@ The page only draws what this module computes.
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -26,7 +27,7 @@ AGENT_X, AGENT_W = 16, 200
 TRUNK_MIN, TRUNK_MAX = 228, 260
 LOGIC_X, LOGIC_W = 276, 264
 CALLED_X, CALLED_W = LOGIC_X + 24, LOGIC_W - 24
-DATA_X, DATA_W = 780, 184
+DATA_X, DATA_W = 780, 188
 PERM_X, PERM_W = DATA_X + DATA_W + 16, 276
 WIDTH = PERM_X + PERM_W + 16
 BOX_TEXT_PAD = 42
@@ -43,6 +44,13 @@ ICON_STEP = 20
 CHANNEL_MIN, CHANNEL_MAX = LOGIC_X + LOGIC_W + 12, DATA_X - 4 - ICON_STEP * 4 - 12
 CALL_X = LOGIC_X + 12
 SWEEPS = 6
+SCALES = (1.0, 2.0, 6.0)
+# The adjacent-swap searches grow fast with the number of data lines (D-039). Up to
+# TRIAL_SEARCH_MAX lines, each row-swap trial also searches the channel order; up to
+# LOCAL_SEARCH_MAX, trials keep the first channel order and the search runs once at
+# the end; above that, a map keeps its barycenter order.
+TRIAL_SEARCH_MAX = 24
+LOCAL_SEARCH_MAX = 80
 LOCAL_PASSES = 8
 COLUMNS = (
     ("AGENT", AGENT_X),
@@ -52,6 +60,8 @@ COLUMNS = (
 )
 
 DATA_TYPES = {"reads": "R", "creates": "C", "updates": "U", "deletes": "D", "sendsTo": "send"}
+# A call or invocation that can't be resolved may do anything to any object.
+ANY_OPS = ("D", "U", "C", "R")
 # Icons at the data end, in the mockup's order: the worst first.
 OP_ORDER = ("D", "U", "C", "R", "send")
 MODE_RANK = {"sys": 0, "unv": 1, "pos": 2, "usr": 3}
@@ -159,6 +169,18 @@ def agent_order(report: Json) -> list[str]:
     return sorted(analyzed, key=key)
 
 
+def unresolved_call(nodes: dict[str, Json], edge: Json) -> bool:
+    """An invocation or call into an unbounded node: it may do anything to any object."""
+    return edge["type"] in ("invokes", "calls") and nodes[edge["to"]]["type"] == "unbounded"
+
+
+def data_ops(nodes: dict[str, Json], edge: Json) -> tuple[str, ...]:
+    """The operations a map line shows for an edge; none for a structural edge."""
+    if edge["type"] in DATA_TYPES:
+        return (DATA_TYPES[edge["type"]],)
+    return ANY_OPS if unresolved_call(nodes, edge) else ()
+
+
 @dataclass
 class _Graph:
     """The report's logic graph, as the map needs it."""
@@ -175,13 +197,16 @@ class _Graph:
         invokes: dict[str, list[str]] = {}
         calls: dict[str, list[str]] = {}
         for edge in report["edges"]:
+            if edge["type"] == "invokes" and unresolved_call(nodes, edge):
+                # An action whose target can't be followed is its own box on the map.
+                invokes.setdefault(edge["from"], []).append(edge["from"])
             if nodes[edge["to"]]["type"] not in ("flow", "apexClass"):
                 continue
             if edge["type"] == "invokes":
                 invokes.setdefault(edge["from"], []).append(edge["to"])
             elif edge["type"] == "calls" and edge["to"] not in calls.get(edge["from"], []):
                 calls.setdefault(edge["from"], []).append(edge["to"])
-        touches = {e["from"] for e in report["edges"] if e["type"] in DATA_TYPES}
+        touches = {e["from"] for e in report["edges"] if data_ops(nodes, e)}
         return cls(nodes, invokes, calls, touches)
 
     def leads(self, node: str, seen: frozenset[str] = frozenset()) -> bool:
@@ -253,14 +278,15 @@ def _links(report: Json, graph: _Graph, shown: set[str]) -> list[Link]:
     """One line per (logic, data) pair, with every operation and mode between them."""
     links: dict[tuple[str, str], Link] = {}
     for edge in sorted(report["edges"], key=lambda e: e["id"]):
-        if edge["type"] not in DATA_TYPES or edge["from"] not in shown:
+        ops = data_ops(graph.nodes, edge)
+        if not ops or edge["from"] not in shown:
             continue
         key = (edge["from"], edge["to"])
         link = links.setdefault(key, Link(edge["from"], edge["to"], [], [], "usr", []))
         link.edges.append(edge["id"])
-        op = DATA_TYPES[edge["type"]]
-        if op not in link.ops:
-            link.ops.append(op)
+        for op in ops:
+            if op not in link.ops:
+                link.ops.append(op)
         link.modes = sorted({*link.modes, *edge["effectiveModes"]})
     unverified = _r1_unverified(report)
     for link in links.values():
@@ -349,12 +375,44 @@ def _order_crossings(content: Content, agents: list[str], logic: list[str], data
     a_index, l_index, d_index = _index(agents), _index(logic), _index(data)
     groups = [
         [(a_index[a], l_index[n]) for a in agents for n in content.agent_logic[a]],
-        [(l_index[k.source], d_index[k.target]) for k in content.links],
+        [(l_index[k.source], d_index[k.target]) for k in content.links if k.source in l_index],
     ]
-    total = 0
-    for group in groups:
-        for i, (a1, b1) in enumerate(group):
-            total += sum((a1 - a2) * (b1 - b2) < 0 for a2, b2 in group[i + 1 :])
+    return sum(_inversions(group) for group in groups)
+
+
+def _inversions(pairs: list[tuple[int, int]]) -> int:
+    """Pairs with (a1 - a2) * (b1 - b2) < 0: straight lines between two columns that cross.
+
+    O(n log n): rows sorted by a; a Fenwick tree counts the earlier, strictly smaller
+    a's whose b is strictly greater. Ties in a or b never cross.
+    """
+    ranks = {b: i + 1 for i, b in enumerate(sorted({b for _, b in pairs}))}
+    tree = [0] * (len(ranks) + 1)
+
+    def add(i: int) -> None:
+        while i < len(tree):
+            tree[i] += 1
+            i += i & -i
+
+    def upto(i: int) -> int:
+        total = 0
+        while i:
+            total += tree[i]
+            i -= i & -i
+        return total
+
+    total, seen, ordered = 0, 0, sorted(pairs)
+    start = 0
+    while start < len(ordered):
+        end = start
+        while end < len(ordered) and ordered[end][0] == ordered[start][0]:
+            end += 1
+        for _, b in ordered[start:end]:
+            total += seen - upto(ranks[b])
+        for _, b in ordered[start:end]:
+            add(ranks[b])
+        seen += end - start
+        start = end
     return total
 
 
@@ -371,11 +429,13 @@ def _sort_data(
 
 
 def _sort_blocks(
-    content: Content, blocks: list[list[str]], agents: list[str], data: list[str]
+    content: Content, blocks: list[list[str]], agents: list[str], data: list[str], scale: float
 ) -> list[list[str]]:
-    """Logic blocks by the data they touch and the agents that run them."""
+    """Logic blocks by the data they touch and the agents that run them.
+
+    ``scale`` weighs an agent's row against data rows.
+    """
     d_index, a_index = _index(data), _index(agents)
-    scale = len(data) / max(len(agents), 1)
 
     def key(block: list[str]) -> tuple[int, float, str]:
         values = [float(d_index[k.target]) for k in content.links if k.source in block]
@@ -397,19 +457,42 @@ def _sort_agents(content: Content, agents: list[str], logic: list[str]) -> list[
     )
 
 
-def order_rows(content: Content, external: set[str]) -> tuple[list[str], list[str], list[str]]:
-    """Agents, logic rows and data rows, by barycenter sweeps with the fewest crossings."""
+def order_rows(
+    content: Content, external: set[str], scale: float
+) -> tuple[list[str], list[str], list[str]]:
+    """Agents, logic rows and data rows, by barycenter sweeps with the fewest crossings.
+
+    ``scale`` weighs an agent's row against data rows. Groups share no lines, so each
+    group keeps the rows of its own best sweep: a change in one group never reorders
+    another.
+    """
+    comp = content.component
     agents, blocks, data = list(content.agents), _blocks(content), list(content.data)
-    best = (_order_crossings(content, agents, _flat(blocks), data), agents, blocks, data)
+    best: dict[int, tuple[int, list[str], list[list[str]], list[str]]] = {}
+
+    def keep(agents: list[str], blocks: list[list[str]], data: list[str]) -> None:
+        for c in sorted({comp[n] for n in [*agents, *_flat(blocks), *data]}):
+            mine = (
+                [a for a in agents if comp[a] == c],
+                [list(b) for b in blocks if comp[b[0]] == c],
+                [d for d in data if comp[d] == c],
+            )
+            score = _order_crossings(content, mine[0], _flat(mine[1]), mine[2])
+            if c not in best or score < best[c][0]:
+                best[c] = (score, *mine)
+
+    keep(agents, blocks, data)
     for _ in range(SWEEPS):
         data = _sort_data(content, _flat(blocks), data, external)
-        blocks = _sort_blocks(content, blocks, agents, data)
+        blocks = _sort_blocks(content, blocks, agents, data, scale)
         agents = _sort_agents(content, agents, _flat(blocks))
-        score = _order_crossings(content, agents, _flat(blocks), data)
-        if score < best[0]:
-            best = (score, list(agents), [list(b) for b in blocks], list(data))
-    _, agents, blocks, data = best
-    return agents, _flat(blocks), data
+        keep(agents, blocks, data)
+    groups = [best[c] for c in sorted(best)]
+    return (
+        [a for g in groups for a in g[1]],
+        [n for g in groups for n in _flat(g[2])],
+        [d for g in groups for d in g[3]],
+    )
 
 
 # ----- geometry -------------------------------------------------------------------
@@ -440,14 +523,27 @@ def _cross(s1: tuple[Point, Point], s2: tuple[Point, Point]) -> bool:
 
 
 def count_crossings(lines: list[tuple[str, list[Point]]]) -> int:
-    """Crossings between lines of different groups (one group: one agent's trunk and branches)."""
+    """Crossings between lines of different groups (one group: one agent's trunk and branches).
+
+    Only a horizontal and a vertical segment can cross (:func:`_cross`), so vertical
+    segments are indexed by x and each horizontal one checks only those strictly
+    inside its own x range.
+    """
+    flat: list[tuple[float, float, float, str]] = []  # vertical: x, low y, high y, group
+    level: list[tuple[float, float, float, str]] = []  # horizontal: y, low x, high x, group
+    for group, points in lines:
+        for (x1, y1), (x2, y2) in _segments(points):
+            if x1 == x2 and y1 != y2:
+                flat.append((x1, min(y1, y2), max(y1, y2), group))
+            elif y1 == y2 and x1 != x2:
+                level.append((y1, min(x1, x2), max(x1, x2), group))
+    flat.sort()
+    xs = [v[0] for v in flat]
     total = 0
-    for i, (group1, points1) in enumerate(lines):
-        for group2, points2 in lines[i + 1 :]:
-            if group1 != group2:
-                total += sum(
-                    _cross(s1, s2) for s1 in _segments(points1) for s2 in _segments(points2)
-                )
+    for y, low, high, group in level:
+        for _, vlow, vhigh, other in flat[bisect_right(xs, low) : bisect_left(xs, high)]:
+            if other != group and vlow < y < vhigh:
+                total += 1
     return total
 
 
@@ -466,7 +562,7 @@ def _channel_crossings(candidate: list[tuple[str, float, float, float]]) -> int:
     return count_crossings(lines)
 
 
-def _route(link_ports: list[tuple[str, float, float, float]]) -> dict[str, float]:
+def _route(link_ports: list[tuple[str, float, float, float]], search: bool) -> dict[str, float]:
     """A vertical channel x for each data line that changes height, with few crossings.
 
     ``link_ports`` holds (id, source y, target y, end x). Channels are spread evenly
@@ -476,10 +572,14 @@ def _route(link_ports: list[tuple[str, float, float, float]]) -> dict[str, float
     if not bends:
         return {}
     order = sorted(bends, key=lambda p: (p[2] - p[1] < 0, abs(p[2] - p[1]), p[0]))
-    current = _channel_crossings(order)
+    current = _channel_crossings(order) if search and len(order) <= LOCAL_SEARCH_MAX else 0
     improved = True
-    while improved and current:
+    passes = 0
+    # At most LOCAL_PASSES passes, like the row swaps: each pass may remove only one
+    # crossing, and this runs inside every row-swap trial.
+    while improved and current and passes < LOCAL_PASSES:
         improved = False
+        passes += 1
         for i in range(len(order) - 1):
             trial = [*order[:i], order[i + 1], order[i], *order[i + 2 :]]
             value = _channel_crossings(trial)
@@ -509,10 +609,27 @@ def _swap_pass(
 def layout(content: Content, external: set[str], permission_rows: dict[str, int]) -> Json:
     """Coordinates for every box and line. ``permission_rows``: data box -> its rows.
 
-    The barycenter order is then improved by adjacent swaps (logic blocks, then data
-    boxes, each within its group) while the routed lines' crossings go down.
+    The barycenter sweeps reach a local optimum that depends on how much an agent's
+    row weighs against data rows, so they run once per weight in ``SCALES``. Each
+    order is improved by adjacent swaps (logic blocks, then data boxes, each within
+    its group) while the routed lines' crossings go down; the layout with the fewest
+    crossings is kept, the first on a tie, and the search stops at one with none.
+    A map with more than ``LOCAL_SEARCH_MAX`` data lines skips the swaps (D-039).
     """
-    agents, logic, data = order_rows(content, external)
+    best = _improve(content, external, permission_rows, SCALES[0])
+    for scale in SCALES[1:]:
+        if best["crossings"] == 0:
+            break
+        found = _improve(content, external, permission_rows, scale)
+        if found["crossings"] < best["crossings"]:
+            best = found
+    return best
+
+
+def _improve(
+    content: Content, external: set[str], permission_rows: dict[str, int], scale: float
+) -> Json:
+    agents, logic, data = order_rows(content, external, scale)
     blocks = _blocks(content, logic)
     comp = content.component
 
@@ -522,19 +639,24 @@ def layout(content: Content, external: set[str], permission_rows: dict[str, int]
     def same_data_group(a: str, b: str) -> bool:
         return comp[a] == comp[b] and (a in external) == (b in external)
 
+    # On a bigger map, row swaps are scored with channels in their first order, and the
+    # channel search runs once, on the final rows.
+    trial = len(content.links) <= TRIAL_SEARCH_MAX
+
     def by_blocks(order: list[list[str]], rows: list[str]) -> Callable[[list[Any]], Json]:
-        return lambda b: _geometry(content, agents, _flat(b), rows, permission_rows)
+        return lambda b: _geometry(content, agents, _flat(b), rows, permission_rows, trial)
 
     def by_data(order: list[list[str]]) -> Callable[[list[Any]], Json]:
-        return lambda d: _geometry(content, agents, _flat(order), d, permission_rows)
+        return lambda d: _geometry(content, agents, _flat(order), d, permission_rows, trial)
 
-    best = _geometry(content, agents, _flat(blocks), data, permission_rows)
-    for _ in range(LOCAL_PASSES):
+    best = _geometry(content, agents, _flat(blocks), data, permission_rows, trial)
+    passes = LOCAL_PASSES if len(content.links) <= LOCAL_SEARCH_MAX else 0
+    for _ in range(passes):
         blocks, best, moved = _swap_pass(blocks, same_group, by_blocks(blocks, data), best)
         data, best, shifted = _swap_pass(data, same_data_group, by_data(blocks), best)
         if not (moved or shifted):
             break
-    return best
+    return best if trial else _geometry(content, agents, _flat(blocks), data, permission_rows)
 
 
 def _logic_boxes(content: Content, logic: list[str]) -> dict[str, Json]:
@@ -712,16 +834,25 @@ def _data_lines(
     content: Content,
     sources: dict[tuple[str, str], float],
     targets: dict[tuple[str, str], float],
+    search: bool,
 ) -> list[Json]:
     """Routed data lines, with an operation icon each at the data end."""
     ends = {(k.source, k.target): DATA_X - 4 - ICON_STEP * len(k.ops) for k in content.links}
-    channel = _route(
-        [
-            (f"{k.source}|{k.target}", sources[key], targets[key], ends[key])
-            for k in content.links
-            for key in [(k.source, k.target)]
-        ]
-    )
+    # Each group sits in its own band of rows, so each spreads its lines over the whole
+    # gutter: a line added in one group never moves another group's lines.
+    channel: dict[str, float] = {}
+    for group in sorted({content.component[k.source] for k in content.links}):
+        channel.update(
+            _route(
+                [
+                    (f"{k.source}|{k.target}", sources[key], targets[key], ends[key])
+                    for k in content.links
+                    if content.component[k.source] == group
+                    for key in [(k.source, k.target)]
+                ],
+                search,
+            )
+        )
     lines = []
     for link in content.links:
         key = (link.source, link.target)
@@ -752,8 +883,9 @@ def _geometry(
     logic: list[str],
     data: list[str],
     permission_rows: dict[str, int],
+    search: bool = True,
 ) -> Json:
-    """Boxes, ports and routed lines for one row order."""
+    """Boxes, ports and routed lines for one row order; ``search`` improves the channels."""
     box = _logic_boxes(content, logic)
     sources = _source_ports(content, box, logic, data)
     box.update(_data_boxes(content, data, sources, permission_rows))
@@ -764,7 +896,7 @@ def _geometry(
     lines = [
         *agent_lines,
         *_call_lines(content, box, logic),
-        *_data_lines(content, sources, targets),
+        *_data_lines(content, sources, targets, search),
     ]
     groups = [
         (

@@ -138,8 +138,12 @@ def _unused(owner: _User, edges: dict[str, Json], book: PathBook) -> list[Json]:
                 explanation=" ".join(sentences),
                 grantedBy=sets,
                 fix={
-                    "summary": f"{'Review and remove' if review else 'Remove'} {words} on {name} "
-                    f"from {', '.join(sets)}.",
+                    "summary": (
+                        f"Review {words} on {name} in {', '.join(sets)}: a step that couldn't be "
+                        f"resolved might use {'it' if one else 'them'}."
+                        if review
+                        else f"Remove {words} on {name} from {', '.join(sets)}."
+                    ),
                     "permissionDiff": {
                         "incomplete": review,
                         "unboundedUserModeSites": user["unboundedUserModeSites"],

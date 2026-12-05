@@ -12,9 +12,10 @@ import unittest
 from pathlib import Path
 from typing import Any
 
+from conftest import sample_scan
+
 from blast_radius.common import ScanError, validate
 from blast_radius.config import load_config
-from blast_radius.pipeline import scan
 from blast_radius.rules.r8_shared_user import _explanation as r8_explanation
 
 REPOSITORY = Path(__file__).resolve().parents[1]
@@ -26,8 +27,8 @@ Json = dict[str, Any]
 
 
 def scan_sample(config: Path | None = CONFIG) -> Json:
-    with tempfile.TemporaryDirectory() as out:
-        return scan(SNAPSHOT, Path(out), AS_OF, config)
+    """The session's shared scan of the sample, with its config unless ``config`` is None."""
+    return sample_scan(with_config=config is not None).report()
 
 
 def finding(report: Json, finding_id: str) -> Json:
@@ -87,6 +88,7 @@ class AnswerKeyTests(unittest.TestCase):
                     by_action.setdefault(item["action"], []).append(name)
                 self.assertEqual(sorted(by_action.get("keep", [])), expected["keep"])
                 self.assertEqual(sorted(by_action.get("remove", [])), expected["remove"])
+                self.assertEqual(sorted(by_action.get("review", [])), expected["review"])
                 self.assertEqual(sorted(by_action.get(None, [])), expected["bypassedNotGranted"])
                 for name, counts in expected["usage"].items():
                     got = {k: len(rows[name][k]) for k in counts}
@@ -210,9 +212,7 @@ class RuleTests(unittest.TestCase):
 
     def test_a6_logic_facts_hold_only_mode_reasons(self) -> None:
         """logic.json, the parse stage's output, has no raw mode and no modeRule."""
-        with tempfile.TemporaryDirectory() as out:
-            scan(SNAPSHOT, Path(out), AS_OF)
-            text = (Path(out) / "work" / "facts" / "logic.json").read_text(encoding="utf-8")
+        text = sample_scan().logic_json.decode("utf-8")
         self.assertNotIn('"modeRule"', text)
         self.assertNotIn('"mode"', text)
         logic = json.loads(text)

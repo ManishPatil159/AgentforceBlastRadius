@@ -1,9 +1,10 @@
 # Architecture
 
-Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–17 are later corrections and decisions, each listed below. Implemented so far: the scan from a snapshot, Flow and Apex analysis, rules R1–R8, the least-privilege diff, the `sensitiveFields` and `untrustedInputs` parts of the config, and the JSON and HTML reports (see CHANGELOG.md); everything else below is design. Items marked **[verify]** depend on Salesforce behavior that has not yet been checked against an official source (see `docs/SOURCES.md`); they must be verified before the milestone that implements them.
+Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–18 are later corrections and decisions, each listed below. Implemented so far: the scan from a snapshot, Flow and Apex analysis, rules R1–R8, the least-privilege diff, the `sensitiveFields` and `untrustedInputs` parts of the config, and the JSON and HTML reports (see CHANGELOG.md); everything else below is design. Items marked **[verify]** depend on Salesforce behavior that has not yet been checked against an official source (see `docs/SOURCES.md`); they must be verified before the milestone that implements them.
 
 ## Revision history
 
+- **Revision 18 (2026-12-05):** actions the tool doesn't analyze (D-038). Agent action and Flow action call types get readable labels; a step of a type that isn't analyzed may also send data out of the org, to one shared unknown destination, without a reach `send` entry, so R7 reports it and R6 doesn't; `coverage.notAnalyzed` lists them by type (§6.2); the map shows such an action as its own box; an unresolved invocation or call that may run in user mode marks the least-privilege diff incomplete (§2.5), and every text follows it; R1 doesn't fire for a step that isn't analyzed (R7 does). The sample's SYNTHETIC `Order_Help_Agent` gains an External Service action. Map rows are laid out per group, trying several agent-row weights (D-039).
 - **Revision 17 (2026-12-04, round 3):**
   - **Rules R3–R8 and the least-privilege diff are implemented** (§2.5, RULES.md). The diff is computed per agent user and stored in the report as `agentUsers`, with every way each grant is used (user mode, may be user mode, bypassed). R3 findings are keyed per agent user, like R8, and every finding lists its `agents`. R4 and R5 need the config; without it they are reported as "needs config" in `scope.rules`, which lists every rule with its status (D-033).
   - **A finding that depends on an unverified assumption is at most `inferred`.**
@@ -549,7 +550,7 @@ Path
 | `declared` | Read directly from metadata or code. | Flow `recordDeletes` on `Case`; a `SELECT … FROM Lead` literal. |
 | `inferred` | Derived by a documented deterministic rule. | Constant-folded dynamic SOQL; a config-declared `input:web-to-lead → object:Lead`. |
 | `ai-resolved` | AI proposed it **and** all deterministic checks passed (Milestone 9 only). | A resolved `Database.query(q)`. |
-| `unbounded` | Could not be resolved. | An unknown action target type; `Database.query(param)`; `Type.forName(x)`; missing source (managed package); a tree-sitter parse error; a generic standard action. |
+| `unbounded` | Could not be resolved. | An action target type or Flow action call type that isn't analyzed (it may also send data out, §6.2); `Database.query(param)`; `Type.forName(x)`; missing source (managed package); a tree-sitter parse error; a generic standard action. |
 
 - **Path confidence** is its weakest edge (`unbounded` < `ai-resolved` < `inferred` < `declared`).
 - **Finding confidence** is the weakest of its evidence paths.
@@ -570,6 +571,7 @@ A row with an empty `ManageableState` and no source can't be classified, so the 
 - A **site** is one place in reachable logic that can touch data or the outside world: an action target, a Flow element (lookup, create, update, delete, subflow or action), an Apex SOQL/DML/callout/call/dynamic site, a parse-error region, or a prompt template reference.
 - Only sites in logic reachable from an agent count.
 - A site is **resolved** if all its outgoing edges are `declared`, `inferred` or `ai-resolved`. Otherwise it is **unresolved**.
+- An agent action or Flow action call of a type that isn't analyzed (D-038) is one unresolved site, treated as the worst case: it may read or change any object, and may send data out of the org, to one shared `unbounded:unknown-destination` node. That possible send isn't a reach `send` entry, so R6 and R4 don't fire for it; R7 says so. Each is also listed in `coverage.notAnalyzed` (`site, file, line, owner, kind, actionType, label, target`), so reports can say "2 actions not analyzed: 1 Prompt template, 1 External Service".
 - Coverage is **stored as integers**, `{ "resolved": n, "total": m }`, per agent and overall, with the full unresolved list (`site, file, line, reason`). The percentage is derived only when rendering (HTML, Markdown, CLI), so floats never appear in the JSON or the golden files. Coverage is shown in every output.
 
 ## 7. Output schema (draft, `schemaVersion: "0.1.0"`)
@@ -676,7 +678,7 @@ scripts/build_fixtures.py  # parser fixtures from the local recon retrieve
 src/blast_radius/
   cli.py                 # argparse, command dispatch, exit codes
   scrub.py               # decode, replace, re-encode, identifier checks (D-024)
-  extract/               # sf CLI wrapper, fixed manifest, read-only queries, snapshot writer/loader
+  extract/               # snapshot loader (0.1.0); next: sf CLI wrapper, fixed manifest, read-only queries, snapshot writer
   parse/                 # agents/, flow/, apex/ (the only tree-sitter user), prompt/, identity/, inputs/
   graph/                 # build, reach, witness paths, coverage
   rules/                 # r1_system_mode.py … r8_shared_user.py

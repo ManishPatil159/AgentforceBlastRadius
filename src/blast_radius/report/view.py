@@ -10,9 +10,15 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from blast_radius.common import Json
-from blast_radius.graph.model import SYSTEM_MODES
+from blast_radius.graph.model import (
+    MAY_SEND,
+    SYSTEM_MODES,
+    UNKNOWN_DESTINATION,
+    action_type_label,
+    not_analyzed_summary,
+)
 from blast_radius.report import map as layout
-from blast_radius.report_text import join_words
+from blast_radius.report_text import join_words, label_of
 
 NUMBER_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
 OP_VERB = {"R": "reads", "C": "creates", "U": "edits", "D": "deletes", "send": "sends data to"}
@@ -39,6 +45,7 @@ FILTERS = (
     ("out", "Leaves the org", "data leaving the org"),
 )
 MAX_FIXES = 5
+ANY_GRANT = "Any grant may apply in user mode; none limits it in system mode."
 
 
 def number(count: int, capital: bool = False) -> str:
@@ -105,6 +112,12 @@ class View:
             )
         self.order = {a: i for i, a in enumerate(self.content.agents)}
         self._fixes: list[Json] | None = None
+        # Agent actions and Flow action calls of a type that isn't analyzed, by owner and line.
+        self.not_analyzed = report["coverage"]["notAnalyzed"]
+        self.not_analyzed_at = {(i["owner"], i["line"]): i for i in self.not_analyzed}
+        # Logic that sends data out, and logic that may (a step that isn't analyzed).
+        self.senders = {k.source for k in self.links if self.sends(k)}
+        self.maybe_senders = {k.source for k in self.links if self.maybe(k)} - self.senders
 
     # ----- names ---------------------------------------------------------------
 
@@ -115,9 +128,31 @@ class View:
             return str(node["label"])
         if node["type"] == "endpoint":
             return str(node["label"])
+        if node_id == UNKNOWN_DESTINATION:
+            return "Unknown destination"
         if node["type"] == "unbounded":
             return "Any object"
+        if node["type"] == "action":
+            return label_of(self.nodes, node_id)
         return node_id.split(":", 1)[1]
+
+    @staticmethod
+    def maybe(link: layout.Link) -> bool:
+        """A line to the unknown destination: a step that isn't analyzed may send data out."""
+        return link.target == UNKNOWN_DESTINATION
+
+    def sends(self, link: layout.Link) -> bool:
+        """A line that sends data out of the org to a known endpoint, or one chosen at runtime."""
+        return "send" in link.ops and not self.maybe(link)
+
+    def type_label(self, node_id: str) -> str:
+        """An action box's target type, as people say it."""
+        attrs = self.nodes[node_id]["attrs"]
+        return action_type_label(attrs.get("targetType"))
+
+    def is_not_analyzed(self, node_id: str) -> bool:
+        """An action of a type the tool doesn't analyze."""
+        return any(i["owner"] == node_id and i["kind"] == "agentAction" for i in self.not_analyzed)
 
     def agents_text(self, agents: set[str] | list[str]) -> str:
         """Agents by name, the worst first."""
@@ -183,6 +218,9 @@ class View:
     def mode_text(self, node_id: str, full: bool = False) -> str:
         """The box's third line: kind, mode and sharing (A2)."""
         node = self.nodes[node_id]
+        if node["type"] == "action":
+            what = "not analyzed" if self.is_not_analyzed(node_id) else "can’t be resolved"
+            return f"{self.type_label(node_id)} · {what}"
         kind = "Flow" if node["type"] == "flow" else "Apex"
         modes = {k.mode for k in self.links if k.source == node_id}
         attrs = node["attrs"]
@@ -218,6 +256,8 @@ class View:
             return "builds its query at runtime"
         if words and words[0] == "can’t be resolved":
             return "has a step that can’t be resolved"
+        if words == ["not analyzed"]:
+            return "isn’t analyzed"
         if words == ["default", "unverified"]:
             return "runs in its default context: system mode assumed, unverified"
         if words and words[-1] == "mixed":
@@ -266,18 +306,33 @@ class View:
             top = crumbs[0] if crumbs else "Called"
         mode = self.node_mode(node_id)
         text = self.mode_text(node_id)
+        title = self.name(node_id)
+        if self.nodes[node_id]["type"] == "action":
+            # The topic › action line names the action; the title names what it calls.
+            title = str(self.nodes[node_id]["attrs"].get("target") or title)
         return {
             "id": node_id,
             "top": top,
-            "title": self.name(node_id),
+            "title": title,
             "modeText": text,
             "mode": mode,
-            "aria": f"{self.name(node_id)}, {top}, {self.mode_text(node_id, full=True)}",
+            "aria": f"{title}, {top}, {self.mode_text(node_id, full=True)}",
         }
 
     def data_box(self, node_id: str) -> Json:
         """A data box: an object, an unresolved target or an endpoint outside the org."""
         node = self.nodes[node_id]
+        if node_id == UNKNOWN_DESTINATION:
+            count = len({k.source for k in self.links if k.target == node_id})
+            sub = f"From {plural(count, 'step')} not analyzed"
+            return {
+                "id": node_id,
+                "title": "Unknown destination",
+                "sub": sub,
+                "leaves": False,
+                "maybe": True,
+                "aria": f"Unknown destination, {sub}, may leave the org",
+            }
         if node["type"] == "unbounded":
             owner_links = [k for k in self.links if k.target == node_id]
             text = str(self.edges[owner_links[0].edges[0]]["reason"] or "")
@@ -287,6 +342,7 @@ class View:
                 "title": "Any object",
                 "sub": sub,
                 "leaves": False,
+                "maybe": False,
                 "aria": f"Any object, {sub}",
             }
         if node["type"] == "endpoint":
@@ -297,6 +353,7 @@ class View:
                 "title": self.name(node_id),
                 "sub": sub,
                 "leaves": True,
+                "maybe": False,
                 "aria": f"{self.name(node_id)}, {sub}, leaves the org",
             }
         fields = self.sensitive_fields(self.name(node_id))
@@ -306,6 +363,7 @@ class View:
             "title": self.name(node_id),
             "sub": sub,
             "leaves": False,
+            "maybe": False,
             "aria": f"{self.name(node_id)}, {sub}",
         }
 
@@ -330,6 +388,33 @@ class View:
         groups = []
         for user in users:
             local = str(user["username"] or "agent user").split("@")[0]
+            if node_id == UNKNOWN_DESTINATION:
+                groups.append(
+                    {
+                        "header": local,
+                        "rows": [
+                            {"label": "Send", "text": "No permission governs it", "tone": "grey"}
+                        ],
+                    }
+                )
+                continue
+            if node["type"] == "unbounded" and self.any_ops(node_id):
+                # A step that can't be followed may do anything (D-038).
+                groups.append(
+                    {
+                        "header": local,
+                        "rows": [
+                            {
+                                "label": PERMISSION_WORDS[p],
+                                "text": "Any grant may apply",
+                                "tone": "grey",
+                            }
+                            for p in ("read", "create", "edit", "delete")
+                        ],
+                        "note": ANY_GRANT,
+                    }
+                )
+                continue
             if node["type"] == "unbounded":
                 groups.append(
                     {
@@ -357,6 +442,10 @@ class View:
             groups.append({"header": " · ".join([local, *sets]), "rows": rows})
         return {"for": node_id, "groups": groups}
 
+    def any_ops(self, node_id: str) -> bool:
+        """An unresolved call's target: it may read, create, edit or delete any object."""
+        return any(k.target == node_id and set(k.ops) == set(layout.ANY_OPS) for k in self.links)
+
     def permission_row(self, item: Json) -> Json:
         """One grant's state, in words (A1): every way it is used."""
         label = PERMISSION_WORDS[item["permission"]]
@@ -376,7 +465,9 @@ class View:
             return {"label": label, "text": text, "tone": "orange"}
         word = "review" if item["action"] == "review" else "remove"
         if bypassed:
-            return {"label": label, "text": f"Bypassed ×{bypassed} · not needed", "tone": "red"}
+            # Not needed by any step we know of; with an incomplete diff, only "review".
+            needed = "review" if item["action"] == "review" else "not needed"
+            return {"label": label, "text": f"Bypassed ×{bypassed} · {needed}", "tone": "red"}
         if item["action"] is None:
             return {"label": label, "text": "Never used · can’t be removed here", "tone": "grey"}
         return {"label": label, "text": f"Never used · {word}", "tone": "grey"}
@@ -390,6 +481,10 @@ class View:
             item = self.agent_details(node_id)
         elif kind in ("flow", "apexClass"):
             item = self.logic_details(node_id)
+        elif kind == "action":
+            item = self.action_details(node_id)
+        elif node_id == UNKNOWN_DESTINATION:
+            item = self.destination_details(node_id)
         elif kind == "unbounded":
             item = self.unresolved_details(node_id)
         elif kind == "endpoint":
@@ -414,6 +509,8 @@ class View:
         ]
         if any(f["rule"] == "R6" for f in mine):
             chips.append(["Data leaves the org", "red"])
+        if any(self.maybe(k) for k in reached):
+            chips.append(["May send data out", "grey"])
         if len(self.user_of[agent]["agents"]) > 1:
             chips.append(["Shared agent user", "orange"])
         if reached and all(k.mode == "usr" for k in reached):
@@ -429,14 +526,36 @@ class View:
                 f"{len(system)} of its {plural(len(reached), 'data connection')} bypass the agent "
                 "user’s permissions, because they run in system mode."
             )
-        elif reached:
+        elif reached and all(k.mode == "usr" for k in reached):
             verb = "runs" if len(reached) == 1 else "run"
             sentences.append(
                 f"Its {plural(len(reached), 'data connection')} {verb} in user mode, so the agent "
                 "user’s permissions apply. Nothing bypasses them."
             )
+        elif any(k.mode == "usr" for k in reached):
+            known = [k for k in reached if k.mode == "usr"]
+            verb = "runs" if len(known) == 1 else "run"
+            sentences.append(
+                f"Its {plural(len(known), 'known data connection')} {verb} in user mode, so the "
+                f"agent user’s permissions apply to {'it' if len(known) == 1 else 'them'}."
+            )
+        opaque = sorted({k.source for k in reached if self.maybe(k)})
+        if opaque:
+            names = join_words(
+                [
+                    self.name(o) if o.startswith("action:") else f"a step in {self.name(o)}"
+                    for o in opaque
+                ]
+            )
+            one = len(opaque) == 1
+            sentences.append(
+                f"{names[:1].upper()}{names[1:]} {'isn’t' if one else 'aren’t'} analyzed, so "
+                f"{'it' if one else 'they'} "
+                "may read or change any object, and send data out of the org to an unknown "
+                "destination."
+            )
         if any(f["rule"] == "R6" for f in mine):
-            sends = [k for k in reached if "send" in k.ops]
+            sends = [k for k in reached if self.sends(k)]
             senders = join_words(sorted({self.name(k.source) for k in sends}))
             targets = join_words(sorted({self.name(k.target) for k in sends}))
             sentences.append(f"Through {senders} it sends data to {targets}, outside the org.")
@@ -472,6 +591,13 @@ class View:
             if others
             else f"{self.username(agent)} has {sets}."
         )
+        if user["incomplete"]:
+            unused = (
+                f" {number(removable, True)} grants are never used in user mode. Review them first:"
+                if removable
+                else " Every grant is used in user mode by a step it knows, but"
+            )
+            return perm + unused + " a step that couldn’t be resolved might use any grant."
         if removable:
             return (
                 perm
@@ -564,10 +690,11 @@ class View:
     def _logic_chips(self, node_id: str, links: list[layout.Link]) -> list[list[str]]:
         attrs = self.nodes[node_id]["attrs"]
         modes = {k.mode for k in links}
-        ops = {o for k in links for o in k.ops}
+        ops = {o for k in links if not self.maybe(k) for o in k.ops}
         chips: list[list[str]] = []
         for present, chip in (
-            ("send" in ops, ["Data leaves the org", "red"]),
+            (any(self.sends(k) for k in links), ["Data leaves the org", "red"]),
+            (any(self.maybe(k) for k in links), ["May leave the org", "grey"]),
             ("pos" in modes, ["Can’t be resolved", "grey"]),
             ("sys" in modes, ["System mode", "red"]),
             ("unv" in modes, ["Unverified", "orange"]),
@@ -588,7 +715,18 @@ class View:
         return chips
 
     def _edge_step(self, edge: Json, is_flow: bool, mixed: bool, mode: str) -> Json:
-        op = layout.DATA_TYPES[edge["type"]]
+        evidence = edge["evidence"][0]
+        item = self.not_analyzed_at.get((edge["from"], evidence["line"]))
+        if item is not None:
+            name = str(item["site"]).split("#", 1)[1] if item["kind"] == "flowAction" else ""
+            what = f"{name}: {item['label']}" if name else str(item["label"])
+            text = (
+                f"{what}, may send data out"
+                if edge["to"] == UNKNOWN_DESTINATION
+                else f"{what}, not analyzed"
+            )
+            return {"text": text, "ev": short_file(evidence), "line": evidence["line"]}
+        op = layout.DATA_TYPES.get(edge["type"], "")
         target = self.name(edge["to"])
         if self.nodes[edge["to"]]["type"] == "unbounded":
             text = "Dynamic query" if "query" in str(edge["reason"]).lower() else "Unresolved step"
@@ -601,7 +739,6 @@ class View:
                 text = f"{edge['id'].rsplit('|', 1)[1]} {verb} {target}"
             if mixed:
                 text += ", user mode" if mode == "usr" else ", system mode"
-        evidence = edge["evidence"][0]
         return {"text": text, "ev": short_file(evidence), "line": evidence["line"]}
 
     def _logic_steps(self, node_id: str, links: list[layout.Link]) -> list[Json]:
@@ -644,6 +781,21 @@ class View:
         }
 
     def _flow_why(self, node_id: str, links: list[layout.Link]) -> str:
+        known = [k for k in links if k.mode != "pos"]
+        text = self._flow_mode_why(node_id, known) if known else ""
+        unresolved = sorted(
+            {
+                str(self.edges[e]["reason"])
+                for k in links
+                if k.mode == "pos" and not self.maybe(k)
+                for e in k.edges
+            }
+        )
+        if any(self.maybe(k) for k in links):
+            unresolved.append(MAY_SEND)
+        return " ".join([text, *unresolved]).strip()
+
+    def _flow_mode_why(self, node_id: str, links: list[layout.Link]) -> str:
         run_in = self.nodes[node_id]["attrs"]["runInMode"]
         modes = {k.mode for k in links}
         ops = [o for k in links for o in k.ops if o != "send"]
@@ -750,7 +902,7 @@ class View:
             return self._flow_why(node_id, links)
         sentences = [self._sharing_sentence(node_id), self._sites_sentence(links)]
         sentences += [str(self.edges[k.edges[0]]["reason"]) for k in links if k.mode == "pos"]
-        targets = {k.target for k in links if "send" in k.ops}
+        targets = {k.target for k in links if self.sends(k)}
         r6 = [f for f in self.findings if f["rule"] == "R6" and f["subject"] in targets]
         if r6:
             sentences = [s for s in sentences if not s.startswith("Its ")] + [r6[0]["explanation"]]
@@ -780,8 +932,10 @@ class View:
         if usage["ungranted"]:
             names = join_words([p for _, p, _ in usage["ungranted"]])
             parts.append(f"{names} isn’t granted; system mode makes that irrelevant.")
-        if any("send" in k.ops for k in links):
+        if any(self.sends(k) for k in links):
             parts.append("No permission governs the callout.")
+        if any(self.maybe(k) for k in links):
+            parts.append("No permission governs what it may send.")
         if any(k.mode == "pos" for k in links):
             parts.append("No grant applies to objects that can’t be named.")
         return " ".join(parts)
@@ -792,7 +946,7 @@ class View:
         r7 = [f for f in found if f["rule"] == "R7"]
         if r7:
             return str(r7[0]["fix"]["summary"])
-        sends = [k for k in links if "send" in k.ops]
+        sends = [k for k in links if self.sends(k)]
         if sends:
             r6 = [
                 f
@@ -857,8 +1011,7 @@ class View:
 
     def _object_chips(self, node_id: str, links: list[layout.Link]) -> list[list[str]]:
         deletes = [k for k in links if "D" in k.ops and k.mode in ("sys", "unv")]
-        senders = {k.source for k in self.links if "send" in k.ops}
-        leaks = [k for k in links if k.source in senders and k.mode == "sys"]
+        leaks = [k for k in links if k.source in self.senders and k.mode == "sys"]
         system = [k for k in links if k.mode == "sys"]
         agents = self.agents_of.get(node_id, set())
         chips = []
@@ -887,8 +1040,7 @@ class View:
     def _object_why(self, node_id: str, links: list[layout.Link]) -> str:
         name = self.name(node_id)
         deletes = [k for k in links if "D" in k.ops and k.mode in ("sys", "unv")]
-        senders = {k.source for k in self.links if "send" in k.ops}
-        leaks = [k for k in links if k.source in senders and k.mode == "sys"]
+        leaks = [k for k in links if k.source in self.senders and k.mode == "sys"]
         sentences = []
         if deletes:
             owners = sorted({self.name(k.source) for k in deletes})
@@ -940,8 +1092,7 @@ class View:
     def _object_fix(self, node_id: str, links: list[layout.Link]) -> str:
         name = self.name(node_id)
         deletes = [k for k in links if "D" in k.ops and k.mode in ("sys", "unv")]
-        senders = {k.source for k in self.links if "send" in k.ops}
-        leaks = [k for k in links if k.source in senders and k.mode == "sys"]
+        leaks = [k for k in links if k.source in self.senders and k.mode == "sys"]
         parts = []
         if deletes:
             parts.append(f"Fix {join_words(sorted({self.name(k.source) for k in deletes}))} first.")
@@ -953,9 +1104,15 @@ class View:
         if removable:
             sets = sorted({s for p in removable for s in p["grantedBy"]})
             words = join_words([PERMISSION_WORDS[p["permission"]] for p in removable])
-            parts.append(
-                f"{'Then remove' if parts else 'Remove'} {name} {words} from {join_words(sets)}."
-            )
+            if any(p["action"] == "review" for p in removable):
+                parts.append(
+                    f"{'Then review' if parts else 'Review'} {name} {words} in {join_words(sets)}: "
+                    "a step that couldn’t be resolved might use them."
+                )
+            else:
+                parts.append(
+                    f"{'Then remove' if parts else 'Remove'} {name} {words} from {join_words(sets)}."
+                )
         system = [k for k in links if k.mode == "sys"]
         if not parts and system:
             parts.append(
@@ -1002,23 +1159,124 @@ class View:
             if sharing == "with sharing"
             else "any object in the org"
         )
+        why = (
+            "The target is chosen at runtime. Until it’s restricted, assume this step can "
+            f"{join_words([OP_PLAIN.get(o, o) for o in link.ops])} {what}."
+        )
+        if edge["type"] in ("invokes", "calls"):
+            why = str(edge["reason"])
         return {
             "kind": "UNRESOLVED",
             "title": "Any object",
             "sub": f"From {owner}, line {edge['evidence'][0]['line']}",
             "chips": [["Can’t be resolved", "grey"]],
-            "why": (
-                "The target is chosen at runtime. Until it’s restricted, assume this step can "
-                f"{join_words([OP_PLAIN.get(o, o) for o in link.ops])} {what}."
-            ),
+            "why": why,
             "steps": [
                 {
-                    "text": f"{owner} {'dynamic query' if 'query' in str(edge['reason']).lower() else 'unresolved step'}",
+                    "text": f"{owner} {self._unresolved_word(edge)}",
                     "ev": short_file(edge["evidence"][0]),
                 }
             ],
             "perm": "",
             "fix": self.logic_fix(link.source, [k for k in self.links if k.source == link.source]),
+        }
+
+    def _unresolved_word(self, edge: Json) -> str:
+        item = self.not_analyzed_at.get((edge["from"], edge["evidence"][0]["line"]))
+        if item is not None:
+            return f"{item['label']}, not analyzed"
+        return "dynamic query" if "query" in str(edge["reason"]).lower() else "unresolved step"
+
+    def unresolved_short(self, site: Json) -> str:
+        """One short phrase for an unresolved site; its full reason is in the drawer."""
+        item = next((i for i in self.not_analyzed if i["site"] == site["site"]), None)
+        if item is not None:
+            return f"{item['label']}, not analyzed"
+        reason = str(site["reason"]).lower()
+        if "query" in reason:
+            return "query built at runtime"
+        if "endpoint" in reason:
+            return "endpoint chosen at runtime"
+        if "isn't in the snapshot" in reason or "doesn't exist" in reason:
+            return "target not in the snapshot"
+        return "can’t be resolved"
+
+    def action_details(self, node_id: str) -> Json:
+        """The drawer for an action whose target isn't analyzed or can't be resolved.
+
+        It separates what the metadata says (topic, action, target and its type) from
+        what isn't known (the data it touches, and where it sends data).
+        """
+        node = self.nodes[node_id]
+        attrs = node["attrs"]
+        links = [k for k in self.links if k.source == node_id]
+        label = self.type_label(node_id)
+        not_analyzed = self.is_not_analyzed(node_id)
+        topics = [t for _, t, _ in self.content.actions.get(node_id, []) if t]
+        known = [
+            f"Agent: {self.agents_text(self.agents_of.get(node_id, set()))}",
+            *([f"Topic: {topics[0]}"] if topics else []),
+            f"Action: {node['label']}",
+            f"Target: {attrs.get('target') or 'none named'}",
+            f"Type: {label}" + (f" ({attrs['targetType']})" if attrs.get("targetType") else ""),
+        ]
+        unknown = ["Which objects it reads, creates, edits or deletes"]
+        if not_analyzed:
+            unknown.append("Whether it sends data out of the org, and where to")
+        why = " ".join(
+            sorted(
+                {str(self.edges[e]["reason"]) for k in links if not self.maybe(k) for e in k.edges}
+            )
+        )
+        if any(self.maybe(k) for k in links):
+            why += " " + MAY_SEND
+        chips = [["Not analyzed" if not_analyzed else "Can’t be resolved", "grey"]]
+        if any(self.maybe(k) for k in links):
+            chips.append(["May leave the org", "grey"])
+        if any(set(k.modes) & SYSTEM_MODES for k in links):
+            chips.append(["May run in system mode", "red"])
+        return {
+            "kind": "ACTION",
+            "title": self.name(node_id),
+            "sub": self._logic_sub(node_id),
+            "chips": chips,
+            "known": known,
+            "unknown": unknown,
+            "why": why.strip(),
+            "steps": self._logic_steps(node_id, links),
+            "perm": self.logic_perm(node_id, links),
+            "fix": self.logic_fix(node_id, links),
+        }
+
+    def destination_details(self, node_id: str) -> Json:
+        """The drawer for the unknown destination: where steps not analyzed may send data."""
+        links = [k for k in self.links if k.target == node_id]
+        owners = sorted({k.source for k in links})
+        labels = sorted(
+            {str(self.edges[e]["attrs"].get("notAnalyzed", "")) for k in links for e in k.edges}
+            - {""}
+        )
+        return {
+            "kind": "UNKNOWN DESTINATION",
+            "title": "Unknown destination",
+            "sub": f"From {plural(len(owners), 'step')} not analyzed: {', '.join(labels)}",
+            "chips": [["May leave the org", "grey"], ["Can’t be resolved", "grey"]],
+            "why": (
+                f"{join_words([self.name(o) for o in owners])} "
+                f"{'isn’t' if len(owners) == 1 else 'aren’t'} analyzed, so the tool can’t tell "
+                f"whether {'it sends' if len(owners) == 1 else 'they send'} data out of the org, "
+                f"or where to. It assumes {'it does' if len(owners) == 1 else 'they do'}. Nothing "
+                "is known to be sent, so this isn’t an external reach finding (R6)."
+            ),
+            "steps": [
+                {
+                    "text": f"{self.name(k.source)} may send data out",
+                    "ev": lines_of([self.edges[e]["evidence"][0] for e in k.edges]),
+                }
+                for k in sorted(links, key=lambda x: x.source)
+            ],
+            "perm": "No permission governs what it may send.",
+            "fix": "Review each step by hand: what it sends, and where.",
         }
 
     def endpoint_details(self, node_id: str) -> Json:
@@ -1132,11 +1390,20 @@ class View:
         users = {self.user_of[a]["userId"] for a in analyzed}
         counts = self.mode_counts()
         total = sum(counts.values())
-        senders = {k.source for k in self.links if "send" in k.ops}
+        senders, maybe = self.senders, self.maybe_senders
+        send_label = (
+            "sends data out of the org" if len(senders) == 1 else "send data out of the org"
+        )
+        if maybe:
+            send_label += f" · {len(maybe)} {'more ' if senders else ''}may"
+        logic = [n for n in self.content.logic if self.nodes[n]["type"] in ("flow", "apexClass")]
+        not_analyzed = not_analyzed_summary(self.not_analyzed)
         grants = [
             p for u in self.users for r in u["objects"] for p in r["permissions"] if p["grantedBy"]
         ]
         unused = [p for p in grants if p["action"] in ("remove", "review")]
+        # A diff that's incomplete only suggests a review: say so where the count is.
+        review_first = any(u["incomplete"] and unused_in(u) for u in self.users)
         coverage = self.report["coverage"]["overall"]
         return [
             {
@@ -1145,7 +1412,7 @@ class View:
                 "alert": False,
             },
             {
-                "value": str(len(self.content.logic)),
+                "value": str(len(logic)),
                 "label": "Flows and classes they run",
                 "alert": False,
             },
@@ -1156,19 +1423,17 @@ class View:
             },
             {
                 "value": str(len(senders)),
-                "label": "sends data out of the org"
-                if len(senders) == 1
-                else "send data out of the org",
-                "alert": bool(senders),
+                "label": send_label,
+                "alert": bool(senders or maybe),
             },
             {
                 "value": f"{len(unused)} of {len(grants)}",
-                "label": "grants never used",
+                "label": "grants never used" + (" · review first" if review_first else ""),
                 "alert": False,
             },
             {
                 "value": f"{coverage['resolved']} / {coverage['total']}",
-                "label": "steps analyzed",
+                "label": "steps analyzed" + (f" · {not_analyzed}" if not_analyzed else ""),
                 "alert": False,
             },
         ]
@@ -1320,15 +1585,27 @@ class _Fixes:
             query = any(
                 "query" in str(v.edges[e]["reason"]).lower() for k in links for e in k.edges
             )
+            title = f"Restrict {v.name(owner)}’s runtime {'query' if query else 'target'}"
+            body = (
+                "Allow-list the object; pass AccessLevel.USER_MODE."
+                if query
+                else "Fix the target to a known one; run it in user mode."
+            )
+            if any(v.maybe(k) for k in links):
+                labels = sorted({i["label"] for i in v.not_analyzed if i["owner"] == owner})
+                title = (
+                    f"Review {v.name(owner)} by hand"
+                    if owner.startswith("action:")
+                    else f"Review {v.name(owner)} by hand: {join_words(labels)} isn’t analyzed"
+                )
+                body = "Check what it reads, changes and sends; prefer a Flow or Apex action in user mode."
             self.add(
                 2,
                 f["severity"],
                 "R7",
                 owner,
-                title=f"Restrict {v.name(owner)}’s runtime {'query' if query else 'target'}",
-                body="Allow-list the object; pass AccessLevel.USER_MODE."
-                if query
-                else "Fix the target to a known one; run it in user mode.",
+                title=title,
+                body=body,
                 evidence=lines_of(self.evidence(links)),
                 agents=v.agents_of.get(owner, set()),
                 covered=[
@@ -1405,6 +1682,11 @@ class _Fixes:
                 if removable
                 else "Then grant each user only what its actions use."
             )
+            if removable and user["incomplete"]:
+                body = (
+                    f"Then review {removable} unused grants in {join_words(user['permissionSets'])}: "
+                    "a step that couldn’t be resolved might use them."
+                )
             self.add(
                 4,
                 f["severity"],
@@ -1446,8 +1728,16 @@ def build_map(report: Json) -> Json:
     """The map's layout and every word the page shows, from the report."""
     view = View(report)
     permissions = {d: view.permission_box(d) for d in view.content.data}
-    rows = {d: sum(1 + len(g["rows"]) for g in p["groups"]) - 1 for d, p in permissions.items()}
-    external = {d for d in view.content.data if view.nodes[d]["type"] == "endpoint"}
+    # A note wraps to two lines: count it as two rows.
+    rows = {
+        d: sum(1 + len(g["rows"]) + 2 * bool(g.get("note")) for g in p["groups"]) - 1
+        for d, p in permissions.items()
+    }
+    external = {
+        d
+        for d in view.content.data
+        if view.nodes[d]["type"] == "endpoint" or d == UNKNOWN_DESTINATION
+    }
     geometry = layout.layout(view.content, external, rows)
     boxes = geometry.pop("boxes")
     agents = [{**view.agent_box(a), **boxes[a]} for a in geometry["agents"]]
@@ -1476,6 +1766,11 @@ def build_map(report: Json) -> Json:
                 "pos": "through a step that can’t be resolved",
             }[line["mode"]]
             line["aria"] = f"{view.name(line['from'])} {words} {view.name(line['to'])}, {mode}"
+            if line["to"] == UNKNOWN_DESTINATION:
+                line["aria"] = (
+                    f"{view.name(line['from'])} may send data to an unknown destination, "
+                    "through a step that can’t be resolved"
+                )
     selectable = [*geometry["agents"], *geometry["logic"], *geometry["data"]]
     counts = view.mode_counts()
     total = sum(counts.values())
@@ -1502,8 +1797,20 @@ def build_map(report: Json) -> Json:
         "notes": view.notes(),
         "rules": report["scope"]["rules"],
         "unresolved": report["coverage"]["unresolved"],
+        "unresolvedLines": [
+            {"where": short_file(u), "what": view.unresolved_short(u)}
+            for u in report["coverage"]["unresolved"]
+        ],
+        "notAnalyzed": not_analyzed_summary(report["coverage"]["notAnalyzed"]),
         "filters": [{"key": k, "label": label, "shown": shown} for k, label, shown in FILTERS],
     }
+
+
+def unused_in(user: Json) -> bool:
+    """Whether an agent user has a grant the diff would suggest taking away."""
+    return any(
+        p["action"] in ("remove", "review") for r in user["objects"] for p in r["permissions"]
+    )
 
 
 def _lower_first(text: str) -> str:

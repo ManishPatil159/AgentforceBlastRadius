@@ -1,6 +1,6 @@
 [project]
 name = "blast-radius"
-version = "0.0.0"
+version = "0.1.0"
 description = "Shows the security blast radius of Salesforce Agentforce agents: what each agent can reach, as which identity, through which path, and why."
 readme = "README.md"
 license = "Apache-2.0"
@@ -8,7 +8,7 @@ license-files = ["LICENSE"]
 requires-python = ">=3.11"
 keywords = ["salesforce", "agentforce", "security", "permissions", "least-privilege", "apex", "static-analysis"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "Intended Audience :: Information Technology",

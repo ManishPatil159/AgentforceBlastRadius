@@ -192,17 +192,31 @@ def _flow_element(
         else:
             item["reason"] = f"the object of this {tag} element can't be determined"
     elif tag == "actionCalls":
-        action_type = xml.child_text(element, "actionType")
-        target = xml.child_text(element, "actionName")
-        if action_type == "apex" and target is not None and NAME.fullmatch(target):
-            item.update(kind="apex", target=target, reason=None)
-        else:
-            item["reason"] = f"actions of type {str(action_type)[:60]!r} aren't analyzed yet"
+        _action_call(element, item)
     elif tag == "subflows":
         target = xml.child_text(element, "flowName")
         if target is not None and NAME.fullmatch(target):
             item.update(kind="subflow", target=target, reason=None)
     return item
+
+
+def _action_call(element: xml.Element, item: Json) -> None:
+    """An Apex action call, or one of a type that isn't analyzed (D-038)."""
+    action_type = xml.child_text(element, "actionType")
+    target = xml.child_text(element, "actionName")
+    if action_type == "apex" and target is not None and NAME.fullmatch(target):
+        item.update(kind="apex", target=target, reason=None)
+    elif action_type == "apex":
+        item["reason"] = "its Apex class name is missing or isn't a valid name"
+    else:
+        # Its type decides how it is labelled; the graph treats it as the worst case,
+        # including sending data out of the org.
+        item.update(
+            kind="notAnalyzed",
+            target=(target or "")[:80] or None,
+            actionType=(action_type or "")[:60] or None,
+            reason=None,
+        )
 
 
 def _version(text: str, path: str) -> float:

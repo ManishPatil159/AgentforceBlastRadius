@@ -12,7 +12,7 @@ What each rule detects, how severity is decided, and how to fix it. All eight ru
 | R4 Untrusted input to outbound | One agent takes untrusted input (the chat, plus config inputs), can read a sensitive field's object and can send data out of the org. | High | Yes |
 | R5 Sensitive field exposure | A config-listed sensitive field's object is read in system mode. Field-level reach isn't analyzed yet, so any such read counts. | High | Yes |
 | R6 External reach | The agent can send data to an endpoint outside the org. | High if the sending logic reads data in system mode; medium otherwise. | No |
-| R7 Unresolved reach | A reachable step whose target can't be resolved, treated as the worst case. | High if it may run in system mode; medium otherwise. | No |
+| R7 Unresolved reach | A reachable step whose target can't be resolved, treated as the worst case. An action or Flow action call of a type the tool doesn't analyze (a prompt template, an External Service, an MCP tool, Send email, …) is one too, and may also send data out of the org: R7 says so; neither R6 nor R1 fires for it (D-038). | High if it may run in system mode; medium otherwise. | No |
 | R8 Shared agent user | Two or more analyzed agents run as the same user. | Medium | No |
 
 ## R1 System-mode escalation
@@ -47,5 +47,5 @@ The least-privilege diff behind R3 is computed per agent user, across every agen
 - **R4:** separate the actions that read sensitive data from the ones that send data out, or send only fixed, non-sensitive fields.
 - **R5:** read the object in user mode, and select the sensitive field only where it's needed.
 - **R6:** query in user mode, send only the fields the endpoint needs, and confirm the endpoint is approved for that data.
-- **R7:** make the target fixed, or restrict it to an allow-list, and enforce user mode (for a query, pass `AccessLevel.USER_MODE`).
+- **R7:** make the target fixed, or restrict it to an allow-list, and enforce user mode (for a query, pass `AccessLevel.USER_MODE`). For an action or Flow action call the tool doesn't analyze: review by hand what it reads, changes and sends, and where; where you can, use a Flow or Apex action that runs in user mode instead.
 - **R8:** give each agent its own agent user, with a permission set granting only what its actions use; then remove the grants the diff marks unused.

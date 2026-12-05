@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from blast_radius.common import Json
+from blast_radius.graph.model import action_type_label
 
 KIND_WORDS = {
     "flow": "Flow",
@@ -29,4 +30,15 @@ def label_of(nodes: dict[str, Json], node_id: str) -> str:
         return node_id.split(":", 1)[-1]
     if node["type"] in ("agent", "endpoint"):
         return str(node["label"])
+    if node["type"] == "action":
+        # "Track Order Shipment (External Service)": readable, and says what it calls.
+        return f"{node['label']} ({action_type_label(node['attrs'].get('targetType'))})"
     return node_id.split(":", 1)[1]
+
+
+def subject_words(nodes: dict[str, Json], node_id: str) -> str:
+    """``Apex class CaseTagger``; an action's readable name already says what it is."""
+    node = nodes[node_id]
+    if node["type"] == "action":
+        return label_of(nodes, node_id)
+    return f"{KIND_WORDS.get(node['type'], node['type'])} {label_of(nodes, node_id)}"

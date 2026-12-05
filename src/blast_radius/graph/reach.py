@@ -13,6 +13,7 @@ from blast_radius.graph.model import (
     USER,
     GraphStore,
     State,
+    is_possible_send,
     most_privileged,
     strongest,
     weakest,
@@ -53,6 +54,10 @@ def contributions(store: GraphStore, principal: Json, step: Step) -> list[Contri
     can't be listed, recorded against the unbounded node itself with op ``any``.
     """
     edge = store.edges[step.edge]
+    if is_possible_send(edge):
+        # A step that isn't analyzed may send data out, but nothing is known to be sent:
+        # R7 reports it, not R6 or R4 (D-038).
+        return []
     if edge["type"] == "sendsTo":
         # Outbound: no permission governs what a callout sends (rule R6).
         return [Contribution(edge["to"], "send", m, edge["confidence"]) for m in step.modes]

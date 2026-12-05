@@ -1,5 +1,5 @@
 {
-  "answerKeyVersion": 3,
+  "answerKeyVersion": 4,
   "about": "What the tool must report for this sample, scanned with blast-radius.config.json. mustReport is the whole list, with severity and confidence: any other finding, or any difference, is an error. mustNotReport names the mistakes that matter most. Finding IDs are <rule>:<agent>:<key>, except R3 and R8, which are per agent user: <rule>:agents:<A>,<B>[:<key>]. Lab_Agent and Order_Help_Agent are SYNTHETIC (samples/vulnerable-org/synthetic/README.md).",
   "agents": [
     "agent:Lab_Agent",
@@ -155,6 +155,12 @@
       "why": "CustomerLookup reads Contact in system mode without sharing and calls Billing_API: data leaves the org (A5)."
     },
     {
+      "id": "R7:agent:Order_Help_Agent:action:Order_Help_Agent.Orders.TrackOrderShipment",
+      "severity": "high",
+      "confidence": "unbounded",
+      "why": "SYNTHETIC: Track Order Shipment calls an External Service, which isn't analyzed, so it is the worst case: it may read or change any object, in system mode too, and may send data out of the org to an unknown destination (D-038)."
+    },
+    {
       "id": "R7:agent:Sample_Service_Agent:apex:RecordSearch",
       "severity": "high",
       "confidence": "unbounded",
@@ -171,6 +177,10 @@
     {
       "id": "R1:agent:Lab_Agent:flow:Get_Case_Status",
       "why": "Safe control: UserMode."
+    },
+    {
+      "id": "R1:agent:Order_Help_Agent:action:Order_Help_Agent.Orders.TrackOrderShipment",
+      "why": "A step the tool doesn't analyze is R7's alone (D-038)."
     },
     {
       "id": "R1:agent:Order_Help_Agent:flow:Get_Order_Status",
@@ -221,8 +231,16 @@
       "why": "Order Read is used in user mode."
     },
     {
+      "id": "R4:agent:Order_Help_Agent",
+      "why": "Order Help Agent has no known send; its External Service action's possible send is R7's (D-038)."
+    },
+    {
       "id": "R6:agent:Lab_Agent:endpoint:namedCredential:Billing_API:send",
       "why": "Lab Agent has no path to CustomerLookup."
+    },
+    {
+      "id": "R6:agent:Order_Help_Agent:unbounded:unknown-destination:send",
+      "why": "A step that isn't analyzed may send data out, but nothing is known to be sent: R7 says so, not R6 (D-038)."
     },
     {
       "id": "R8:agents:Order_Help_Agent",
@@ -374,6 +392,7 @@
           "Case.delete",
           "Case.edit"
         ],
+        "review": [],
         "bypassedNotGranted": [
           "Agent_Audit__c.create"
         ],
@@ -422,11 +441,12 @@
         "permissionSets": [
           "Order_Help_Access"
         ],
-        "incomplete": false,
+        "incomplete": true,
         "keep": [
           "Order.read"
         ],
         "remove": [],
+        "review": [],
         "bypassedNotGranted": [],
         "usage": {
           "Order.read": {
@@ -440,7 +460,7 @@
             "reads|flow:Get_Order_Status|object:Order|Get_Order"
           ]
         },
-        "why": "SYNTHETIC: one user-mode Flow that reads Order."
+        "why": "SYNTHETIC: one user-mode Flow that reads Order. SYNTHETIC Track Order Shipment (an External Service) isn't analyzed and may run in user mode, so it might use any grant: the diff is incomplete."
       }
     ]
   }

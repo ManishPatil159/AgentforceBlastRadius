@@ -3,17 +3,17 @@
 from __future__ import annotations
 
 import json
-import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+
+from conftest import sample_scan
 
 from blast_radius.graph.build import Builder, canonical_objects
 from blast_radius.graph.model import State, resolve_apex_context
 from blast_radius.graph.reach import PathBook, reach_for, search
 from blast_radius.parse.apex import GRAMMAR, parse_class
 from blast_radius.parse.logic import _dispatch, _resolve_class
-from blast_radius.pipeline import scan
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 Json = dict[str, Any]
@@ -239,8 +239,7 @@ class SampleApexTests(unittest.TestCase):
 
     def test_every_sample_class_resolves_as_the_answer_key_says(self) -> None:
         key = json.loads((SAMPLE / "expected-findings.json").read_text(encoding="utf-8"))
-        with tempfile.TemporaryDirectory() as out:
-            report = scan(SAMPLE / "snapshot", Path(out), "2026-12-01")
+        report = sample_scan().report()
         nodes = {n["id"]: n for n in report["nodes"]}
         for entry in key["apex"]["classes"]:
             node_id = f"apex:{entry['class']}"
