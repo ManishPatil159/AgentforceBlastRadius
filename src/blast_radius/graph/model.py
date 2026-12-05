@@ -134,7 +134,7 @@ class GraphStore:
         evidence: Json | None = None,
         confidence: str = "declared",
         reason: str | None = None,
-        mode_rule: str | None = None,
+        mode_reason: Json | None = None,
     ) -> str:
         """Add an edge once and return its stable ID, built from its kind, ends and discriminator."""
         edge_id = "|".join(p for p in (kind, source, target, discriminator) if p is not None)
@@ -144,7 +144,7 @@ class GraphStore:
                 "type": kind,
                 "from": source,
                 "to": target,
-                "modeRule": mode_rule,
+                "modeReason": mode_reason,
                 "effectiveModes": [],
                 "confidence": confidence,
                 "evidence": [evidence] if evidence else [],

@@ -1,13 +1,18 @@
 {
   "apiVersion": "68.0",
-  "contentHash": "sha256:a8e7491c39719e43c7c19786157d2ad91408d16f61245be8f48306ff13ee4e56",
+  "contentHash": "sha256:88df5760be65fd0aabba5df3dadcf6aa09ef606c03f88a6f72b6c0fcf6ce6cbf",
   "extractedAt": "not extracted: built from local files",
   "fileCounts": {
-    "metadata": 28,
+    "metadata": 36,
     "records": 9
   },
   "orgId": "local-sample",
   "snapshotFormat": 1,
   "source": "local",
+  "synthetic": [
+    "agent:Lab_Agent",
+    "agent:Order_Help_Agent",
+    "flow:Get_Order_Status"
+  ],
   "toolVersion": "0.0.0"
 }

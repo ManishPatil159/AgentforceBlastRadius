@@ -3,5 +3,10 @@
     "AssigneeId": "005000000000001AAA",
     "PermissionSetGroupId": null,
     "PermissionSetId": "0PS000000000001GAA"
+  },
+  {
+    "AssigneeId": "005000000000002AAA",
+    "PermissionSetGroupId": null,
+    "PermissionSetId": "0PS000000000002GAA"
   }
 ]

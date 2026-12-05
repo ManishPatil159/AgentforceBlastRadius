@@ -2,7 +2,8 @@
 
 Anything a Flow holds that isn't understood becomes an ``unsupported`` element, so
 the graph treats it as unbounded. Apex sites come from ``parse/apex``; this module
-adds each class's run-context rule and each site's ``modeRule``.
+adds each class's run-context rule and each data site's ``modeReason``, which replaces
+the parser's raw access signal: ``logic.json`` holds no ``mode`` and no ``modeRule``.
 """
 
 from __future__ import annotations
@@ -114,6 +115,7 @@ def _flow(snapshot: Snapshot, path: str, name: str) -> Json:
         warnings.append({"code": code, "message": f"flow {name}: {message}"})
 
     run_mode = xml.child_text(root, "runInMode") or "DefaultMode"
+    run_mode_element = next(xml.children(root, "runInMode"), None)
     api_text = xml.child_text(root, "apiVersion")
     rule = _flow_rule(run_mode, api_text, path, warn)
     if xml.child_text(root, "status") != "Active":
@@ -142,6 +144,7 @@ def _flow(snapshot: Snapshot, path: str, name: str) -> Json:
         "processType": xml.child_text(root, "processType"),
         "apiVersion": api_text,
         "runInMode": run_mode,
+        "runInModeLine": xml.line(run_mode_element) if run_mode_element is not None else None,
         "contextRule": rule,
         "elements": sorted(elements, key=lambda e: str(e["name"])),
         "warnings": warnings,
@@ -314,13 +317,39 @@ def _resolve_class(name: str, classes: Json, known: dict[str, str]) -> None:
         )
     for site in facts["sites"]:
         if site["kind"] == "data":
-            site["modeRule"] = _site_mode_rule(site, versions[0], warn)
+            site["modeReason"] = _site_mode_reason(site, versions[0], warn)
+            del site["mode"]
     facts.update(
         contextRule=rule,
         sharingFrom=declaring,
         chainMaxApiVersion=f"{max(versions):.1f}",
         warnings=warnings,
     )
+
+
+def _site_mode_reason(site: Json, own_api: float, warn: _Warn) -> str:
+    """Table 2: why the site runs in the mode it does, as one fixed code (``modeReason``).
+
+    The graph decides the site's modes from this code alone.
+    """
+    mode = site["mode"]
+    if mode == "securityEnforced" and own_api >= USER_MODE_DEFAULT_FROM_API:
+        warn(
+            "apex-security-enforced-67",
+            f"WITH SECURITY_ENFORCED on line {site['line']} isn't allowed from API 67.0, so "
+            "this source can't be deployed; the query is read as having no stated mode",
+        )
+    if mode == "user":
+        return "explicit-user-keyword"
+    if mode == "system":
+        return "explicit-system-keyword"
+    if mode == "unknown":
+        return "dynamic-access-level"
+    if own_api >= USER_MODE_DEFAULT_FROM_API:
+        return "api-default-user"
+    if mode == "securityEnforced":
+        return "security-enforced"
+    return "legacy-api-system"
 
 
 def _inheritance_chain(
@@ -339,20 +368,3 @@ def _inheritance_chain(
         chain.append(found)
         parent = classes[found]["extends"]
     return chain, None
-
-
-def _site_mode_rule(site: Json, own_api: float, warn: _Warn) -> str:
-    """Table 2: how one database operation's mode is decided."""
-    mode = site["mode"]
-    if mode in ("user", "unknown"):
-        return str(mode)
-    if mode == "securityEnforced" and own_api >= USER_MODE_DEFAULT_FROM_API:
-        warn(
-            "apex-security-enforced-67",
-            f"WITH SECURITY_ENFORCED on line {site['line']} isn't allowed from API 67.0, so "
-            "this source can't be deployed; the query is read as having no stated mode",
-        )
-        return "apiDefault"
-    if mode == "none" and own_api >= USER_MODE_DEFAULT_FROM_API:
-        return "apiDefault"
-    return "context"

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPlannerBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>SYNTHETIC (blast-radius demo data). Runs as the same agent user as Sample Service Agent (rule R8).</description>
+    <localTopicLinks>
+        <genAiPluginName>Cases_16j000000000011</genAiPluginName>
+    </localTopicLinks>
+    <localTopics>
+        <fullName>Cases_16j000000000011</fullName>
+        <developerName>Cases_16j000000000011</developerName>
+        <localActionLinks>
+            <functionName>CloseCase_179000000000011</functionName>
+        </localActionLinks>
+        <localActionLinks>
+            <functionName>GetCaseStatus_179000000000011</functionName>
+        </localActionLinks>
+        <localActions>
+            <fullName>CloseCase_179000000000011</fullName>
+            <developerName>CloseCase_179000000000011</developerName>
+            <invocationTarget>Close_Case</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>CloseCase</localDeveloperName>
+            <masterLabel>Close Case</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>GetCaseStatus_179000000000011</fullName>
+            <developerName>GetCaseStatus_179000000000011</developerName>
+            <invocationTarget>Get_Case_Status</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>GetCaseStatus</localDeveloperName>
+            <masterLabel>Get Case Status</masterLabel>
+        </localActions>
+        <localDeveloperName>Cases</localDeveloperName>
+        <masterLabel>Cases</masterLabel>
+        <pluginType>Topic</pluginType>
+    </localTopics>
+    <masterLabel>Lab Agent</masterLabel>
+    <plannerType>Atlas__ConcurrentMultiAgentOrchestration</plannerType>
+</GenAiPlannerBundle>

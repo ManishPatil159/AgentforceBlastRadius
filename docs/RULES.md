@@ -1,10 +1,21 @@
 # Rules
 
-What each rule detects, why it matters, the official Salesforce guidance it rests on, how severity is decided, and how to fix it. Rules R1–R8 are implemented in Milestone 6. Until then, this file only holds fix guidance that earlier decisions depend on.
+What each rule detects, how severity is decided, and how to fix it. All eight rules are implemented (D-033). Every report lists every rule as "found N", "checked, nothing found" or "needs config". A finding that rests on an unverified assumption (`dependsOn`) is at most `inferred` and shows as Unverified.
+
+## Summary
+
+| Rule | Detects | Severity | Needs config |
+|---|---|---|---|
+| R1 System-mode escalation | A Flow or Apex class the agent reaches runs data steps in system mode. One finding per Flow or class. The explanation says whether it runs with sharing (object and field permissions bypassed, record sharing still applies) or without (neither limits it). | High if it creates, edits or deletes, or has an unresolved system-mode step (it may read or change any object); medium for reads. | No |
+| R2 Destructive reach | The agent can delete records of an object, or its user has Modify All. | High | No |
+| R3 Over-privileged agent user | Per agent user, not per agent: one finding per user and object for grants no step uses in user mode, naming every agent that runs as the user (`R3:agents:<A>,<B>:unused:object:<Object>`). An unused View All is part of that finding; View All that can't be removed and View All Data get their own. Notes that removing a grant doesn't stop the system-mode steps that bypass it. | Medium if Create, Edit, Delete, View All or Modify All is unused, or for View All; low for an unused Read. | No |
+| R4 Untrusted input to outbound | One agent takes untrusted input (the chat, plus config inputs), can read a sensitive field's object and can send data out of the org. | High | Yes |
+| R5 Sensitive field exposure | A config-listed sensitive field's object is read in system mode. Field-level reach isn't analyzed yet, so any such read counts. | High | Yes |
+| R6 External reach | The agent can send data to an endpoint outside the org. | High if the sending logic reads data in system mode; medium otherwise. | No |
+| R7 Unresolved reach | A reachable step whose target can't be resolved, treated as the worst case. | High if it may run in system mode; medium otherwise. | No |
+| R8 Shared agent user | Two or more analyzed agents run as the same user. | Medium | No |
 
 ## R1 System-mode escalation
-
-_Detection, rationale and severity: written in Milestone 6._
 
 ### Fix
 
@@ -21,7 +32,7 @@ Source: Salesforce Help, [Set Flow Run Context](https://help.salesforce.com/s/ar
 
 ## R3 Over-privileged agent user
 
-_Detection, rationale and severity: written in Milestone 6._
+The least-privilege diff behind R3 is computed per agent user, across every agent that runs as it (ARCHITECTURE §2.5), and R3's findings are keyed the same way: removing a grant changes every one of those agents. A grant is kept if any site may use it in user mode, including sites that are user mode only under the less privileged reading of an unverified assumption. Field permissions are never suggested for removal, because reach is analyzed at object level only.
 
 **Platform grants (ARCHITECTURE §2.5):** a permission set or group whose namespace is set **and differs from the org's own** is reported as **"platform (managed)"** at info level, and is never suggested for removal. Its grants still appear in reach, with its name.
 
@@ -30,3 +41,11 @@ _Detection, rationale and severity: written in Milestone 6._
 **Profile grants** are never platform grants. They are reported like any other grant, and their fixes are labelled **"via profile"**: an agent user's profile may be hard to change, but a broad grant there (for example View All Data) must not be hidden.
 
 **Fix guidance (applies to customer-managed grants):** give the agent user explicit Flow and Apex class access in a dedicated permission set, only for what its actions use, and grant only the object and field permissions those actions need.
+
+## R4–R8 Fix guidance
+
+- **R4:** separate the actions that read sensitive data from the ones that send data out, or send only fixed, non-sensitive fields.
+- **R5:** read the object in user mode, and select the sensitive field only where it's needed.
+- **R6:** query in user mode, send only the fields the endpoint needs, and confirm the endpoint is approved for that data.
+- **R7:** make the target fixed, or restrict it to an allow-list, and enforce user mode (for a query, pass `AccessLevel.USER_MODE`).
+- **R8:** give each agent its own agent user, with a permission set granting only what its actions use; then remove the grants the diff marks unused.

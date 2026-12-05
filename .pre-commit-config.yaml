@@ -6,16 +6,25 @@
 # nothing of its own: no per-hook environments, no downloaded toolchains. gitleaks is
 # the official release binary, checked against a pinned SHA-256 by scripts/gitleaks.py.
 #
-#   uv run pre-commit install           # once per clone
+#   uv run pre-commit install           # once per clone (pre-commit and commit-msg hooks)
 #   uv run pre-commit run --all-files   # everything, as CI does
 
 # The three fixer hooks never rewrite Salesforce metadata, the snapshot (its manifest
 # hashes every byte), fixtures, golden files or the generated showcase. Every other hook
 # sees every file.
 
+default_install_hook_types: [pre-commit, commit-msg]
+
 repos:
   - repo: local
     hooks:
+      # Commit messages carry no Co-Authored-By trailer. Runs on the message only.
+      - id: no-co-authored-by
+        name: no Co-Authored-By trailer (scripts/check_commit_msg.py)
+        entry: uv run --frozen python scripts/check_commit_msg.py
+        language: system
+        stages: [commit-msg]
+
       # File hygiene (pre-commit-hooks, pinned in uv.lock).
       - id: check-added-large-files
         name: no file over 500 KB

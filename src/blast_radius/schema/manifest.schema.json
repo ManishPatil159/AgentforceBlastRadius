@@ -17,6 +17,12 @@
       "required": ["metadata", "records"],
       "properties": {"metadata": {"type": "integer", "minimum": 0}, "records": {"type": "integer", "minimum": 0}}
     },
-    "contentHash": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+    "contentHash": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "synthetic": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^(agent|flow|apex):[A-Za-z][A-Za-z0-9_]*$"},
+      "uniqueItems": true,
+      "description": "Only in a snapshot built from local files: node IDs of made-up demo components. The report labels them SYNTHETIC."
+    }
   }
 }

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import os
 import socket
+import unittest
 from collections.abc import Iterator
+from typing import NoReturn
 
 import pytest
 
@@ -22,6 +24,17 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 def pytest_configure(config: pytest.Config) -> None:
     if config.getoption("--update-golden"):
         os.environ[UPDATE_GOLDEN] = "1"
+
+
+def skip_unless_ci(reason: str) -> NoReturn:
+    """Skip on a developer machine that lacks something; fail in CI, which must have it.
+
+    GitHub Actions sets ``CI=true``. A test that can't run there is a broken check, not
+    a skipped one.
+    """
+    if os.environ.get("CI"):
+        raise AssertionError(f"{reason}; CI must be able to run this test")
+    raise unittest.SkipTest(reason)
 
 
 def _refuse(*_: object, **__: object) -> None:

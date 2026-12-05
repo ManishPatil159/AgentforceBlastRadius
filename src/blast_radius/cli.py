@@ -42,7 +42,16 @@ def _summary(report: Json) -> str:
     if not report["findings"]:
         lines = ["No findings at the analyzed coverage. This doesn't mean safe."]
     lines.append(f"Coverage: {counts['resolved']} of {counts['total']} sites resolved.")
-    lines.append(f"Not evaluated: {', '.join(report['scope']['rulesNotEvaluated'])}.")
+    words = {
+        "found": "found {n}",
+        "nothingFound": "checked, nothing found",
+        "needsConfig": "needs config",
+    }
+    rules = "; ".join(
+        f"{r['rule']} {words[r['status']].format(n=r['findings'])}"
+        for r in report["scope"]["rules"]
+    )
+    lines.append(f"Rules: {rules}.")
     return "\n".join(lines)
 
 
@@ -65,6 +74,12 @@ def main(argv: list[str] | None = None) -> int:
     scan_command.add_argument(
         "--as-of", type=_date, default=None, help="the report date, YYYY-MM-DD (default: today)"
     )
+    scan_command.add_argument(
+        "--config",
+        type=Path,
+        default=None,
+        help="a blast-radius.config.json; rules R4 and R5 need it",
+    )
     arguments = parser.parse_args(argv)
     # One handler per run, bound to the current stderr.
     for old in list(log.handlers):
@@ -77,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
 
     as_of = arguments.as_of or datetime.date.today().isoformat()
     try:
-        report = scan(arguments.snapshot, arguments.out, as_of)
+        report = scan(arguments.snapshot, arguments.out, as_of, arguments.config)
     except ScanError as error:
         log.error("scan failed, no report written: %s", error)
         return EXIT_SCAN_FAILED

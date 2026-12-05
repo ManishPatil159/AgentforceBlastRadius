@@ -1,9 +1,17 @@
 # Architecture
 
-Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–16 are later corrections and decisions, each listed below. Implemented so far: the scan from a snapshot, Flow and Apex analysis, rules R1 and R2, and the JSON and HTML reports (see CHANGELOG.md); everything else below is design. Items marked **[verify]** depend on Salesforce behavior that has not yet been checked against an official source (see `docs/SOURCES.md`); they must be verified before the milestone that implements them.
+Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–17 are later corrections and decisions, each listed below. Implemented so far: the scan from a snapshot, Flow and Apex analysis, rules R1–R8, the least-privilege diff, the `sensitiveFields` and `untrustedInputs` parts of the config, and the JSON and HTML reports (see CHANGELOG.md); everything else below is design. Items marked **[verify]** depend on Salesforce behavior that has not yet been checked against an official source (see `docs/SOURCES.md`); they must be verified before the milestone that implements them.
 
 ## Revision history
 
+- **Revision 17 (2026-12-04, round 3):**
+  - **Rules R3–R8 and the least-privilege diff are implemented** (§2.5, RULES.md). The diff is computed per agent user and stored in the report as `agentUsers`, with every way each grant is used (user mode, may be user mode, bypassed). R3 findings are keyed per agent user, like R8, and every finding lists its `agents`. R4 and R5 need the config; without it they are reported as "needs config" in `scope.rules`, which lists every rule with its status (D-033).
+  - **A finding that depends on an unverified assumption is at most `inferred`.**
+  - **Every data and `sendsTo` edge records why it runs in its mode:** `modeReason` (a fixed code, the source token and its line) replaces `modeRule` (§3.3). Output schema `0.2.0`.
+  - **Outbound reach is counted:** a `send` reach entry per endpoint, basis `escalation` (no permission governs a callout).
+  - **Config (§8):** read only from `--config`. Suppressions and `redact: true` fail the scan, since they aren't applied yet; `failOn` adds a warning (D-034).
+  - **The report is one page with an org map** (§2.6, D-032): every agent, the logic it runs, the data it touches and the agent user's permission, laid out in Python and stored in the report as `map`.
+  - **The sample snapshot gains two SYNTHETIC agents,** `Lab_Agent` on the same agent user and `Order_Help_Agent` on its own, from `samples/vulnerable-org/synthetic/`. The manifest lists them in `synthetic` (D-035). This replaces the shared-user fixture as the sample's R8 case; the fixture stays as a unit test.
 - **Revision 16 (2026-12-01, closing Milestone 1):** View All moves to `Agent_Audit__c` (the agent user's license refuses it on Account and Case); R8 gets a SYNTHETIC fixture; the Flow Builder label check is skipped; the subprocess contract is approved (§11).
 - **Revision 15 (2026-12-01, answers on Revision 14):**
   - **Approved:** the Apex entry class is the first Apex class on the path, even when a Flow calls it; `WITH SECURITY_ENFORCED` at API 67.0 or later warns and is then treated as having no stated mode; an access level that isn't a literal is system mode for reach and `user` for the diff. `modeRule` gains `unknown` for it (§3.3, §5.1; draft schema, unreleased).
@@ -265,7 +273,12 @@ Rules R1–R8 are plain Python functions `(graph, identity_facts, config) -> lis
 ### 2.6 Stage 5: report
 
 - `blast-radius-report.json`: the versioned output schema (§7). It is validated against its JSON Schema before it is written.
-- `blast-radius-report.html`: one file, with the report JSON embedded and a small amount of vanilla JavaScript and CSS inlined. No build step, no framework, no CDN, no network calls. The page shows, per agent, an **access matrix** (objects × Read, Create, Edit, Delete, View All; each cell is system mode, unverified system mode, permission, possible only through code not analyzed, unused grant, or empty) and a **path diagram** (logic → called logic → data → the agent user's permission, left to right; topic and action are a label on each logic box). An **All agents** tab comes first: summary cards, an agents table, a combined objects × agents matrix and shared agent users. Both are computed in Python at report time from the report JSON (D-010), so the page only renders, highlights and shows details. Permission set names come from `Reach.grantedBy` and the identity node's grants (§3.2).
+- `blast-radius-report.html`: one file, with the report JSON embedded and a small amount of vanilla JavaScript and CSS inlined. No build step, no framework, no CDN, no network calls. Rev 17 (D-032): one page, light by default with a dark theme, kept in the URL hash with the selection and filters.
+  - A headline generated from the worst findings, key figures, and a bar of data connections by mode.
+  - **The org map:** Agent → Logic (topic › action as a label; called logic nested under its caller) → Data (endpoints outside the org at the bottom of their group, marked "Leaves the org") → the agent user's permission beside each data box, with every way each grant is used. Lines carry no text: colour is the mode, the box under each name says it in words, and an icon at the data end shows each operation.
+  - Agent buttons, "Show only" filters and a legend above the map. Selecting a box traces its lineage and opens a details drawer over the map (kind, chips, why, evidence with file and line, permission, fix); each box also has an info button that opens it. Agent buttons only trace. A line that crosses another agent's trunk hops over it. The theme toggle is in the page header.
+  - "Fix these first": findings grouped into the changes to make, by severity, each selecting its box.
+  - The layout (layered, barycenter ordering with sweeps, then adjacent swaps that lower the routed crossings; ports on box edges; orthogonal routing) and every word on the page are computed in Python at report time and stored in the report as `map` (D-010), so the page only draws, highlights and shows details. `#view=map` shows the map alone, sized to the window.
 - `blast-radius-report.md`: summary strip, findings table, and Mermaid diagrams of the top findings' paths.
 - `--redact` masks usernames, user IDs and the org ID in **all** outputs (§4).
 
@@ -357,12 +370,14 @@ Edge
   type: EdgeType
   from: str
   to: str
-  modeRule: "user" | "apiDefault" | "unknown" | "context" | null
-                                               # data and sendsTo edges only (§5.1):
-                                               #   "user"       = the site itself enforces user mode
-                                               #   "apiDefault" = no explicit mode, class at API >= 67.0
-                                               #   "unknown"    = the access level isn't a literal
-                                               #   "context"    = the site runs in its node's effective context
+  modeReason: { code, token, line } | null     # data and sendsTo edges, and unresolved data sites (rev 17):
+                                               #   code: explicit-user-keyword | explicit-system-keyword |
+                                               #         api-default-user | legacy-api-system | security-enforced |
+                                               #         dynamic-access-level | flow-run-context |
+                                               #         inherited-from-caller | unrecognised-run-mode | class-context
+                                               #   token: the source text that decides it (e.g. "WITH SYSTEM_MODE",
+                                               #          "runInMode=SystemModeWithoutSharing"), or null
+                                               #   line: the token's line in the edge's evidence file
   effectiveModes: [Mode]                       # data and sendsTo edges, and edges into an unbounded node:
                                                # sorted list of the modes the operation may run in,
                                                # computed in stage 3. Empty on every other edge.
@@ -374,7 +389,7 @@ Edge
 
 `Mode` = `"user" | "systemWithSharing" | "systemWithoutSharing"`, ordered from least to most privileged. `graph.json` also holds `Reach` and `Path` records (§5.3).
 
-**An edge has no `mode` field: `effectiveModes` is the edge's mode.** `modeRule` only records which rule produced it, so it is `null` on structural and call edges and on edges into an unbounded node (where the modes are the worst case, `user` and `systemWithoutSharing`). `Reach.mode` and `Path.mode` are single values derived from `effectiveModes`.
+**An edge has no `mode` field: `effectiveModes` is the edge's mode.** `modeReason` only records why (rev 17; it replaces `modeRule`), so it is `null` on structural and call edges and on unbounded edges that aren't data sites (where the modes are the worst case, `user` and `systemWithoutSharing`). `Reach.mode` and `Path.mode` are single values derived from `effectiveModes`.
 
 ## 4. Running identity (and how Employee Agents fit later)
 
@@ -615,7 +630,7 @@ Output rules:
 
 ## 8. Project config: `blast-radius.config.json`
 
-Optional, read from the current directory or `--config <path>`. It is validated at load time against `src/blast_radius/schema/config.schema.json` (a public input, like the manifest). The sample org ships its own at `samples/vulnerable-org/blast-radius.config.json`.
+Optional, read from `--config <path>` (rev 17: not from the current directory, so a scan's output never depends on where it is run; D-034). It is validated at load time against `src/blast_radius/schema/config.schema.json` (a public input, like the manifest). The sample org ships its own at `samples/vulnerable-org/blast-radius.config.json`.
 
 ```jsonc
 {

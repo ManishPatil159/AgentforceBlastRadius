@@ -10,5 +10,17 @@
     "PermissionsModifyAllData": false,
     "PermissionsViewAllData": false,
     "ProfileId": null
+  },
+  {
+    "Id": "0PS000000000002GAA",
+    "IsCustom": true,
+    "IsOwnedByProfile": false,
+    "Label": "Order Help Access",
+    "Name": "Order_Help_Access",
+    "NamespacePrefix": null,
+    "PermissionSetGroupId": null,
+    "PermissionsModifyAllData": false,
+    "PermissionsViewAllData": false,
+    "ProfileId": null
   }
 ]

@@ -33,11 +33,18 @@ SNAPSHOT = REPOSITORY / "samples" / "vulnerable-org" / "snapshot"
 SHOWCASE = REPOSITORY / "docs" / "assets" / "showcase"
 AS_OF = "2026-12-01"
 VIEWPORT = (1440, 900)
+# view=map shows the map without the page summary above it, so each shot frames the map.
+_STATES = {
+    "map": "",
+    # Selecting a box traces it and opens its details (the info button does the same).
+    "case-selected": "&sel=object%3ACase&info=object%3ACase",
+    "lab-agent-traced": "&sel=agent%3ALab_Agent",
+    "leaves-the-org": "&show=out",
+}
 SHOTS = {
-    "overview-dark.png": "tab=overview",
-    "paths-dark.png": "tab=paths",
-    "findings-dark.png": "tab=findings",
-    "overview-light.png": "tab=overview&theme=light",
+    f"{name}-{theme}.png": f"view=map{'&theme=dark' if theme == 'dark' else ''}{state}"
+    for name, state in _STATES.items()
+    for theme in ("light", "dark")
 }
 _CHROME_PATHS = (
     "C:/Program Files/Google/Chrome/Application/chrome.exe",
@@ -106,6 +113,9 @@ def main(argv: list[str] | None = None) -> int:
 
     report = build_report()
     SHOWCASE.mkdir(parents=True, exist_ok=True)
+    for old in SHOWCASE.glob("*.png"):
+        if old.name not in SHOTS:
+            old.unlink()
     page = SHOWCASE / REPORT_HTML
     page.write_bytes(report)
     for name, fragment in SHOTS.items():

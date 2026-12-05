@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "blast-radius project config",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["configVersion"],
+  "properties": {
+    "configVersion": {"const": 1},
+    "sensitiveFields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "add": {"type": "array", "items": {"$ref": "#/$defs/field"}, "uniqueItems": true},
+        "remove": {"type": "array", "items": {"$ref": "#/$defs/field"}, "uniqueItems": true}
+      }
+    },
+    "untrustedInputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["object", "source"],
+        "properties": {
+          "object": {"$ref": "#/$defs/name"},
+          "field": {"$ref": "#/$defs/name"},
+          "source": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$"}
+        }
+      }
+    },
+    "suppressions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["findingId", "owner", "reason", "expires"],
+        "properties": {
+          "findingId": {"type": "string"},
+          "owner": {"type": "string"},
+          "reason": {"type": "string"},
+          "expires": {"type": "string", "format": "date"}
+        }
+      }
+    },
+    "failOn": {"enum": ["high", "medium", "low", "info", "never"]},
+    "redact": {"type": "boolean"}
+  },
+  "$defs": {
+    "name": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,79}$"},
+    "field": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,79}\\.[A-Za-z][A-Za-z0-9_]{0,79}$"}
+  }
+}

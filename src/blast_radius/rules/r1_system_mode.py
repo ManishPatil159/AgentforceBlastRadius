@@ -8,9 +8,11 @@ from __future__ import annotations
 from blast_radius.common import Json
 from blast_radius.graph.model import OPERATIONS, SYSTEM_MODES, weakest
 from blast_radius.graph.reach import Candidate
-from blast_radius.rules import RuleInput, finding
+from blast_radius.report_text import join_words
+from blast_radius.rules import RuleInput, finding, sharing_effect, sharing_short
 
-_VERBS = {"R": "reads", "C": "creates", "U": "updates", "D": "deletes"}
+_VERBS = {"R": "reads", "C": "creates", "U": "edits", "D": "deletes"}
+_OP_ORDER = "DUCR"
 _KINDS = {
     "flow": "Flow",
     "apexClass": "Apex class",
@@ -33,16 +35,21 @@ _REVIEW_FIX = (
 def evaluate(data: RuleInput) -> list[Json]:
     """One finding per node that owns a reachable step running, or maybe running, in system mode."""
     owners: dict[str, set[str]] = {}
+    modes: dict[str, set[str]] = {}
     for steps in data.walk.steps.values():
         for step in steps:
             edge = data.edges[step.edge]
             # Outbound steps are R6's; R1 is about data reach.
-            if SYSTEM_MODES.intersection(step.modes) and edge["type"] != "sendsTo":
+            system = SYSTEM_MODES.intersection(step.modes)
+            if system and edge["type"] != "sendsTo":
                 owners.setdefault(edge["from"], set()).add(step.edge)
-    return [_finding(data, owner, edge_ids) for owner, edge_ids in sorted(owners.items())]
+                modes.setdefault(edge["from"], set()).update(system)
+    return [
+        _finding(data, owner, edge_ids, modes[owner]) for owner, edge_ids in sorted(owners.items())
+    ]
 
 
-def _finding(data: RuleInput, owner: str, edge_ids: set[str]) -> Json:
+def _finding(data: RuleInput, owner: str, edge_ids: set[str], modes: set[str]) -> Json:
     node = data.nodes[owner]
     kind = _KINDS.get(node["type"], node["type"])
     name = owner.split(":", 1)[1]
@@ -50,28 +57,41 @@ def _finding(data: RuleInput, owner: str, edge_ids: set[str]) -> Json:
     def unresolved(edge_id: str) -> bool:
         return bool(data.nodes[data.edges[edge_id]["to"]]["type"] == "unbounded")
 
-    known = sorted(
-        f"{_VERBS[OPERATIONS[data.edges[e]['type']]]} {data.edges[e]['to'].split(':', 1)[1]}"
-        for e in edge_ids
-        if data.edges[e]["type"] in OPERATIONS and not unresolved(e)
-    )
+    ops_by_object: dict[str, set[str]] = {}
+    for e in edge_ids:
+        if data.edges[e]["type"] in OPERATIONS and not unresolved(e):
+            target = data.edges[e]["to"].split(":", 1)[1]
+            ops_by_object.setdefault(target, set()).add(OPERATIONS[data.edges[e]["type"]])
+    known = [
+        f"{join_words([_VERBS[o] for o in _OP_ORDER if o in ops])} {target}"
+        for target, ops in sorted(ops_by_object.items())
+    ]
     unknown = sorted({str(data.edges[e]["reason"]) for e in edge_ids if unresolved(e)})
     sentences = []
     if known:
         sentences.append(
-            f"{kind} {name} has steps that run in system mode when this agent reaches it, so "
-            f"the agent user's permissions don't limit them: it {', '.join(dict.fromkeys(known))}."
+            f"{kind} {name} runs steps {sharing_short(modes)}: it {join_words(known)}. "
+            f"{sharing_effect(modes)}"
         )
     if unknown:
+        if not known:
+            sentences.append(f"{kind} {name} runs {sharing_short(modes)}. {sharing_effect(modes)}")
         sentences.append(" ".join(unknown))
     writes = any(data.edges[e]["type"] != "reads" for e in edge_ids)
+    # An unresolved system-mode step may read or change any object (A7).
     evidence = _evidence(data, edge_ids)
+    if evidence and all(c.assumed for c in evidence):
+        sentences.append(
+            "This rests on an unverified assumption: no Salesforce source says whether a Flow "
+            "the agent starts in its default run context gets system or user mode, so the tool "
+            "takes system mode, the riskier case (SOURCES C5)."
+        )
     return finding(
         data,
         "R1",
         owner,
         subject=owner,
-        severity="high" if writes else "medium",
+        severity="high" if writes or unknown else "medium",
         confidence=_confidence(evidence, unknown),
         title=f"{'System-mode' if known else 'Unresolved system-mode'} step: {kind} {name}",
         explanation=" ".join(sentences),

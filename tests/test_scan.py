@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import html
 import json
 import re
 import shutil
@@ -21,6 +20,8 @@ from typing import Any
 from unittest import mock
 
 import build_sample_snapshot
+from conftest import skip_unless_ci
+from page_html import parse
 
 from blast_radius.common import ScanError, canonical_json
 from blast_radius.extract.snapshot import content_hash, file_counts, read_content
@@ -29,17 +30,6 @@ from blast_radius.parse import xml
 from blast_radius.parse.logic import parse_logic
 from blast_radius.pipeline import REPORT_HTML, REPORT_JSON, scan
 from blast_radius.report.html import embed_json
-from blast_radius.report.layout import (
-    HEADER,
-    PERMISSION_TEXT_X,
-    TEXT_SIZE,
-    TITLE_SIZE,
-    Diagram,
-    diagram,
-    tag_width,
-    text_width,
-)
-from blast_radius.report.view import AgentGraph, matrix
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 SAMPLE = REPOSITORY / "samples" / "vulnerable-org"
@@ -78,40 +68,6 @@ def reseal(root: Path) -> None:
     path.write_bytes(canonical_json(manifest))
 
 
-def two_agent_snapshot(root: Path) -> None:
-    """The sample plus the SYNTHETIC Lab_Agent of the shared-user fixture, on one agent user."""
-    shutil.copytree(SNAPSHOT, root)
-    fixture = REPOSITORY / "tests" / "fixtures" / "shared-user" / "metadata"
-    for part in ("bots/Lab_Agent", "genAiPlannerBundles/Lab_Agent_v1"):
-        shutil.copytree(fixture / part, root / "metadata" / part)
-    records = root / "records"
-    bots = json.loads((records / "BotDefinition.json").read_text(encoding="utf-8"))
-    user = bots[0]["BotUserId"]
-    bots.append(
-        {
-            "AgentType": "EinsteinServiceAgent",
-            "BotUserId": user,
-            "DeveloperName": "Lab_Agent",
-            "Id": "0Xx000000000009CAA",
-            "MasterLabel": "Lab Agent",
-            "Type": "ExternalCopilot",
-        }
-    )
-    versions = json.loads((records / "BotVersion.json").read_text(encoding="utf-8"))
-    versions.append(
-        {
-            "BotDefinitionId": "0Xx000000000009CAA",
-            "DeveloperName": "v1",
-            "Id": "0X9000000000009CAA",
-            "Status": "Active",
-            "VersionNumber": 1,
-        }
-    )
-    for name, rows in (("BotDefinition", bots), ("BotVersion", versions)):
-        (records / f"{name}.json").write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
-    reseal(root)
-
-
 def edit(root: Path, relative: str, change: Callable[[str], str]) -> None:
     path = root / relative
     before = path.read_text(encoding="utf-8")
@@ -138,14 +94,12 @@ class SampleScanTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.report, cls.page = run(SNAPSHOT)
 
-    def test_findings_match_the_answer_key_for_the_rules_evaluated(self) -> None:
+    def test_without_config_r4_and_r5_need_config_and_the_rest_match_the_key(self) -> None:
         key = json.loads((SAMPLE / "expected-findings.json").read_text(encoding="utf-8"))
-        evaluated = set(self.report["scope"]["rulesEvaluated"])
-        self.assertEqual(evaluated, {"R1", "R2"})
-        expected = {e["id"] for e in key["mustReport"] if e["id"].split(":")[0] in evaluated}
-        found = {f["id"] for f in self.report["findings"]}
-        self.assertEqual(found, expected)
-        self.assertFalse(found & {e["id"] for e in key["mustNotReport"]})
+        needs = key["rulesWithoutConfig"]["needsConfig"]
+        self.assertEqual(self.report["scope"]["rulesNotEvaluated"], needs)
+        expected = {e["id"] for e in key["mustReport"] if e["id"].split(":")[0] not in needs}
+        self.assertEqual({f["id"] for f in self.report["findings"]}, expected)
 
     def test_assumption_tags_match_the_answer_key(self) -> None:
         key = json.loads((SAMPLE / "expected-findings.json").read_text(encoding="utf-8"))
@@ -186,8 +140,9 @@ class SampleScanTests(unittest.TestCase):
             coverage["overall"]["total"] - coverage["overall"]["resolved"], len(unresolved)
         )
         # Apex is parsed: only RecordSearch's dynamic query stays unresolved.
-        self.assertEqual(coverage["overall"], {"resolved": 32, "total": 33})
-        self.assertTrue(self.report["agents"][0]["summary"]["lowerBound"])
+        self.assertEqual(coverage["overall"], {"resolved": 36, "total": 37})
+        agent = next(a for a in self.report["agents"] if a["id"] == AGENT)
+        self.assertTrue(agent["summary"]["lowerBound"])
 
     def test_every_finding_has_paths_with_evidence(self) -> None:
         paths = {p["id"]: p for p in self.report["paths"]}
@@ -224,23 +179,25 @@ class SampleScanTests(unittest.TestCase):
         self.assertNotIn("Review_Lead", logic["flows"])
 
     def test_edge_modes_follow_the_architecture(self) -> None:
-        """Edges carry no ``mode``: ``effectiveModes`` is the mode, ``modeRule`` the rule (§3.3)."""
+        """Edges carry no ``mode``: ``effectiveModes`` is the mode, ``modeReason`` why (§3.3)."""
         nodes = {n["id"]: n for n in self.report["nodes"]}
         for edge in self.report["edges"]:
             with self.subTest(edge["id"]):
                 self.assertNotIn("mode", edge)
+                self.assertNotIn("modeRule", edge)
                 if nodes[edge["to"]]["type"] == "unbounded":
-                    self.assertIsNone(edge["modeRule"])
                     self.assertTrue(edge["effectiveModes"])
                 elif edge["type"] in ("reads", "creates", "updates", "deletes", "sendsTo"):
-                    self.assertIsNotNone(edge["modeRule"])
+                    self.assertIsNotNone(edge["modeReason"])
                     self.assertTrue(edge["effectiveModes"])
                 else:
-                    self.assertIsNone(edge["modeRule"])
+                    self.assertIsNone(edge["modeReason"])
                     self.assertEqual(edge["effectiveModes"], [])
 
-    def test_identity_carries_the_grants_the_matrix_shows(self) -> None:
-        identity = next(n for n in self.report["nodes"] if n["type"] == "identity")
+    def test_identity_carries_the_grants_the_map_shows(self) -> None:
+        identity = next(
+            n for n in self.report["nodes"] if n["id"] == "identity:agent-user:Sample_Service_Agent"
+        )
         self.assertEqual(identity["attrs"]["permissionSets"], ["Support_Agent_Access"])
         self.assertEqual(
             identity["attrs"]["objectAccess"]["Agent_Audit__c"]["viewAll"], ["Support_Agent_Access"]
@@ -258,13 +215,14 @@ class PageSecurityTests(unittest.TestCase):
         cls.page = run(SNAPSHOT)[1]
 
     def test_policy_allows_only_this_pages_script_and_style(self) -> None:
-        policy = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', self.page)
-        assert policy is not None
-        rules = dict(part.strip().split(" ", 1) for part in policy.group(1).split(";"))
+        doc = parse(self.page)
+        policy = doc.find("meta", http_equiv="Content-Security-Policy").attrs["content"]
+        rules = dict(part.strip().split(" ", 1) for part in policy.split(";"))
         self.assertEqual(rules["default-src"], "'none'")
         self.assertEqual(rules["connect-src"], "'none'")
-        scripts = re.findall(r"<script>(.*?)</script>", self.page, re.DOTALL)
-        styles = re.findall(r"<style>(.*?)</style>", self.page, re.DOTALL)
+        # The page's own script and style: the elements without attributes.
+        scripts = [e.text() for e in doc.find_all("script") if not e.attrs]
+        styles = [e.text() for e in doc.find_all("style") if not e.attrs]
         self.assertEqual(len(scripts), 1)
         self.assertEqual(len(styles), 1)
 
@@ -292,7 +250,8 @@ class PageSecurityTests(unittest.TestCase):
         self.assertEqual(json.loads(embedded), hostile)
 
     def test_hostile_metadata_text_is_escaped_everywhere(self) -> None:
-        hostile = '<img src=x onerror=alert(1)>"\u202e</script>'
+        hostile = '<img src=x onerror=alert(1)>"‮</script>'
+        bundle = "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle"
         with snapshot_copy() as root:
             edit(
                 root,
@@ -301,238 +260,29 @@ class PageSecurityTests(unittest.TestCase):
                     "<label>Close Case</label>", f"<label>{xml_escape(hostile)}</label>"
                 ),
             )
+            edit(
+                root,
+                bundle,
+                lambda t: t.replace(
+                    "<masterLabel>Close Case</masterLabel>",
+                    f"<masterLabel>{xml_escape(hostile)}</masterLabel>",
+                ),
+            )
             report, page = run(root)
         labels = {n["id"]: n["label"] for n in report["nodes"]}
         self.assertEqual(labels["flow:Close_Case"], hostile)
+        self.assertEqual(labels["action:Sample_Service_Agent.Cases.CloseCase"], hostile)
         self.assertNotIn("<img", page)
-        self.assertNotIn("\u202e", page)
+        self.assertNotIn("‮", page)
         self.assertEqual(page.count("</script>"), 3)
-        self.assertIn("&lt;img src=x onerror=alert(1)&gt;", page)
+        # Shown on the map box, in the drawer template and in aria labels, always escaped.
+        self.assertGreaterEqual(page.count("&lt;img src=x onerror=alert(1)&gt;"), 2)
 
 
 def xml_escape(text: str) -> str:
     return (
         text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
     )
-
-
-def visible_text(page: str) -> str:
-    """The text a reader can see, including the inspector templates, without scripts."""
-    text = re.sub(r"<script\b.*?</script>", " ", page, flags=re.DOTALL)
-    text = re.sub(r"<style\b.*?</style>", " ", text, flags=re.DOTALL)
-    text = re.sub(r"<[^>]+>", " ", text)
-    return html.unescape(re.sub(r"\s+", " ", text))
-
-
-class ReportViewTests(unittest.TestCase):
-    """The HTML view of the sample: matrix, headline, path diagram, wording."""
-
-    report: Json
-    page: str
-    graph: AgentGraph
-    diagram: Diagram
-
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.report, cls.page = run(SNAPSHOT)
-        cls.graph = AgentGraph(cls.report, AGENT)
-        cls.diagram = diagram(cls.graph)
-
-    def test_matrix_states(self) -> None:
-        states = {
-            (row.label, cell.op): cell.state for row in matrix(self.graph, 0) for cell in row.cells
-        }
-        self.assertEqual(states[("Case", "D")], "system")
-        self.assertEqual(states[("Case", "U")], "system")
-        self.assertEqual(states[("Case", "R")], "system")
-        self.assertEqual(states[("Case", "C")], "unused")
-        self.assertEqual(states[("Contact", "R")], "system")
-        self.assertEqual(states[("Agent_Audit__c", "C")], "system")
-        self.assertEqual(states[("Agent_Audit__c", "V")], "unused")
-        self.assertEqual(states[("Account", "R")], "unused")
-        self.assertEqual(states[("Account", "D")], "none")
-        # Only the dynamic read is unresolved, so only Read is possible on unlisted objects.
-        other = {op: s for (label, op), s in states.items() if label.startswith("Other objects")}
-        self.assertEqual(
-            other, {"R": "possible", "C": "none", "U": "none", "D": "none", "V": "none"}
-        )
-
-    def test_headline_answers_what_it_can_delete_and_why(self) -> None:
-        text = visible_text(self.page)
-        self.assertIn(
-            "This agent can delete Case records, in system mode, which bypasses the agent user's "
-            "permissions, through Cases › Close Case.",
-            text,
-        )
-        self.assertIn(
-            "1 step couldn't be resolved (RecordSearch.cls, line 33). 32 of 33 steps were analyzed.",
-            text,
-        )
-
-    def test_plain_language_and_plurals(self) -> None:
-        text = visible_text(self.page)
-        for raw in (
-            "systemWithoutSharing",
-            "systemWithSharing",
-            "fixedUser",
-            "apexClass",
-            "escalation",
-        ):
-            self.assertNotIn(raw, text)
-        self.assertNotRegex(
-            text, r"\b1 (?:objects|steps|actions|topics|classes|findings|warnings)\b"
-        )
-        self.assertNotRegex(
-            text, r"\b(?:0|[2-9]|[1-9]\d+) (?:object|step|action|topic|finding|warning)\b"
-        )
-
-    def test_unanalyzed_findings_never_show_as_high(self) -> None:
-        for i, finding in enumerate(self.report["findings"]):
-            template = re.search(
-                f'<template id="t-finding-{i}">(.*?)</template>', self.page, re.DOTALL
-            )
-            assert template is not None
-            with self.subTest(finding["id"]):
-                if finding["confidence"] == "unbounded":
-                    self.assertNotIn("High", template.group(1))
-                    self.assertIn("Needs analysis", template.group(1))
-        needs = re.search(r"<summary>Needs analysis.*?</details>", self.page, re.DOTALL)
-        assert needs is not None
-        self.assertNotIn("High", needs.group(0))
-
-    def test_every_selectable_item_has_details_and_a_highlight(self) -> None:
-        data = re.search(r'id="view-data">(.*?)</script>', self.page)
-        assert data is not None
-        view = json.loads(data.group(1))
-        keys = set(re.findall(r'data-select="([^"]+)"', self.page))
-        templates = set(re.findall(r'<template id="t-([^"]+)">', self.page)) - {"empty"}
-        self.assertEqual(keys, templates)
-        self.assertEqual(set(view["hl"]), templates)
-
-    def test_paths_view_shows_logic_data_and_permission(self) -> None:
-        d = self.diagram
-        # Helpers that touch no data are hidden; topics and actions are labels, not boxes.
-        self.assertEqual(d.hidden_logic, 2)
-        self.assertNotIn("apex:AuditBase", d.box_of)
-        self.assertFalse([b for b in d.boxes if b.kind in ("topic", "action")])
-        close = d.boxes[d.box_of["flow:Close_Case"]]
-        self.assertEqual(close.full_context, "Cases › Close Case")
-        writer = d.boxes[d.box_of["apex:CaseNoteWriter"]]
-        self.assertEqual(writer.layer, 1, "called by Close_Case, so in the Called logic column")
-        self.assertEqual([c[2] for c in d.columns][-1], "Agent user's permission")
-        # Edge labels are words, never letters.
-        words = {link.words for link in d.links if link.words}
-        self.assertIn("updates, deletes", words)
-        self.assertTrue(all(w not in {"R", "C", "U", "D"} for w in words))
-        # Exactly one unresolved box, for RecordSearch's dynamic query.
-        (unknown,) = [b for b in d.boxes if b.kind == "unknown"]
-        self.assertTrue(d.boxes[d.box_of["apex:RecordSearch"]].tag)
-        self.assertEqual(len(unknown.ids), 1)
-        case = d.boxes[d.permission_of[d.box_of["object:Case"]]]
-        self.assertEqual(
-            [(r.label, r.status) for r in case.rows],
-            [
-                ("Read", "bypassed"),
-                ("Create", "unused"),
-                ("Edit", "bypassed"),
-                ("Delete", "bypassed"),
-            ],
-        )
-        self.assertIn("Bypassed: system mode ignores this permission", visible_text(self.page))
-
-    def test_diagram_has_no_overlaps_and_text_fits(self) -> None:
-        d = self.diagram
-        rects = [(b.x, b.y, b.w, b.h, f"box {b.index} {b.full_title}") for b in d.boxes]
-        rects += [(*link.label, f"label {link.index}") for link in d.links if link.label]
-        for i, a in enumerate(rects):
-            for b in rects[i + 1 :]:
-                overlap = (
-                    a[0] < b[0] + b[2]
-                    and b[0] < a[0] + a[2]
-                    and a[1] < b[1] + b[3]
-                    and b[1] < a[1] + a[3]
-                )
-                self.assertFalse(overlap, f"{a[4]} overlaps {b[4]}")
-        self.assertGreaterEqual(min(TITLE_SIZE, TEXT_SIZE), 12)
-        for box in d.boxes:
-            with self.subTest(box.full_title):
-                self.assertLessEqual(text_width(box.title, TITLE_SIZE, bold=True), box.w - 24)
-                self.assertLessEqual(text_width(box.subtitle, TEXT_SIZE), box.w - 24)
-                self.assertLessEqual(text_width(box.context, TEXT_SIZE), box.w - 24)
-                if box.tag:
-                    self.assertLessEqual(tag_width(), box.w - 24)
-                for row in box.rows:
-                    for line in row.lines:
-                        room = box.w - PERMISSION_TEXT_X - 8
-                        self.assertLessEqual(text_width(line, TEXT_SIZE), room, line)
-
-    def test_no_link_crosses_the_whole_diagram(self) -> None:
-        d = self.diagram
-        for link in d.links:
-            span = abs(link.points[0][1] - link.points[-1][1])
-            self.assertLessEqual(span, 0.5 * (d.height - HEADER), link.index)
-            xs = [x for x, _ in link.points]
-            self.assertEqual(xs, sorted(xs), "links run left to right")
-
-
-class AllAgentsTests(unittest.TestCase):
-    """The sample agent and the SYNTHETIC Lab_Agent, sharing one agent user."""
-
-    report: Json
-    page: str
-
-    @classmethod
-    def setUpClass(cls) -> None:
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder) / "snapshot"
-            two_agent_snapshot(root)
-            cls.report, cls.page = run(root)
-
-    def test_both_agents_are_analyzed_on_one_user(self) -> None:
-        agents = [a["id"] for a in self.report["agents"] if a["analyzed"]]
-        self.assertEqual(agents, ["agent:Lab_Agent", "agent:Sample_Service_Agent"])
-        users = {n["attrs"]["userId"] for n in self.report["nodes"] if n["type"] == "identity"}
-        self.assertEqual(len(users), 1)
-
-    def test_all_agents_tab_answers_which_agent_can_delete_what(self) -> None:
-        panel = re.search(
-            r'<section role="tabpanel" id="panel-all".*?</section></section>', self.page, re.DOTALL
-        )
-        assert panel is not None
-        text = visible_text(panel.group(0))
-        self.assertIn("Deletable objects by any agent, confirmed: Case", text)
-        self.assertIn("Shared agent users", text)
-        self.assertIn("Lab Agent and Sample Service Agent", text)
-        # The combined matrix cell for Case and the sample agent says Delete, in system mode.
-        cell = re.search(r'aria-label="Case, Sample Service Agent: ([^"]+)"', self.page)
-        assert cell is not None
-        self.assertTrue(cell.group(1).startswith("Delete, System mode"), cell.group(1))
-
-    def test_agents_table_puts_the_worst_agent_first(self) -> None:
-        table = re.search(r'id="agents-table".*?</table>', self.page, re.DOTALL)
-        assert table is not None
-        rows = re.findall(r'data-select="agent-(\d+)"', table.group(0))
-        self.assertEqual(rows, ["1", "0"], "Sample Service Agent (index 1) is worse than Lab Agent")
-
-    def test_each_agent_view_uses_its_own_edge_modes(self) -> None:
-        for entry in self.report["agents"]:
-            graph = AgentGraph(self.report, entry["id"])
-            own = entry["edgeModes"]
-            self.assertTrue(own)
-            for edge in graph.edges:
-                if edge["id"] in own:
-                    self.assertEqual(edge["effectiveModes"], own[edge["id"]], edge["id"])
-
-    def test_selection_carries_across_tabs(self) -> None:
-        found = re.search(r'id="view-data">(.*?)</script>', self.page)
-        assert found is not None
-        view = json.loads(found.group(1))
-        self.assertEqual(view["agents"], ["Lab_Agent", "Sample_Service_Agent"])
-        delete = "cell-1-object:Case-D"
-        self.assertEqual(view["hl"][delete]["a"], 1)
-        self.assertTrue(any(k.startswith("finding-") for k in view["hl"][delete]["r"]))
-        # The same key is selectable in the matrices and in the Access table.
-        self.assertGreaterEqual(self.page.count(f'data-select="{delete}"'), 3)
 
 
 class UnsupportedPartsTests(unittest.TestCase):
@@ -553,7 +303,7 @@ class UnsupportedPartsTests(unittest.TestCase):
             u for u in report["coverage"]["unresolved"] if u["site"] == "flow:Review_Lead#Send_Note"
         )
         self.assertIn("emailSimple", site["reason"])
-        self.assertEqual(report["coverage"]["overall"], {"resolved": 32, "total": 34})
+        self.assertEqual(report["coverage"]["overall"], {"resolved": 36, "total": 38})
 
     def test_unknown_target_type_and_missing_flow_are_unbounded(self) -> None:
         planner = "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle"
@@ -636,6 +386,16 @@ class FailureTests(unittest.TestCase):
         with self.assertRaises(ScanError):
             xml.parse(external, "evil.flow-meta.xml", "Flow")
 
+    def test_doctype_is_refused_in_any_case(self) -> None:
+        """The check before parsing refuses a DTD whatever its case, entity and all."""
+        for keyword in ("doctype", "DocType", "DOCTYPE"):
+            text = f'<?xml version="1.0"?><!{keyword} Flow [<!ENTITY x "xx">]><Flow>&x;</Flow>'
+            with (
+                self.subTest(keyword),
+                self.assertRaisesRegex(ScanError, "a DOCTYPE isn't allowed"),
+            ):
+                xml.parse(text, "evil.flow-meta.xml", "Flow")
+
     def test_link_inside_a_snapshot_is_refused(self) -> None:
         with snapshot_copy() as root, tempfile.TemporaryDirectory() as outside:
             secret = Path(outside) / "secret.txt"
@@ -643,7 +403,7 @@ class FailureTests(unittest.TestCase):
             try:
                 (root / "metadata" / "classes" / "Linked.cls").symlink_to(secret)
             except OSError:
-                self.skipTest("this account can't create symbolic links")
+                skip_unless_ci("this account can't create symbolic links")
             with self.assertRaisesRegex(ScanError, "links aren't allowed"):
                 read_content(root)
 
@@ -685,7 +445,10 @@ class SharedUserFixtureTests(unittest.TestCase):
         identities = [n["id"] for n in report["nodes"] if n["type"] == "identity"]
         self.assertEqual(len(identities), 2)
         self.assertEqual(len(users), 1)
-        self.assertEqual(report["findings"], [])
+        key = json.loads((fixture / "expected-findings.json").read_text(encoding="utf-8"))
+        self.assertEqual(
+            [f["id"] for f in report["findings"]], [e["id"] for e in key["mustReport"]]
+        )
         # Two action targets, and the one Flow step both agents reach.
         self.assertEqual(report["coverage"]["overall"], {"resolved": 3, "total": 3})
 

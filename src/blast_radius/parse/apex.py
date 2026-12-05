@@ -545,6 +545,38 @@ def _query_mode(text: str) -> str:
     return "none"
 
 
+# The source token behind each explicit access mode, as the parser read it.
+_MODE_TOKENS = {
+    "user": r"\bWITH\s+USER_MODE\b|\bas\s+user\b|\bAccessLevel\s*\.\s*USER_MODE\b",
+    "system": r"\bWITH\s+SYSTEM_MODE\b|\bas\s+system\b|\bAccessLevel\s*\.\s*SYSTEM_MODE\b",
+    "securityEnforced": r"\bWITH\s+SECURITY_ENFORCED\b",
+}
+# How far below a site's first line its mode token may sit (a multi-line query).
+_TOKEN_REACH = 30
+
+
+def _mode_tokens(sites: list[Json], lines: list[str]) -> None:
+    """Give each data site the token that set its mode and that token's line.
+
+    A site with no explicit mode, or whose token sits in a string built elsewhere,
+    keeps its own line and no token.
+    """
+    for site in sites:
+        if site["kind"] != "data":
+            continue
+        site["modeToken"], site["modeLine"] = None, site["line"]
+        pattern = _MODE_TOKENS.get(site["mode"])
+        if pattern is None:
+            continue
+        start = site["line"] - 1
+        for number in range(start, min(start + _TOKEN_REACH, len(lines))):
+            match = re.search(pattern, lines[number], re.IGNORECASE)
+            if match:
+                site["modeToken"] = " ".join(match.group(0).split())
+                site["modeLine"] = number + 1
+                break
+
+
 def _endpoint(value: str) -> str:
     if value.lower().startswith("callout:"):
         name = re.split(r"[/?]", value[len("callout:") :], maxsplit=1)[0]
@@ -589,6 +621,7 @@ def parse_class(name: str, source: str, known: dict[str, str]) -> Json:
         }
     )
     sites = parsed.sites()
+    _mode_tokens(sites, source.splitlines())
     for node in tree.root_node.children:
         if node is not top and (node.type == "ERROR" or node.is_missing):
             sites.append({"kind": "parseError", "line": _line(node)})

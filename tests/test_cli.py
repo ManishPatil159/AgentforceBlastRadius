@@ -36,8 +36,27 @@ class CommandLineTests(unittest.TestCase):
             self.assertEqual(code, EXIT_OK)
             self.assertTrue((out / REPORT_HTML).is_file())
             self.assertTrue((out / REPORT_JSON).is_file())
-        self.assertIn("findings from rules R1, R2.", stdout)
-        self.assertIn("Coverage: 32 of 33 sites resolved.", stdout)
+        self.assertIn("findings from rules R1, R2, R3, R6, R7, R8.", stdout)
+        self.assertIn("Coverage: 36 of 37 sites resolved.", stdout)
+        self.assertIn("R4 needs config; R5 needs config", stdout)
+
+    def test_config_runs_r4_and_r5(self) -> None:
+        config = SNAPSHOT.parent / "blast-radius.config.json"
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "out"
+            code, stdout, _ = run_cli(
+                "scan",
+                "--snapshot",
+                str(SNAPSHOT),
+                "--out",
+                str(out),
+                "--as-of",
+                "2026-12-01",
+                "--config",
+                str(config),
+            )
+        self.assertEqual(code, EXIT_OK)
+        self.assertIn("R4 found 1; R5 found 3", stdout)
 
     def test_failed_scan_exits_1_logs_to_stderr_and_writes_nothing(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

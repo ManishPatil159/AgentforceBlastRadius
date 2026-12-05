@@ -4,7 +4,31 @@ All notable changes to this project are documented here. Output schema changes a
 
 ## Unreleased
 
+### Changed
+- **Output schema `0.2.0`** (unreleased draft):
+  - Edges: `modeReason` (`code`, `token`, `line`) replaces `modeRule`; the schema rejects `modeRule` and any code outside the enum (D-036).
+  - New top-level `agentUsers` (per agent user: agents, grants, every way each grant is used, and the least-privilege diff) and `map` (the org map's layout and text, D-032).
+  - `scope.rules` lists every rule with `found`, `nothingFound` or `needsConfig`; `scope.config` says whether a config was given. `rulesEvaluated` and `rulesNotEvaluated` follow it.
+  - `snapshot.synthetic` lists made-up demo components; the manifest gains an optional `synthetic` field.
+  - `fix.permissionDiff` is filled for R3; reach gains `send` entries for outbound calls (basis `escalation`).
+  - Identity node `attrs` gain `fieldAccess`.
+- **Report rebuilt as one page** (D-032): headline, key figures, a bar of data connections by mode, the org map (Agent → Logic → Data → the agent user's permission), agent buttons, "Show only" filters, a details drawer (selecting a box traces it and opens its details; each box also has an info button with a 44 px hit area), hops where one agent's line crosses another's trunk, and "Fix these first". The theme toggle is in the header; the toolbar stays on one line at 1440 px; boxes are wide enough that labels aren't cut off; the page follows `hashchange`. Light by default, dark as an option; theme, selection and filters are kept in the URL hash, and `#view=map` shows the map alone. The tabs, access matrix and agent picker are gone. The CSP, escaping and offline rules are unchanged. Both themes pass WCAG AA.
+- Agent buttons fit on one line at 1440 px with short subtitles ("2 actions · shared user"); every agent on a shared agent user is marked shared, in its box and its button. R8 says "the other" and "both" for two agents.
+- The Read glyph's pupil is filled on the map as in the legend: both style the operation glyphs with one pair of rules. A Playwright test checks in Chrome, in both themes, that every glyph shape is visible (D-037; `playwright` is a dev dependency).
+- A commit-msg hook rejects messages with a `Co-Authored-By` trailer; `pre-commit install` installs it.
+- Showcase: eight screenshots (map, Case selected, Lab Agent traced, "Leaves the org" filter; light and dark). The README shows the light map.
+
 ### Added
+- Round 3 accuracy (D-033):
+  - Rules **R3–R8** and the least-privilege diff per agent user. R3 is keyed per agent user (one finding per user and object, listing its agents; an unused View All is part of it), and every finding gains an `agents` list.
+  - `logic.json` holds only `modeReason` for each data site, no raw `mode` or `modeRule`; the graph takes a site's modes from it. For the sample's agent user: keep Case, Contact and Lead Read; remove Account Read, Agent_Audit__c Read and View All, and Case Create, Edit and Delete (removing Case Edit and Delete doesn't stop the system-mode steps).
+  - Permission states show every way a grant is used, for example "User mode ×1 · bypassed ×4".
+  - Explanations, box labels and drawers say whether system-mode code runs with or without sharing.
+  - A finding that depends on an unverified assumption is at most `inferred`.
+  - R6: CustomerLookup reads Contact in system mode without sharing and calls Billing_API: high. R7 and R1: an unresolved system-mode read of any object is high.
+  - `--config` reads `blast-radius.config.json` for R4 and R5; without it they report "needs config". Suppressions and `redact: true` fail the scan; `failOn` warns (D-034). The sample config also marks `Contact.National_ID__c` sensitive.
+  - Answer key version 3: every finding with its severity and confidence, for all three agents, and the expected diff; the test fails on any difference.
+- SYNTHETIC demo data in the sample snapshot (D-035): `Lab_Agent` on the same agent user, `Order_Help_Agent` on its own user with `Order_Help_Access` and the user-mode Flow `Get_Order_Status`.
 - Pre-push hygiene pass (no feature changes):
   - Quality gates, the same locally and in CI (D-029): ruff with the S, B, C90 (max complexity 10) and SIM rules, `mypy --strict` on all code, import-linter contracts for module boundaries, vulture, gitleaks with Salesforce org-ID and agent-username rules, an identifier check, pip-audit, CodeQL and Dependabot. Pre-commit hooks run from `uv.lock` and install nothing of their own.
   - CI on Python 3.11–3.13, Linux and Windows, with branch coverage of at least 85%.

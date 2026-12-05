@@ -4,6 +4,8 @@ How to build the synthetic sample org in a Salesforce **Developer Edition** org,
 
 Everything here is **synthetic**. Never use an employer's or client's org, and never use real people's data.
 
+The committed snapshot also holds two agents that were never in any org, `Lab_Agent` and `Order_Help_Agent`, marked SYNTHETIC: see `samples/vulnerable-org/synthetic/README.md` (D-035). Nothing in this guide deploys them.
+
 **Who does what.** The project's scripts are read-only against the org: they only run `sf data query` against user and permission objects, and `sf project retrieve start`. **You run every step that changes the org, by hand:** deploys, permission assignments, agent setup, record creation, trace flags and agent conversations.
 
 Steps marked **[verify in the UI]** describe Salesforce UI that could not be checked against an official page when this was written. If the UI differs, follow the **required outcome**, then correct this file.

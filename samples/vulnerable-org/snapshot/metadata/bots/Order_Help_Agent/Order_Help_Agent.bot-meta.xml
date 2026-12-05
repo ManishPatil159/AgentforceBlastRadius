@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Bot xmlns="http://soap.sforce.com/2006/04/metadata">
+    <agentType>EinsteinServiceAgent</agentType>
+    <botUser>order-agent-user@example.invalid</botUser>
+    <description>SYNTHETIC (blast-radius demo data, never deployed or retrieved).</description>
+    <label>Order Help Agent</label>
+    <type>ExternalCopilot</type>
+</Bot>
