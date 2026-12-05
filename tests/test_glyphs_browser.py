@@ -5,7 +5,7 @@ in one colour per glyph. A shape with neither a stroke nor a fill (an empty outl
 as the map's pupil once was) fails here, which a CSS text check can't catch.
 
 Uses Playwright with the installed Chrome (found like scripts/build_showcase.py
-finds it); it skips when Chrome isn't installed.
+finds it); it skips when Chrome isn't installed, and fails instead in CI.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from build_showcase import find_chrome
+from conftest import skip_unless_ci
 
 from blast_radius.pipeline import REPORT_HTML, scan
 
@@ -35,7 +36,7 @@ class GlyphRenderingTests(unittest.TestCase):
         try:
             chrome = find_chrome(None)
         except SystemExit as missing:
-            raise unittest.SkipTest(f"no Chrome for the browser check: {missing}") from None
+            skip_unless_ci(f"no Chrome for the browser check: {missing}")
         with tempfile.TemporaryDirectory() as out:
             scan(SNAPSHOT, Path(out), "2026-12-01")
             done = subprocess.run(  # noqa: S603 - this interpreter, a fixed script, a local file

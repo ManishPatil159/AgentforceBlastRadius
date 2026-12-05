@@ -24,6 +24,8 @@ def parse(text: str, path: str, root_tag: str) -> Element:
         remove_pis=True,
         encoding="utf-8",  # the text checked below is the text parsed
     )
+    # Case-insensitive: "<!doctype" is refused too. lxml would reject it as invalid XML
+    # anyway, but nothing with a DTD should ever reach the parser.
     if re.search("<!DOCTYPE", text, re.IGNORECASE):
         raise ScanError(f"{path}: a DOCTYPE isn't allowed")
     try:

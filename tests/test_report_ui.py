@@ -6,7 +6,6 @@ so most checks read that; the rest read the HTML the scan writes.
 
 from __future__ import annotations
 
-import html
 import itertools
 import json
 import re
@@ -14,6 +13,8 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+
+from page_html import Element, parse, visible_text
 
 from blast_radius.pipeline import REPORT_HTML, scan
 from blast_radius.report.html import _CSS, ICONS
@@ -49,23 +50,18 @@ def found(pattern: str, text: str, flags: int = 0) -> re.Match[str]:
     return match
 
 
-def visible_text(page: str) -> str:
-    text = re.sub(r"<script\b.*?</script>", " ", page, flags=re.DOTALL)
-    text = re.sub(r"<style\b.*?</style>", " ", text, flags=re.DOTALL)
-    text = re.sub(r"<[^>]+>", " ", text)
-    return html.unescape(re.sub(r"\s+", " ", text))
-
-
 class MapLayoutTests(unittest.TestCase):
     """C4: columns, ordering, ports, and the crossing count."""
 
     report: Json
     map: Json
     page: str
+    doc: Element
 
     @classmethod
     def setUpClass(cls) -> None:
         cls.report, cls.page = scan_sample()
+        cls.doc = parse(cls.page)
         cls.map = cls.report["map"]
 
     def test_crossings_do_not_increase(self) -> None:
@@ -197,12 +193,22 @@ class MapLayoutTests(unittest.TestCase):
 class PageTests(unittest.TestCase):
     report: Json
     page: str
+    doc: Element
     map: Json
 
     @classmethod
     def setUpClass(cls) -> None:
         cls.report, cls.page = scan_sample()
+        cls.doc = parse(cls.page)
         cls.map = cls.report["map"]
+
+    def script(self) -> str:
+        """The page's own script: the one script element without attributes."""
+        return next(s for s in self.doc.find_all("script") if not s.attrs).text()
+
+    def view_ids(self) -> list[str]:
+        ids: list[str] = json.loads(self.doc.find("script", id="view-data").text())["ids"]
+        return ids
 
     def test_headline_and_key_figures(self) -> None:
         self.assertEqual(
@@ -225,7 +231,7 @@ class PageTests(unittest.TestCase):
         self.assertNotIn("tabpanel", self.page)
 
     def test_toolbar_has_agents_filters_legend_and_theme(self) -> None:
-        picks = re.findall(r'data-pick="(-?\d+)"', self.page)
+        picks = [b for b in self.doc.find_all("button") if "data-pick" in b.attrs]
         self.assertEqual(len(picks), 1 + len(self.map["agents"]))
         text = visible_text(self.page)
         for label in (
@@ -247,17 +253,17 @@ class PageTests(unittest.TestCase):
             "Permission applies",
         ):
             self.assertIn(word, text)
-        self.assertIn('id="theme"', self.page)
+        self.doc.find(id="theme")
         self.assertIn("Showing every path in the org.", text)
 
     def test_agent_buttons_have_badges_worst_first(self) -> None:
         agents = self.map["agents"]
+        buttons = [
+            b for b in self.doc.find_all("button", class_="agent-btn") if "all" not in b.classes
+        ]
+        self.assertEqual([b.find("span", class_="av").text() for b in buttons], ["LA", "SS", "OH"])
         self.assertEqual(
-            [
-                a["button"]["badge"]
-                for a in sorted(agents, key=lambda a: self.page.index(f">{a['title']}<"))
-            ],
-            ["LA", "SS", "OH"],
+            [b.find("span", class_="t").text() for b in buttons], [a["title"] for a in agents]
         )
         subs = {a["id"]: a["button"]["sub"] for a in agents}
         self.assertEqual(subs["agent:Lab_Agent"], "2 actions · shared user")
@@ -284,7 +290,7 @@ class PageTests(unittest.TestCase):
             text = max(text_width(title, 13, True), text_width(sub, 11))
             return 2 + (7 + 30 + 8 if badge else 14) + text + 12
 
-        all_sub = found(r'data-pick="-1".*?<span class="s">([^<]*)</span>', self.page).group(1)
+        all_sub = self.doc.find("button", data_pick="-1").find("span", class_="s").text()
         buttons = [agent_button("All agents", all_sub, False)]
         buttons += [agent_button(a["title"], a["button"]["sub"], True) for a in self.map["agents"]]
         agents = sum(buttons) + gap * (len(buttons) - 1)
@@ -298,30 +304,29 @@ class PageTests(unittest.TestCase):
         self.assertNotIn("overflow", found(r"\.agents\{([^}]*)\}", _CSS).group(1))
 
     def test_every_box_has_a_drawer_with_why_evidence_permission_and_fix(self) -> None:
-        ids = json.loads(found(r'id="view-data">(.*?)</script>', self.page).group(1))["ids"]
-        for k, node in enumerate(ids):
+        for k, node in enumerate(self.view_ids()):
             with self.subTest(node):
-                template = found(rf'<template id="d-{k}">(.*?)</template>', self.page, re.DOTALL)
-                assert template is not None
-                body = template.group(1)
-                self.assertIn('class="kind"', body)
-                self.assertIn("<h3>WHY</h3>", body)
-                self.assertTrue("<h3>FIX</h3>" in body or 'class="nofix"' in body)
-                self.assertIn(f'data-n="{k}"', self.page)
+                template = self.doc.find("template", id=f"d-{k}")
+                headings = [h.text() for h in template.find_all("h3")]
+                self.assertTrue(template.find_all(class_="kind"))
+                self.assertIn("WHY", headings)
+                self.assertTrue("FIX" in headings or template.find_all(class_="nofix"))
+                self.doc.find(data_n=str(k))
 
     def test_a_box_and_its_info_button_both_trace_and_open_details(self) -> None:
-        boxes = re.findall(r'<div class="box \w+" id="n-(\d+)" data-n="\d+">(.*?)</div>', self.page)
-        ids = json.loads(found(r'id="view-data">(.*?)</script>', self.page).group(1))["ids"]
-        self.assertEqual(len(boxes), len(ids))
-        for k, body in boxes:
+        boxes = self.doc.find_all("div", class_="box")
+        self.assertEqual(len(boxes), len(self.view_ids()))
+        for box in boxes:
+            k = box.attrs["data-n"]
             with self.subTest(box=k):
-                self.assertEqual(body.count(f'data-hit="{k}"'), 1)
-                self.assertEqual(body.count(f'data-info="{k}"'), 1)
-                self.assertRegex(body, rf'data-info="{k}"[^>]*aria-label="Details: ')
+                self.assertEqual(box.attrs["id"], f"n-{k}")
+                self.assertEqual(len(box.find_all("button", data_hit=k)), 1)
+                info = box.find("button", data_info=k)
+                self.assertTrue(info.attrs["aria-label"].startswith("Details: "))
         # Every permission box has an info button too, for its data box.
-        for k in re.findall(r'<div class="perm" id="p-(\d+)"', self.page):
-            self.assertIn(f'data-info="{k}"', self.page)
-        script = found(r"<script>(.*?)</script>", self.page, re.DOTALL).group(1)
+        for perm in self.doc.find_all("div", class_="perm"):
+            self.assertTrue(perm.find_all("button", data_info=perm.attrs["data-p"]))
+        script = self.script()
         start = script.index("A box traces its lineage and opens its details")
         hit = script[start : script.index('all("[data-info]")', start)]
         self.assertIn("{ sel: k, info: k }", hit)
@@ -331,19 +336,17 @@ class PageTests(unittest.TestCase):
         rule = found(r"\.info\{([^}]*)\}", _CSS).group(1)
         self.assertIn("width:44px", rule)
         self.assertIn("height:44px", rule)
-        self.assertIn('<span class="ic">', self.page)
+        self.assertTrue(self.doc.find_all("span", class_="ic"))
 
     def test_toolbar_stays_on_one_line(self) -> None:
         self.assertIn("flex-wrap:nowrap", found(r"\.toolbar\{([^}]*)\}", _CSS).group(1))
 
     def test_hash_changes_update_the_page(self) -> None:
-        script = found(r"<script>(.*?)</script>", self.page, re.DOTALL).group(1)
-        self.assertIn('addEventListener("hashchange"', script)
+        self.assertIn('addEventListener("hashchange"', self.script())
 
     def test_theme_toggle_is_in_the_header(self) -> None:
-        header = found(r"<header.*?</header>", self.page, re.DOTALL).group(0)
-        self.assertIn('id="theme"', header)
-        self.assertEqual(self.page.count('id="theme"'), 1)
+        theme = self.doc.find(id="theme")  # exactly one
+        self.assertIn("header", [a.tag for a in theme.ancestors()])
 
     def test_drawer_says_which_sharing_applies(self) -> None:
         details = self.map["details"]
@@ -394,7 +397,9 @@ class PageTests(unittest.TestCase):
                 "Give Lab Agent its own user",
             ],
         )
-        goes = [int(k) for k in re.findall(r'data-go="(-?\d+)"', self.page)]
+        goes = [
+            int(b.attrs["data-go"]) for b in self.doc.find_all("button") if "data-go" in b.attrs
+        ]
         self.assertEqual(len(goes), 5)
         self.assertTrue(all(k >= 0 for k in goes))
 
@@ -413,8 +418,7 @@ class PageTests(unittest.TestCase):
         for box in self.map["logic"]:
             self.assertRegex(box["modeText"], r"system|user mode|unverified|runtime|resolved|mixed")
         # The lines draw no text of their own.
-        svg = found(r'<svg class="lines".*?</svg>', self.page, re.DOTALL).group(0)
-        self.assertNotIn("<text", svg)
+        self.assertFalse(self.doc.find("svg", class_="lines").find_all("text"))
 
     def test_every_operation_has_an_icon(self) -> None:
         self.assertEqual(set(ICONS), {"R", "C", "U", "D", "send"})
@@ -424,11 +428,13 @@ class PageTests(unittest.TestCase):
 
         tests/test_glyphs_browser.py checks in a browser that each shape is visible.
         """
-        shapes = {tag for icon in ICONS.values() for tag in re.findall(r"<(\w+)", icon)}
+        shapes = {
+            e.tag for icon in ICONS.values() for e in parse(icon).iter() if e.tag != "#document"
+        }
         self.assertEqual(shapes, {"path", "circle"})
-        self.assertIn('class="pupil"', ICONS["R"])
-        self.assertEqual(self.page.count('<svg class="op glyph"'), len(ICONS))
-        self.assertIn('<g class="glyph" transform="translate(1 1)">', self.page)
+        self.assertTrue(parse(ICONS["R"]).find_all("circle", class_="pupil"))
+        self.assertEqual(len(self.doc.find_all("svg", class_="glyph")), len(ICONS))
+        self.assertTrue(self.doc.find_all("g", class_="glyph"))
 
 
 class ThemeTests(unittest.TestCase):

@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import html
 import json
 import re
 import shutil
@@ -21,6 +20,8 @@ from typing import Any
 from unittest import mock
 
 import build_sample_snapshot
+from conftest import skip_unless_ci
+from page_html import parse
 
 from blast_radius.common import ScanError, canonical_json
 from blast_radius.extract.snapshot import content_hash, file_counts, read_content
@@ -214,13 +215,14 @@ class PageSecurityTests(unittest.TestCase):
         cls.page = run(SNAPSHOT)[1]
 
     def test_policy_allows_only_this_pages_script_and_style(self) -> None:
-        policy = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', self.page)
-        assert policy is not None
-        rules = dict(part.strip().split(" ", 1) for part in policy.group(1).split(";"))
+        doc = parse(self.page)
+        policy = doc.find("meta", http_equiv="Content-Security-Policy").attrs["content"]
+        rules = dict(part.strip().split(" ", 1) for part in policy.split(";"))
         self.assertEqual(rules["default-src"], "'none'")
         self.assertEqual(rules["connect-src"], "'none'")
-        scripts = re.findall(r"<script>(.*?)</script>", self.page, re.DOTALL)
-        styles = re.findall(r"<style>(.*?)</style>", self.page, re.DOTALL)
+        # The page's own script and style: the elements without attributes.
+        scripts = [e.text() for e in doc.find_all("script") if not e.attrs]
+        styles = [e.text() for e in doc.find_all("style") if not e.attrs]
         self.assertEqual(len(scripts), 1)
         self.assertEqual(len(styles), 1)
 
@@ -281,14 +283,6 @@ def xml_escape(text: str) -> str:
     return (
         text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
     )
-
-
-def visible_text(page: str) -> str:
-    """The text a reader can see, including the inspector templates, without scripts."""
-    text = re.sub(r"<script\b.*?</script>", " ", page, flags=re.DOTALL)
-    text = re.sub(r"<style\b.*?</style>", " ", text, flags=re.DOTALL)
-    text = re.sub(r"<[^>]+>", " ", text)
-    return html.unescape(re.sub(r"\s+", " ", text))
 
 
 class UnsupportedPartsTests(unittest.TestCase):
@@ -392,6 +386,16 @@ class FailureTests(unittest.TestCase):
         with self.assertRaises(ScanError):
             xml.parse(external, "evil.flow-meta.xml", "Flow")
 
+    def test_doctype_is_refused_in_any_case(self) -> None:
+        """The check before parsing refuses a DTD whatever its case, entity and all."""
+        for keyword in ("doctype", "DocType", "DOCTYPE"):
+            text = f'<?xml version="1.0"?><!{keyword} Flow [<!ENTITY x "xx">]><Flow>&x;</Flow>'
+            with (
+                self.subTest(keyword),
+                self.assertRaisesRegex(ScanError, "a DOCTYPE isn't allowed"),
+            ):
+                xml.parse(text, "evil.flow-meta.xml", "Flow")
+
     def test_link_inside_a_snapshot_is_refused(self) -> None:
         with snapshot_copy() as root, tempfile.TemporaryDirectory() as outside:
             secret = Path(outside) / "secret.txt"
@@ -399,7 +403,7 @@ class FailureTests(unittest.TestCase):
             try:
                 (root / "metadata" / "classes" / "Linked.cls").symlink_to(secret)
             except OSError:
-                self.skipTest("this account can't create symbolic links")
+                skip_unless_ci("this account can't create symbolic links")
             with self.assertRaisesRegex(ScanError, "links aren't allowed"):
                 read_content(root)
 

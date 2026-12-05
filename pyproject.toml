@@ -67,6 +67,8 @@ max-complexity = 10
 # so they put src/ on the path before importing the package.
 "src/blast_radius/cli.py" = ["T201"]
 "scripts/**" = ["T201", "E402", "D"]
+# vulture's whitelist names methods as bare expressions, by design.
+"tests/vulture_whitelist.py" = ["B018"]
 # The runtime-context pre-check builds read-only SOQL from values it validates first:
 # --agent against an API-name pattern, every Id through _ids(). It runs sf with an
 # argument list, never a shell.
@@ -148,7 +150,8 @@ exhaustive = false
 [tool.vulture]
 paths = ["src", "tests", "scripts", "samples/runtime-context-probe/scripts"]
 min_confidence = 60
-# pytest finds these by name.
+# pytest finds these by name. Methods that only a library calls are listed per class
+# in tests/vulture_whitelist.py.
 ignore_names = ["pytest_addoption", "pytest_configure", "no_network"]
 
 # The Apex grammar has no release with Python bindings, so it is pinned to one commit
