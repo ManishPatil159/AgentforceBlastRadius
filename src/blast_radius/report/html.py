@@ -530,7 +530,7 @@ class _Page:
 
     def header(self) -> str:
         snapshot = self.report["snapshot"]
-        where = "Local snapshot" if snapshot["source"] == "local" else "Org snapshot"
+        where = "Extracted snapshot" if snapshot["source"] == "org" else "Snapshot"
         return (
             '<header class="top"><div class="bar"><div class="brand">'
             f'{LOGO}<span class="name">blast radius</span><span class="for">for Agentforce</span></div>'

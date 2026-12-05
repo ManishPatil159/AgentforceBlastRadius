@@ -117,6 +117,7 @@ source_modules = [
     "blast_radius.cli",
     "blast_radius.common",
     "blast_radius.pipeline",
+    "blast_radius.org_snapshot",
     "blast_radius.scrub",
     "blast_radius.parse",
     "blast_radius.graph",
@@ -124,6 +125,9 @@ source_modules = [
     "blast_radius.report",
 ]
 forbidden_modules = ["subprocess", "socket", "http", "urllib", "ssl"]
+# These modules may call extract, which runs `sf`; they may not import these modules
+# themselves.
+allow_indirect_imports = "True"
 # scrub decodes percent-encoded text with urllib.parse only.
 ignore_imports = ["blast_radius.scrub -> urllib"]
 
@@ -138,7 +142,8 @@ name = "Stages depend downward: report > rules > graph > parse > extract"
 type = "layers"
 layers = [
     "blast_radius.cli",
-    "blast_radius.pipeline",
+    # org_snapshot builds a snapshot from an org with extract and parse; pipeline scans it.
+    "blast_radius.pipeline | blast_radius.org_snapshot",
     "blast_radius.report",
     "blast_radius.rules",
     "blast_radius.graph",

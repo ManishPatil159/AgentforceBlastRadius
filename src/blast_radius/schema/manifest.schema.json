@@ -7,10 +7,17 @@
   "properties": {
     "snapshotFormat": {"const": 1},
     "toolVersion": {"type": "string"},
+    "sfCliVersion": {
+      "type": "string",
+      "description": "Only in an extracted snapshot: the Salesforce CLI that wrote it, as `sf version` reports it."
+    },
     "orgId": {"type": "string"},
     "apiVersion": {"type": "string", "pattern": "^\\d+\\.0$"},
     "extractedAt": {"type": "string", "description": "The only volatile field. It is excluded from every hash."},
-    "source": {"enum": ["org", "local"]},
+    "source": {
+      "description": "How the snapshot was made: written by the extractor (org) or assembled from files (local).",
+      "enum": ["org", "local"]
+    },
     "fileCounts": {
       "type": "object",
       "additionalProperties": false,
@@ -22,7 +29,7 @@
       "type": "array",
       "items": {"type": "string", "pattern": "^(agent|flow|apex):[A-Za-z][A-Za-z0-9_]*$"},
       "uniqueItems": true,
-      "description": "Only in a snapshot built from local files: node IDs of made-up demo components. The report labels them SYNTHETIC."
+      "description": "Node IDs of made-up demo components, such as the sample's SYNTHETIC agents. The report labels them SYNTHETIC."
     }
   }
 }

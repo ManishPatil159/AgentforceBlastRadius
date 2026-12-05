@@ -182,7 +182,7 @@ Short decision records. Each one names the concrete problem it solves today. All
 - **Problem:** both are common reflexes for "graph + AI" tools. Neither solves a problem we have.
 - **Decision:**
   - **No vector database:** similarity search is approximate, which conflicts with determinism (§2.2) and with the over-estimate rule.
-  - **No graph database:** the graph is rebuilt per scan, scoped to agents, and small. The questions are fixed (reach, why, diff), and an in-memory search answers them fast. A database would add an install, a service or engine, ordering risk, and nothing worth keeping between runs.
+  - **No graph database:** the graph is rebuilt per scan, scoped to agents, and small. The questions are fixed (reach, why, diff; 0.1.0 answers reach and why in its report, and the `reach`, `why` and `diff` commands are Planned), and an in-memory search answers them fast. A database would add an install, a service or engine, ordering risk, and nothing worth keeping between runs.
 - **When to revisit:** history across many scans or orgs, user-written ad-hoc queries, or graphs that don't fit in memory. Even then, add an **optional export** (for example CSV for Neo4j import), not a database engine.
 
 ## D-014 Permission sets are facts, not graph nodes; the least-privilege diff keeps permissions when unsure (rev 15)
@@ -311,7 +311,7 @@ Short decision records. Each one names the concrete problem it solves today. All
   - **Fixed exclusion rule (rev 14):** the sample scrub removes `genAiPlannerBundles/*/localActions/*/*/{input,output}/schema.json` and logs the rule, the count and every removed file (D-026). It isn't configurable. It is kept apart from the replacement logic, so `--redact` never drops files, and the fixtures keep theirs. Nothing is removed unless the whole scrub succeeds.
 
 ## D-025 Standard Salesforce permission sets get "unassign or replace" fixes (rev 11)
-- **Status:** accepted (2026-11-29). Implemented in Milestone 6.
+- **Status:** superseded by D-043 (2026-12-05) for severity and fix text; the definition of a standard set stands.
 - **Problem:** standard Salesforce permission sets can't be edited. Advice such as "remove permission X from it" can't be followed.
 - **Decision:**
   - **Definition:** no namespace, `IsCustom = false`, and not owned by a profile. Profile-owned sets follow the profile rule instead (ARCHITECTURE §2.5).
@@ -428,3 +428,51 @@ Short decision records. Each one names the concrete problem it solves today. All
   - The channel search runs at most `LOCAL_PASSES` passes, like the row swaps.
   - Up to `TRIAL_SEARCH_MAX` (24) data lines, row-swap trials search the channels, as before; up to `LOCAL_SEARCH_MAX` (80), trials keep the first channel order and the search runs once at the end; a bigger map keeps its barycenter order. The sample (16 lines) lays out exactly as before.
   - A sample scan takes about 0.4 s; the 200-box org lays out in about 0.4 s. `tests/test_performance.py` holds them under 2 s and 5 s.
+
+## D-040 One read-only `sf` runner with an allow-list
+- **Status:** accepted (2026-12-05).
+- **Problem:** `blast-radius extract` runs the Salesforce CLI against a real org. The project's first rule is read-only against orgs, and a settings deny-list only guards Claude Code's own shell, not the tool's code. `sf org display --verbose` prints an auth URL (a secret), and `sf data query --query` would put SOQL on a `cmd.exe` command line on Windows, where `sf` is a `.cmd` script.
+- **Decision:** every `sf` call goes through `Sf.run` (or `Sf.cli_version`) in `extract/sf.py`, which checks the command and its flags against `ALLOWED_COMMANDS` before any process starts, and raises `ReadOnlyViolation` otherwise. The allow-list is:
+  - `org display` (`--target-org`): the org ID, API version and connection status;
+  - `data query` (`--target-org`, `--file`);
+  - `project retrieve start` (`--target-org`, `--manifest`, `--output-dir`): a package.xml into a temporary SFDX project;
+  - `version` (no flags, no org), for the manifest's `sfCliVersion`. It is local and never contacts an org; added with the human's approval (2026-12-05), since no other allowed command reports the CLI version.
+
+  Every other command targets the org the human named. The runner adds `--json` and runs `sf` as an argument list with no shell and no stdin. Every flag value must match a small character set with no shell metacharacters and may not start with `-`. SOQL goes in a temporary file. Every path flag and working folder must be inside the system's temporary folder. `SF_DISABLE_TELEMETRY` and `SF_SKIP_NEW_VERSION_CHECK` are set: otherwise `sf` starts detached background processes that inherit the working folder, which kept the temporary project locked on Windows, and it would send usage data about the run (SOURCES C27). Tests check that write commands, unknown flags, unsafe values and paths outside the temporary folder never reach the transport. Tests use a fake transport that answers from recorded, SYNTHETIC JSON.
+- **Also:** import-linter's "only extract and ai run subprocesses" contract now allows indirect imports, so `cli` (and later `pipeline`) may call `extract`; they still may not import `subprocess` themselves.
+
+## D-041 Records in chunks; a result cut short is split, never kept
+- **Status:** accepted (2026-12-05).
+- **Problem:** `sf data query` fetches at most its configured record limit (`org-max-query-limit`) and, past it, only warns: the JSON still says `status: 0`, with `totalSize` larger than the rows returned (SOURCES C27). A large org's permission rows can pass that limit (one profile-owned set on the sample org has 678 field permissions), and a list of IDs in one query has no fixed bound.
+- **Decision:** queries filtered by IDs run with at most `CHUNK` (100) IDs each. Every result must say `done: true` with `totalSize` equal to the rows returned. If not, the chunk is split in two and retried, down to one ID; if one ID's rows still don't fit, extraction fails, naming the query and the setting to raise. Rows keep only the fields docs/SNAPSHOT.md lists, duplicates are dropped, and rows are sorted by their canonical JSON, so the same org gives byte-identical record files.
+- **Not done:** Bulk API export (out of scope for v0.1).
+
+## D-042 Metadata retrieved round by round, from the agents to everything they reach
+- **Status:** accepted (2026-12-05).
+- **Problem:** the scan needs each agent's version and planner bundle, and the source of every Flow and Apex class the agent can reach, however deep. A call to a class that isn't in the snapshot isn't followed (the scan's known gap for managed classes), so a snapshot missing an owned class would under-report reach. Retrieving everything would be simpler but is unbounded in a large org, and `PermissionSet` metadata isn't read at all.
+- **Decision:** `org_snapshot.py` retrieves in rounds, each a `sf project retrieve start --manifest` of the new components into a fresh temporary SFDX project (at most 200 components per retrieve):
+  1. `Bot` for the chosen agents; then the `GenAiPlannerBundle` each active `BotVersion` names.
+  2. The Flows and Apex classes the agents' actions target (read with the scan's own parser, `parse_agents`).
+  3. What those call: each Flow's subflows and Apex actions (the scan's `parse_logic`), and every org class whose name appears as an identifier anywhere in a retrieved class. Matching identifiers rather than parsed calls can only retrieve more.
+  4. A class that can have subclasses or implementations (`interface`, `abstract` or `virtual` anywhere in its source) makes every class the org owns retrieved once: a call through it may run any descendant, and descendants name their parent, not the other way round. `ApexTypeImplementor` was considered: it covers interfaces only, not subclasses, and its reference says it can return nothing before compilation.
+  5. Repeat until no new name turns up, at most `MAX_ROUNDS` (30); past that the extraction fails.
+
+  Only components the org owns are retrieved: classes by `ApexClass.NamespacePrefix` (none, or the org's own), Flows by `FlowDefinitionView.NamespacePrefix`. A managed Flow gets its `FlowDefinitionView` and active `FlowVersionView` rows, so the scan classifies it as today (ARCHITECTURE §6.1). A managed or missing class, and a Flow the org doesn't have, are left out and listed by the extractor; the scan treats them as the worst case, as for an assembled snapshot. An owned component the retrieve doesn't return fails the extraction (a retrieve reports success even when components failed, C19).
+- **Checked:** an org scan of the committed sample, served by a fake `sf`, gives the same findings, paths, edges, reach, coverage and agent-user diff as a scan of the snapshot itself (`tests/test_org_snapshot.py`); on the sample org, Sample_Service_Agent's R1, R2, R6 and R7 findings, modes, evidence and per-path bypass status match the committed sample exactly.
+- **Not done:** calls from Apex into managed classes are still not followed (a scope note says so); Apex that starts Flows (`Flow.Interview`) isn't followed.
+
+## D-043 Grants the org can edit, and grants Salesforce provides
+- **Status:** accepted (2026-12-05). Supersedes D-025's severity and fix text, and the "platform (managed), info level" label of ARCHITECTURE §2.5 (rev 10).
+- **Problem:** on the sample org, the agent user's Salesforce-provided sets (`AgentforceServiceAgentSecureBase`, the managed group `AgentforceServiceAgentUserPsg`) gave 263 grants the sample doesn't have. R3 turned 101 of them, each a View All, into medium findings telling the admin to remove a grant nobody in the org can remove, and the "grants never used" figure counted all of them. Where a custom set and a Salesforce-provided set both gave a grant, the advice "remove it from the custom set" didn't say the access would stay.
+- **Decision:**
+  - **Each assigned set is editable or Salesforce-provided** (`parse/identity.py`, from `PermissionSet` fields; SOURCES C30):
+    - editable: `custom` (`IsCustom` true, no namespace or the org's own), `profile` (owned by a custom profile) and `standardProfile` (owned by a standard profile, `IsCustom` false: the org can't edit it, but by rev 10's rule a profile grant is never platform, so it is shown in full, never summarized), `group` (a group's own set, unless the next rule applies);
+    - Salesforce-provided: `platform` (a namespace that isn't the org's), `standard` (`IsCustom` false, not profile-owned; D-025's definition), `platformGroup` (a group, not managed, whose members in `PermissionSetGroupComponent` are all Salesforce-provided sets; muting sets only take grants away and don't count). A group without component records stays editable.
+  - **Advice by kind:** a custom set, group or custom profile: "remove". A standard profile: "Standard profiles can't be edited: give the agent user a custom profile without this grant, or accept it." A `platformGroup` summary adds "To narrow it, add a muting permission set to this group."; a managed group doesn't, since the org can't change it.
+  - **R3 findings and removal advice cover only grants an editable set gives.** A grant that a Salesforce-provided set also gives is still advised for removal from the editable set, and the finding says that removing it there won't remove access, naming the set that keeps it (`stillGrantedBy` in the diff). A View All or View All Data that only Salesforce-provided sets give gets no finding of its own.
+  - **One low-severity summary per Salesforce-provided set** that grants anything (`R3:agents:…:platform:<set>`): its counts of Read, Create, Edit, Delete, View All (and Modify All, View All Data, Modify All Data when present), that it is Salesforce-provided and can't be edited, and the objects the agents' user-mode steps reach through it, or that none do. Its fix says there is nothing to remove there.
+  - **Diff:** each grant carries `platformGrantedBy`; its source (`via`) is `platform` when only Salesforce-provided sets give it, otherwise `permissionSet`, `group` or `profile`. Diff items name only editable sets. The "grants never used" figure counts editable grants only and reads "<n> of <m> editable grants never used · <k> more from Salesforce" (k: grants only Salesforce-provided sets give that no user-mode step uses). The agent's drawer names the Salesforce-provided sets.
+  - Reach is unchanged: a Salesforce-provided grant still allows what it allows, and `grantedBy` names it.
+  - Report schema `0.3.0`: `agentUsers[].setKinds`, `platformGrantedBy`, `stillGrantedBy`, and the new `via` values.
+- **Result on the sample org (Sample_Service_Agent):** R3 goes from 104 findings to 5: three unused-grant findings for `Support_Agent_Access` (Case's Create also notes `AgentforceServiceAgentSecureBase`) and two platform summaries. The figure reads "6 of 9 editable grants never used · 260 more from Salesforce".
+- **Not done:** group expansion and muting (Milestone 2, part C): a group's grants still come from its own aggregated `PermissionSet` row.

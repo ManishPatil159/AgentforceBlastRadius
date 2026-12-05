@@ -43,7 +43,7 @@ from blast_radius.rules import (
 )
 from blast_radius.rules.usage import agent_users
 
-SCHEMA_VERSION = "0.2.0"
+SCHEMA_VERSION = "0.3.0"
 PER_AGENT_RULES = (
     r1_system_mode,
     r2_destructive,
@@ -283,9 +283,9 @@ def _report(snapshot: snapshots.Snapshot, work: Path, as_of: str, config: Json |
     if snapshot.manifest["source"] == "local":
         warnings.append(
             {
-                "code": "snapshot-not-from-org",
-                "message": "this snapshot was put together from local files, not extracted from an org, so "
-                "its records, including permissions, may differ from any org",
+                "code": "snapshot-assembled",
+                "message": "this snapshot was assembled from files rather than written by the extractor: "
+                "check that its records cover every agent user and permission set",
             }
         )
     return {

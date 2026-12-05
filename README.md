@@ -2,11 +2,11 @@
 
 **See what your Agentforce agents can actually do, and as whom.**
 
-An Agentforce Service Agent runs as one fixed agent user. Through its topics and actions it calls Flows and Apex, and some of those run in **system mode**, where the agent user's permissions don't apply. None of this is visible in one place in Setup. `blast-radius` reads a **local snapshot** of an org (its agent metadata source plus exported permission records), traces every path from each agent through its actions and code to the data it reaches, and shows **what** each agent can read, create, edit or delete, **in which mode**, **through which path**, and **whether a permission actually limits it**. It runs locally, never connects to or changes an org, and works without AI.
+An Agentforce Service Agent runs as one fixed agent user. Through its topics and actions it calls Flows and Apex, and some of those run in **system mode**, where the agent user's permissions don't apply. None of this is visible in one place in Setup. `blast-radius` reads a **snapshot** of an org (its agent metadata source plus its permission records), built from the org with the Salesforce CLI or assembled by hand, traces every path from each agent through its actions and code to the data it reaches, and shows **what** each agent can read, create, edit or delete, **in which mode**, **through which path**, and **whether a permission actually limits it**. It runs locally, reads the org only through read-only Salesforce CLI commands, never changes it, and works without AI.
 
 ![The org map for the sample: three agents, the Flows and Apex classes they run, the objects and endpoint they touch, and whether the agent user's permission applies to each](docs/assets/showcase/map-light.png)
 
-> **Status: 0.1.0, the first release.** It **scans a local snapshot only**: no command connects to an org. The pipeline runs end to end on a snapshot, with rules R1–R8 and the least-privilege diff. **Extraction from an org with the Salesforce CLI (`--org`) is next**; the `demo` command is planned. See [CHANGELOG.md](CHANGELOG.md).
+> **Status: 0.1.0 is the first release; unreleased since then: `--org`.** Scans your org's agents, with rules R1–R8 and the least-privilege diff, from a snapshot that `scan --org` now builds for you with the Salesforce CLI, read-only. The `demo` command is planned. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Quick start
 
@@ -21,18 +21,33 @@ uv run blast-radius scan --snapshot samples/vulnerable-org/snapshot --out out/de
     --config samples/vulnerable-org/blast-radius.config.json
 ```
 
-**What it scans:** a snapshot folder with `manifest.json`, the metadata source in `metadata/` and exported permission records in `records/`. 0.1.0 doesn't extract one from an org; extraction with the Salesforce CLI is next. To build one: the sample's is committed (rebuilt by `scripts/build_sample_snapshot.py`); for your own org, assemble it by hand as [docs/SNAPSHOT.md](docs/SNAPSHOT.md) describes.
+**What it scans:** a snapshot folder with `manifest.json`, the metadata source in `metadata/` and permission records in `records/` ([docs/SNAPSHOT.md](docs/SNAPSHOT.md)). The sample's snapshot is committed (rebuilt by `scripts/build_sample_snapshot.py`).
 
 The scan above reads the committed snapshot of a synthetic sample org; two of its three agents, `Lab_Agent` and `Order_Help_Agent`, are SYNTHETIC additions ([samples/vulnerable-org/synthetic/](samples/vulnerable-org/synthetic/README.md)). No Salesforce org or network access is needed, and the report is one self-contained HTML file. The same report, with screenshots, is in [docs/assets/showcase/](docs/assets/showcase/).
 
-Exit codes: `0` reports written (findings don't change it), `1` scan failed and nothing was written, `2` invalid command line.
+### Scan your org
+
+Needs the [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli) (`sf`), logged in to the org. The user you log in as needs View Setup and Configuration.
+
+```bash
+sf org login web --alias my-org
+uv run blast-radius scan --org my-org --out out/my-org
+# only some agents, and keep the snapshot in out/my-org/snapshot:
+uv run blast-radius scan --org my-org --agent My_Agent --keep-snapshot --out out/my-org
+# or build the snapshot only:
+uv run blast-radius extract --org my-org --out out/my-org-snapshot
+```
+
+`--org` takes an alias or username; there is no default org. The tool reads the agents, their agent users and those users' permissions, and retrieves each agent's metadata and every Flow and Apex class it reaches, using only read-only `sf` commands ([SECURITY.md](SECURITY.md)). The snapshot and the reports hold your org's data: keep them out of git. Flows and classes in managed packages can't be retrieved; they are listed and treated as the worst case.
+
+Exit codes: `0` reports (or the snapshot) written; findings don't change it. `1` the scan or extraction failed and no report was written. `2` invalid command line.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    org[("Salesforce org<br/>(extraction: next,<br/>not in 0.1.0)")] -.->|"sf CLI retrieve<br/>and queries"| snap
-    snap["Local snapshot<br/>metadata + permission records<br/>manifest with content hash"] --> parseStep
+    org[("Salesforce org")] -->|"sf CLI, read-only<br/>(--org), or a retrieve<br/>and exported records"| snap
+    snap["Snapshot<br/>metadata + permission records<br/>manifest with content hash"] --> parseStep
     parseStep["Parse<br/>agents, topics, actions<br/>Flows, Apex (tree-sitter)<br/>permission sets"] --> graphStep
     graphStep["Graph<br/>every reachable step<br/>with its run mode<br/>and confidence"] --> rulesStep
     rulesStep["Rules R1–R8<br/>least-privilege diff<br/>per agent user"] --> reportStep
@@ -70,15 +85,14 @@ Actions it doesn't analyze are reported as the worst case, never skipped. An age
 - Automation triggered by the agent's writes isn't followed: Apex triggers and record-triggered Flows on objects the agent creates, edits or deletes also run, but aren't part of the reach yet.
 - **Outbound and asynchronous Apex beyond callouts:** `setEndpoint` callouts are shown; `Messaging.sendEmail`, platform events (`EventBus.publish`) and queued or future jobs aren't detected yet, and aren't counted as unresolved.
 - Suppressions, `failOn` and `redact` in `blast-radius.config.json` (a config with suppressions or `redact: true` fails the scan rather than be ignored), and field classification from metadata (sensitive fields come from the config).
-- **Extraction from an org:** 0.1.0 scans a local snapshot ([docs/SNAPSHOT.md](docs/SNAPSHOT.md)); extracting one with the Salesforce CLI is next.
 - Employee Agents.
 
 When the tool can't resolve a step, it assumes the worst: a system-mode step it can't follow is treated as able to reach any object.
 
 ## Security model
 
-- **Read-only against orgs.** 0.1.0 doesn't connect to an org at all. Extraction, when it comes, will only retrieve metadata and query permission and schema objects through your existing `sf` CLI login. It never deploys, changes records or runs Apex, and never queries business records.
-- **Local and offline.** No server, no telemetry, no network access during a scan; a test enforces this. Only the extraction stage and the AI resolver (both planned) may start a subprocess, enforced by an import contract.
+- **Read-only against orgs.** `--org` runs only allow-listed `sf` commands through your existing CLI login: `org display`, `data query` (setup and permission objects, never business records), `project retrieve start` (into a temporary folder) and `version`. The runner refuses anything else before it starts, and a test checks that deploy, delete, assign and every other write is refused. It never deploys, changes records or runs Apex.
+- **Local and offline.** No server and no telemetry; the CLI's own telemetry is turned off for its calls. A scan of a snapshot opens no network connections, and a test enforces this. Only the extraction stage (and the planned AI resolver) may start a subprocess, enforced by an import contract.
 - **Metadata is untrusted input.** XML with a DOCTYPE is refused, and the parser resolves no entities and loads nothing from the network. Every string from metadata is escaped in the HTML report, the embedded JSON can't close its script tag, and a strict Content-Security-Policy allows only the page's own script and style by hash, with no connections.
 - **No real org data in git.** The sample org is synthetic. Fixtures from a real Developer Edition org are scrubbed of org IDs and usernames, including inside base64 files; gitleaks and an identifier check run on every commit.
 

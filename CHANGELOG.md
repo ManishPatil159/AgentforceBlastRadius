@@ -4,11 +4,28 @@ All notable changes to this project are documented here. Output schema changes a
 
 ## Unreleased
 
+### Added
+- **Connect to an org with the Salesforce CLI** (Milestone 2): `blast-radius scan --org <alias|username> [--agent NAME ...] [--keep-snapshot]` builds a snapshot from the org and scans it; `blast-radius extract --org … --out DIR` builds the snapshot only. There is no default org.
+  - Records: the agents (`BotDefinition`, `BotVersion`), their agent users (from `BotDefinition.BotUserId`), those users' assignments, permission sets (with each group's members and the profile-owned set), object and field permissions, permission set groups, group components, muting sets and the org's namespace. Queries run in chunks, and a result the CLI cut short is split or fails, never kept (D-041).
+  - Metadata: each agent's `Bot`, active version and planner bundle, then every Flow and Apex class it reaches that the org owns, round by round. A class that can have subclasses or implementations brings in every class the org owns. Managed or missing Flows and classes are listed and treated as the worst case; a managed Flow gets its `FlowDefinitionView` and `FlowVersionView` rows (D-042).
+  - Read-only by construction: every `sf` call goes through one runner whose allow-list holds `org display`, `data query`, `project retrieve start` (into a temporary project) and `version`; anything else raises before it runs. Arguments are checked for shell characters, and the CLI's telemetry is turned off for these calls (D-040).
+  - The snapshot and an org scan's reports hold org data: the output folder must be new or empty, and the command warns.
+- Snapshot manifest: optional `sfCliVersion` (the Salesforce CLI that wrote an extracted snapshot). `snapshotFormat` stays 1; older snapshots still load.
+- docs/SNAPSHOT.md lists three more record files the extractor writes, not read by the scan yet: `PermissionSetGroup`, `PermissionSetGroupComponent`, `MutingPermissionSet`.
+
+### Changed
+- **Output schema `0.3.0`** (D-043): `agentUsers[]` gains `setKinds` (each assigned set: `custom`, `profile`, `group`, or Salesforce-provided `standard`, `platform`, `platformGroup`); each grant gains `platformGrantedBy`; its `via` is `permissionSet`, `profile`, `group`, `platform` or null (no longer `standard` or `custom`); diff items gain `stillGrantedBy`, and their `via` may be `group`.
+- **R3 advises only what the org can change** (D-043): findings and removal advice cover only grants an editable set gives. A grant a Salesforce-provided set also gives says removing it from the editable set won't remove access, naming that set. Each Salesforce-provided set (a managed or standard set, or a group made only of them) gets one low-severity summary with its grant counts and what user-mode steps reach through it. Replaces D-025's "normal severity, unassign or replace". On the sample org, R3 goes from 104 findings to 5.
+- Profiles are always shown in full: a custom profile's unused grant is advised for removal, a standard profile's says "Standard profiles can't be edited: give the agent user a custom profile without this grant, or accept it." A custom group made only of Salesforce-provided sets adds "To narrow it, add a muting permission set to this group." (`setKinds` gains `standardProfile`.)
+- The figure reads "<n> of <m> editable grants never used · <k> more from Salesforce"; permission rows say "Salesforce-provided", or "Salesforce keeps it" when a Salesforce-provided set also gives the grant.
+- A snapshot assembled from files gets the warning `snapshot-assembled` ("check that its records cover every agent user and permission set"), replacing `snapshot-not-from-org`; the report header says "Snapshot" ("Extracted snapshot" once `--org` writes one).
+- ARCHITECTURE starts with a Built in 0.1.0 / Planned table; docs/SNAPSHOT.md is the single list of record files and fields.
+
 ## 0.1.0 - 2026-12-05
 
-The first release. It scans a local snapshot of an org's Agentforce Service Agents (metadata source plus exported permission records) and writes a versioned JSON report and a one-page HTML org map; it never connects to an org.
+The first release. It scans an org's Agentforce Service Agents from a snapshot of their metadata source and exported permission records, and writes a versioned JSON report and a one-page HTML org map.
 Rules R1–R8 and a least-privilege diff per agent user; every finding carries its full path, run mode and file:line evidence, and anything the tool doesn't analyze is reported as the worst case, never skipped.
-Checked against a synthetic sample org and its answer key. Extraction from an org with the Salesforce CLI is next.
+Checked against a synthetic sample org and its answer key. Next: `--org`, which builds the snapshot with the Salesforce CLI.
 
 ### Changed
 - **Output schema `0.2.0`**:
@@ -34,7 +51,7 @@ Checked against a synthetic sample org and its answer key. Extraction from an or
   - An unresolved invocation or call that may run in user mode marks the agent user's least-privilege diff incomplete: its unused grants are suggested for review, not removal, and every text follows it: permission rows, drawers, fixes, R3 and the "grants never used · review first" figure.
   - The sample's SYNTHETIC Order Help Agent gains Track Order Shipment, an External Service action. Answer key version 4.
 - The map lays out each group on its own and tries several agent-row weights, keeping the fewest crossings: the sample goes from 7 crossings to 5 (D-039).
-- The README, SECURITY.md and `--help` say plainly that 0.1.0 scans a local snapshot and never connects to an org; [docs/SNAPSHOT.md](docs/SNAPSHOT.md) describes the format and how to build one until extraction with the Salesforce CLI, which is next.
+- [docs/SNAPSHOT.md](docs/SNAPSHOT.md) describes the snapshot format and how to build one from an org's metadata retrieve and exported records.
 - "Fix these first" cards wrap long text and list their evidence one `file:line` per line; a browser test checks no card's text overflows at 1440 px.
 - Faster layout (D-039): exact crossing counts in O(n log n), a bounded channel search, and local searches only on maps of up to 80 data lines. A sample scan takes about 0.4 s; a 30-agent, 200-box org lays out in about 0.4 s.
 - Tests scan the sample once per session and share the result; tests that change inputs still scan their own copy. New performance tests (layout under 5 s, sample scan under 2 s) always run in CI; `pytest --fast` skips them locally.

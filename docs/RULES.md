@@ -34,11 +34,12 @@ Source: Salesforce Help, [Set Flow Run Context](https://help.salesforce.com/s/ar
 
 The least-privilege diff behind R3 is computed per agent user, across every agent that runs as it (ARCHITECTURE §2.5), and R3's findings are keyed the same way: removing a grant changes every one of those agents. A grant is kept if any site may use it in user mode, including sites that are user mode only under the less privileged reading of an unverified assumption. Field permissions are never suggested for removal, because reach is analyzed at object level only.
 
-**Platform grants (ARCHITECTURE §2.5):** a permission set or group whose namespace is set **and differs from the org's own** is reported as **"platform (managed)"** at info level, and is never suggested for removal. Its grants still appear in reach, with its name.
+**Editable and Salesforce-provided sets (D-043, ARCHITECTURE §2.5).** Each assigned set is editable by the org (a custom set, a profile's set, or a group with an editable member) or Salesforce-provided (a managed set: a namespace that isn't the org's; a standard set: `IsCustom = false`, not profile-owned; or a group made only of those).
 
-**Standard Salesforce permission sets** (no namespace, `IsCustom = false`, not profile-owned; D-025) are reported at normal severity. Fix text: **"unassign this standard set, or replace it with a custom set granting only what's needed"**. Never "remove permission X from it".
-
-**Profile grants** are never platform grants. They are reported like any other grant, and their fixes are labelled **"via profile"**: an agent user's profile may be hard to change, but a broad grant there (for example View All Data) must not be hidden.
+- **Findings and "remove" advice cover only grants an editable set gives.** If a Salesforce-provided set also gives the grant, the finding says removing it from the editable set won't remove access, and names that set.
+- **Each Salesforce-provided set gets one low-severity summary:** how many objects it gives Read, Create, Edit, Delete and View All on, that it is Salesforce-provided and can't be edited, and which objects the agents' user-mode steps reach through it. Nothing is suggested for removal from it. Its grants still count for reach, with its name.
+- **Profile grants** are never Salesforce-provided, whatever the profile, and are always shown in full. Their fixes are labelled **"via profile"**. A custom profile's unused grant: "remove". A standard profile's: **"Standard profiles can't be edited: give the agent user a custom profile without this grant, or accept it."**
+- **A custom group made only of Salesforce-provided sets** adds to its summary: **"To narrow it, add a muting permission set to this group."** A managed group doesn't: the org can't change it.
 
 **Fix guidance (applies to customer-managed grants):** give the agent user explicit Flow and Apex class access in a dedicated permission set, only for what its actions use, and grant only the object and field permissions those actions need.
 

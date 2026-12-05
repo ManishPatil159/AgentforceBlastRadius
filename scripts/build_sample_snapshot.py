@@ -239,7 +239,7 @@ def build(target: Path) -> None:
             "sourceApiVersion"
         ],
         "contentHash": content_hash(files),
-        "extractedAt": "not extracted: built from local files",
+        "extractedAt": "built from the sample's files",
         "fileCounts": file_counts(files),
         "orgId": "local-sample",
         "snapshotFormat": 1,

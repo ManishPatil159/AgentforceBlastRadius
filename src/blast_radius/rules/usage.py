@@ -12,13 +12,16 @@ each way it may run:
 
 A grant is kept if any site may use it in user mode. A grant nothing uses in user
 mode is suggested for removal, or only for review when a user-mode site couldn't be
-resolved (it might use any grant). Grants from platform (managed) and standard
-sets are never suggested for removal.
+resolved (it might use any grant). Only grants from sets the org can edit are
+suggested for removal (D-043): a grant that only Salesforce-provided sets give has the
+source ``platform``; one that an editable set and a Salesforce-provided set both give is
+suggested for removal from the editable set, and ``platformGrantedBy`` names the sets that
+keep the access.
 """
 
 from __future__ import annotations
 
-from blast_radius.common import Json
+from blast_radius.common import PLATFORM_KINDS, Json
 from blast_radius.graph.build import AgentWalk
 from blast_radius.graph.model import OPERATIONS, USER
 
@@ -26,8 +29,13 @@ PERMISSION_FOR_OP = {"R": "read", "C": "create", "U": "edit", "D": "delete"}
 GRANTS = ("read", "create", "edit", "delete", "viewAll", "modifyAll")
 # Site rules whose less privileged value is user mode (§5.1 table 2).
 MAY_BE_USER = frozenset({"api-default-user", "dynamic-access-level"})
-# Sets whose grants the org can't edit (§2.5): never "remove".
-FIXED_SETS = frozenset({"platform", "standard"})
+# Where a removal would be made, by the kind of the set that gives the grant.
+_VIA = {
+    "custom": "permissionSet",
+    "profile": "profile",
+    "standardProfile": "profile",
+    "group": "group",
+}
 
 
 def _may_be_user(state_assumed: bool, edge: Json, modes: tuple[str, ...]) -> bool:
@@ -118,6 +126,7 @@ def _rows(principal: Json, uses: _Uses, incomplete: bool) -> list[Json]:
                 {
                     "permission": permission,
                     "grantedBy": by,
+                    "platformGrantedBy": [n for n in by if _is_platform(n, kinds)],
                     **counts,
                     "action": _action(by, counts, kinds, incomplete),
                     "via": _via(by, kinds),
@@ -142,6 +151,7 @@ def _agent_user(
         "agents": [w.agent for w in walks],
         "identities": [w.identity for w in walks],
         "permissionSets": principal["permissionSets"],
+        "setKinds": dict(sorted(principal.get("setKinds", {}).items())),
         "incomplete": incomplete,
         "unboundedUserModeSites": [unbounded[k] for k in sorted(unbounded)],
         "objects": _rows(principal, uses, incomplete),
@@ -154,24 +164,40 @@ def _action(by: list[str], counts: Json, kinds: dict[str, str], incomplete: bool
         return None
     if counts["userMode"] or counts["mayBeUserMode"]:
         return "keep"
-    if all(kinds.get(name) in FIXED_SETS for name in by):
+    if all(_is_platform(name, kinds) for name in by):
         return None
     return "review" if incomplete else "remove"
 
 
+def _is_platform(name: str, kinds: dict[str, str]) -> bool:
+    return kinds.get(name) in PLATFORM_KINDS
+
+
 def _via(by: list[str], kinds: dict[str, str]) -> str | None:
-    """Where the grant would be removed: a permission set, or the user's profile."""
+    """Where the grant comes from: ``platform`` if only Salesforce-provided sets give it;
+    otherwise where it would be removed (a permission set, a group or the profile)."""
     if not by:
         return None
-    changeable = [kinds.get(name, "custom") for name in by if kinds.get(name) not in FIXED_SETS]
-    if not changeable:
-        return kinds.get(by[0], "custom")
-    return "profile" if "profile" in changeable else "permissionSet"
+    editable = [
+        _VIA.get(kinds.get(name, "custom"), "permissionSet")
+        for name in by
+        if not _is_platform(name, kinds)
+    ]
+    if not editable:
+        return "platform"
+    for via in ("profile", "group", "permissionSet"):
+        if via in editable:
+            return via
+    return "permissionSet"
 
 
 def diff_items(user: Json, object_name: str | None = None) -> list[Json]:
-    """The removal suggestions, grouped per permission set, object and action."""
-    groups: dict[tuple[str, str, str, str], list[str]] = {}
+    """The removal suggestions, grouped per editable set, object and action.
+
+    ``stillGrantedBy`` names the Salesforce-provided sets that would keep the access.
+    """
+    kinds: dict[str, str] = user["setKinds"]
+    groups: dict[tuple[str, str, str, str, tuple[str, ...]], list[str]] = {}
     for row in user["objects"]:
         if object_name is not None and row["object"] != object_name:
             continue
@@ -179,7 +205,10 @@ def diff_items(user: Json, object_name: str | None = None) -> list[Json]:
             if item["action"] not in ("remove", "review"):
                 continue
             for name in item["grantedBy"]:
-                key = (name, item["via"], row["object"], item["action"])
+                if name in item["platformGrantedBy"]:
+                    continue
+                via = _VIA.get(kinds.get(name, "custom"), "permissionSet")
+                key = (name, via, row["object"], item["action"], tuple(item["platformGrantedBy"]))
                 groups.setdefault(key, []).append(item["permission"])
     return [
         {
@@ -188,6 +217,7 @@ def diff_items(user: Json, object_name: str | None = None) -> list[Json]:
             "object": obj,
             "permissions": sorted(found, key=GRANTS.index),
             "action": action,
+            "stillGrantedBy": list(still),
         }
-        for (name, via, obj, action), found in sorted(groups.items())
+        for (name, via, obj, action, still), found in sorted(groups.items())
     ]
