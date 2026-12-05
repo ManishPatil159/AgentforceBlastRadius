@@ -184,11 +184,14 @@ h2{margin:0;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.01
 .box.agent .hit{padding:4px 10px}
 .box .ln1,.box .ttl,.perm .hd{padding-right:22px}.box.agent .ttl{white-space:normal;line-height:16px;max-height:32px}
 .box .leaves{display:block;font-size:10px;line-height:14px;font-weight:700;letter-spacing:0.06em;color:var(--red-text)}
+.box.maybe{border-style:dashed;border-color:var(--pos);box-shadow:none}
+.box .leaves.may{color:var(--grey-text)}
 .dot-sys{color:var(--red)}.dot-unv{color:var(--orange)}.dot-usr{color:var(--blue)}.dot-pos{color:var(--pos)}
 .perm{position:absolute;display:flex;align-items:center;padding:7px 10px;background:var(--box);border:1px solid var(--border);border-radius:var(--radius);transition:opacity 140ms;overflow:hidden}
 .perm .hd{display:block;font-size:11px;line-height:16px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .perm .row{display:block;font-size:12px;line-height:22px;white-space:nowrap}
 .perm .row b{display:inline-block;width:56px;color:var(--text)}
+.perm .note{display:block;margin-top:2px;font-size:12px;line-height:16px;color:var(--grey-text);white-space:normal}
 .t-blue{color:var(--blue-text)}.t-orange{color:var(--orange-text)}.t-red{color:var(--red-text)}.t-grey{color:var(--grey-text)}
 .dim{opacity:0.14}
 .drawer{position:absolute;top:0;right:0;bottom:0;width:400px;max-width:100%;padding:20px 24px 32px;overflow-y:auto;background:var(--surface);border-left:1px solid var(--border);box-shadow:var(--drawer-shadow)}
@@ -206,7 +209,8 @@ h2{margin:0;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.01
 .c-green{color:var(--green-text);background:var(--green-bg)}
 .drawer h3{margin:24px 0 6px;font-size:11px;line-height:16px;letter-spacing:0.06em;color:var(--text3)}
 .drawer p.body{margin:0;font-size:14px;line-height:21px}
-.drawer ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
+.drawer ol,.drawer ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
+.drawer ul{gap:4px}
 .drawer li{font-size:13px;line-height:18px}
 .drawer .ev{font-family:"Geist Mono","JetBrains Mono",ui-monospace,monospace;font-size:12px;color:var(--text2)}
 .drawer .perm-text{margin:0;font-size:13px;line-height:19px}
@@ -216,11 +220,12 @@ h2{margin:0;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.01
 .fixes>p{margin:4px 0 16px;font-size:13px;line-height:19px;color:var(--text2)}
 .fixes ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .fixes li{display:flex}
-.card{flex:1;display:block;padding:18px 20px;border-radius:12px;border:1px solid var(--border);background:var(--surface);text-align:left;box-shadow:var(--card-shadow)}
+.card{flex:1;display:block;min-width:0;padding:18px 20px;border-radius:12px;border:1px solid var(--border);background:var(--surface);text-align:left;box-shadow:var(--card-shadow);overflow-wrap:anywhere}
 .card .n{display:block;font-size:22px;line-height:26px;font-weight:600;color:var(--num)}
 .card .t{display:block;margin-top:6px;font-size:15px;line-height:21px;font-weight:600}
 .card .b{display:block;margin-top:4px;font-size:13px;line-height:19px;color:var(--text2)}
 .card .e{display:block;margin-top:8px;font-family:"Geist Mono",ui-monospace,monospace;font-size:11px;line-height:16px;color:var(--text3)}
+.card .e span{display:block}
 .notes{margin:20px 0 0;font-size:12px;line-height:18px;color:var(--text3)}
 .notes+.notes{margin-top:6px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -478,6 +483,11 @@ def _box(k: int, kind: str, aria: str, title: str, inner: str) -> str:
     )
 
 
+def _evidence_lines(evidence: str) -> str:
+    """Each ``file:line`` on its own line: a fix's evidence never runs off its card."""
+    return "".join(f"<span>{_e(part)}</span>" for part in evidence.split(" · ") if part)
+
+
 def _date(as_of: str) -> str:
     day = datetime.date.fromisoformat(as_of)
     return f"{day.day} {day.strftime('%b')} {day.year}"
@@ -644,11 +654,14 @@ class _Page:
             k = self.index[box["id"]]
             self.place(f"n-{k}", box["x"], box["y"], box["w"], box["h"])
             leaves = '<span class="leaves">LEAVES THE ORG</span>' if box["leaves"] else ""
+            if box["maybe"]:
+                leaves = '<span class="leaves may">MAY LEAVE THE ORG</span>'
             inner = (
                 f'<span class="ttl">{_e(box["title"])}</span><span class="ln3">{_e(box["sub"])}</span>'
                 f"{leaves}"
             )
-            parts.append(_box(k, "data", box["aria"], box["title"], inner))
+            kind = "data maybe" if box["maybe"] else "data"
+            parts.append(_box(k, kind, box["aria"], box["title"], inner))
         for perm in m["permissions"]:
             k = self.index[perm["for"]]
             self.place(f"p-{k}", perm["x"], perm["y"], perm["w"], perm["h"])
@@ -658,6 +671,7 @@ class _Page:
                     f'<span class="row"><b>{_e(r["label"])}</b><span class="t-{r["tone"]}">{_e(r["text"])}</span></span>'
                     for r in g["rows"]
                 )
+                + (f'<span class="note">{_e(g["note"])}</span>' if g.get("note") else "")
                 for g in perm["groups"]
             )
             label = _e(PERMISSION_LABEL + self.map["details"][perm["for"]]["title"])
@@ -733,6 +747,11 @@ class _Page:
             chips = "".join(
                 f'<span class="chip c-{tone}">{_e(text)}</span>' for text, tone in d["chips"]
             )
+            split = "".join(
+                f"<h3>{heading}</h3><ul>" + "".join(f"<li>{_e(x)}</li>" for x in d[key]) + "</ul>"
+                for key, heading in (("known", "WHAT’S KNOWN"), ("unknown", "NOT ANALYZED"))
+                if d.get(key)
+            )
             steps = ""
             if d["steps"]:
                 steps = (
@@ -757,7 +776,7 @@ class _Page:
                 f'<template id="d-{k}"><div class="head"><span class="kind">{_e(d["kind"])}</span>'
                 f'<button type="button" class="close" aria-label="Close details">{CLOSE_ICON}</button></div>'
                 f'<h2>{_e(d["title"])}</h2><p class="sub">{_e(d["sub"])}</p>'
-                f'<div class="chips">{chips}</div><h3>WHY</h3><p class="body">{_e(d["why"])}</p>'
+                f'<div class="chips">{chips}</div>{split}<h3>WHY</h3><p class="body">{_e(d["why"])}</p>'
                 f"{steps}{perm}{fix}</template>"
             )
         return "".join(out)
@@ -766,7 +785,7 @@ class _Page:
         cards = "".join(
             f'<li><button type="button" class="card" data-go="{self.index.get(f["select"], -1)}">'
             f'<span class="n" aria-hidden="true">{n:02d}</span><span class="t">{_e(f["title"])}</span>'
-            f'<span class="b">{_e(f["body"])}</span><span class="e">{_e(f["evidence"])}</span></button></li>'
+            f'<span class="b">{_e(f["body"])}</span><span class="e">{_evidence_lines(f["evidence"])}</span></button></li>'
             for n, f in enumerate(self.map["fixes"], start=1)
         )
         if not cards:
@@ -785,16 +804,16 @@ class _Page:
             f"{r['rule']} {r['name']}: {words[r['status']].format(n=r['findings'])}"
             for r in self.map["rules"]
         )
-        unresolved = "; ".join(
-            f"{str(u['file']).rsplit('/', 1)[-1]}:{u['line']} ({u['reason']})"
-            for u in self.map["unresolved"]
-        )
         coverage = self.report["coverage"]["overall"]
         notes = [" ".join(self.map["notes"]), f"Rules: {rules}."]
         cover = f"Coverage: {coverage['resolved']} of {coverage['total']} steps resolved."
-        if unresolved:
-            cover += f" Not resolved: {unresolved}"
+        if self.map["notAnalyzed"]:
+            cover += f" {self.map['notAnalyzed']}, treated as the worst case."
+        if self.map["unresolvedLines"]:
+            cover += " Not resolved:"
         notes.append(cover)
+        # One short line per site; the full reason is in the drawer of what owns it.
+        notes += [f"{u['where']} {u['what']}" for u in self.map["unresolvedLines"]]
         notes.append(
             "Not affiliated with or endorsed by Salesforce, Inc. “Salesforce” and "
             "“Agentforce” are used only to describe what the tool works with."

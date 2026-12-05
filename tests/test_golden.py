@@ -9,14 +9,13 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import tempfile
 import unittest
 from pathlib import Path
 
-from build_showcase import AS_OF, SHOTS, SHOWCASE, manifest
-from conftest import UPDATE_GOLDEN
+from build_showcase import SHOTS, SHOWCASE, manifest
+from conftest import UPDATE_GOLDEN, sample_scan
 
-from blast_radius.pipeline import REPORT_HTML, REPORT_JSON, scan
+from blast_radius.pipeline import REPORT_HTML
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 SNAPSHOT = REPOSITORY / "samples" / "vulnerable-org" / "snapshot"
@@ -30,10 +29,8 @@ class GoldenTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        with tempfile.TemporaryDirectory() as folder:
-            scan(SNAPSHOT, Path(folder), AS_OF)
-            cls.report_json = (Path(folder) / REPORT_JSON).read_bytes()
-            cls.report_html = (Path(folder) / REPORT_HTML).read_bytes()
+        shared = sample_scan()
+        cls.report_json, cls.report_html = shared.report_json, shared.report_html
 
     def test_report_json_matches_the_golden_file(self) -> None:
         golden = GOLDEN / "sample-report.json"

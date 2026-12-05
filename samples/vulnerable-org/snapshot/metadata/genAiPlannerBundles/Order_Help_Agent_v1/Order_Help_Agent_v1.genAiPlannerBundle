@@ -10,6 +10,9 @@
         <localActionLinks>
             <functionName>OrderStatus_179000000000012</functionName>
         </localActionLinks>
+        <localActionLinks>
+            <functionName>TrackOrderShipment_179000000000014</functionName>
+        </localActionLinks>
         <localActions>
             <fullName>OrderStatus_179000000000012</fullName>
             <developerName>OrderStatus_179000000000012</developerName>
@@ -17,6 +20,15 @@
             <invocationTargetType>flow</invocationTargetType>
             <localDeveloperName>OrderStatus</localDeveloperName>
             <masterLabel>Order Status</masterLabel>
+        </localActions>
+        <localActions>
+            <description>SYNTHETIC. INTENTIONALLY VULNERABLE: R7 (an External Service action: the tool doesn't analyze it, so it is reported as the worst case, including sending data out of the org).</description>
+            <fullName>TrackOrderShipment_179000000000014</fullName>
+            <developerName>TrackOrderShipment_179000000000014</developerName>
+            <invocationTarget>Shipping_Tracker</invocationTarget>
+            <invocationTargetType>externalService</invocationTargetType>
+            <localDeveloperName>TrackOrderShipment</localDeveloperName>
+            <masterLabel>Track Order Shipment</masterLabel>
         </localActions>
         <localDeveloperName>Orders</localDeveloperName>
         <masterLabel>Orders</masterLabel>

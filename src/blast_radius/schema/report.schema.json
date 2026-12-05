@@ -363,7 +363,8 @@
       "required": [
         "overall",
         "perAgent",
-        "unresolved"
+        "unresolved",
+        "notAnalyzed"
       ],
       "properties": {
         "overall": {
@@ -399,6 +400,62 @@
               },
               "reason": {
                 "type": "string"
+              }
+            }
+          }
+        },
+        "notAnalyzed": {
+          "description": "Agent actions and Flow action calls of a type the tool doesn't analyze, by type. Each is also one unresolved site, treated as the worst case, including sending data out of the org.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "site",
+              "file",
+              "line",
+              "owner",
+              "kind",
+              "actionType",
+              "label",
+              "target"
+            ],
+            "properties": {
+              "site": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "owner": {
+                "type": "string",
+                "description": "The action, or the Flow that makes the call."
+              },
+              "kind": {
+                "enum": [
+                  "agentAction",
+                  "flowAction"
+                ]
+              },
+              "actionType": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "invocationTargetType, or the Flow action call's actionType, as written; null when missing."
+              },
+              "label": {
+                "type": "string"
+              },
+              "target": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             }
           }

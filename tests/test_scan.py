@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import html
 import json
 import re
 import shutil
@@ -20,12 +21,18 @@ from typing import Any
 from unittest import mock
 
 import build_sample_snapshot
-from conftest import skip_unless_ci
+from conftest import sample_scan, skip_unless_ci
 from page_html import parse
 
 from blast_radius.common import ScanError, canonical_json
 from blast_radius.extract.snapshot import content_hash, file_counts, read_content
 from blast_radius.extract.snapshot import load as load_snapshot
+from blast_radius.graph.model import (
+    MAY_SEND,
+    UNKNOWN_DESTINATION,
+    action_type_label,
+    not_analyzed_summary,
+)
 from blast_radius.parse import xml
 from blast_radius.parse.logic import parse_logic
 from blast_radius.pipeline import REPORT_HTML, REPORT_JSON, scan
@@ -36,6 +43,7 @@ SAMPLE = REPOSITORY / "samples" / "vulnerable-org"
 SNAPSHOT = SAMPLE / "snapshot"
 AS_OF = "2026-12-01"
 AGENT = "agent:Sample_Service_Agent"
+PLANNER = "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle"
 Json = dict[str, Any]
 
 
@@ -92,7 +100,8 @@ class SampleScanTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.report, cls.page = run(SNAPSHOT)
+        shared = sample_scan()
+        cls.report, cls.page = shared.report(), shared.page()
 
     def test_without_config_r4_and_r5_need_config_and_the_rest_match_the_key(self) -> None:
         key = json.loads((SAMPLE / "expected-findings.json").read_text(encoding="utf-8"))
@@ -139,8 +148,19 @@ class SampleScanTests(unittest.TestCase):
         self.assertEqual(
             coverage["overall"]["total"] - coverage["overall"]["resolved"], len(unresolved)
         )
-        # Apex is parsed: only RecordSearch's dynamic query stays unresolved.
-        self.assertEqual(coverage["overall"], {"resolved": 36, "total": 37})
+        # Apex is parsed: only RecordSearch's dynamic query stays unresolved, and Order
+        # Help Agent's External Service action isn't analyzed.
+        self.assertEqual(coverage["overall"], {"resolved": 36, "total": 38})
+        self.assertEqual(
+            [(i["owner"], i["actionType"], i["label"]) for i in coverage["notAnalyzed"]],
+            [
+                (
+                    "action:Order_Help_Agent.Orders.TrackOrderShipment",
+                    "externalService",
+                    "External Service",
+                )
+            ],
+        )
         agent = next(a for a in self.report["agents"] if a["id"] == AGENT)
         self.assertTrue(agent["summary"]["lowerBound"])
 
@@ -156,11 +176,12 @@ class SampleScanTests(unittest.TestCase):
                             self.assertTrue(edges[edge_id]["evidence"], edge_id)
 
     def test_output_is_byte_identical_between_runs(self) -> None:
-        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
-            scan(SNAPSHOT, Path(a), AS_OF)
-            scan(SNAPSHOT, Path(b), AS_OF)
-            for name in (REPORT_JSON, REPORT_HTML):
-                self.assertEqual((Path(a) / name).read_bytes(), (Path(b) / name).read_bytes(), name)
+        # A scan of its own against the session's shared one.
+        shared = sample_scan()
+        with tempfile.TemporaryDirectory() as out:
+            scan(SNAPSHOT, Path(out), AS_OF)
+            self.assertEqual((Path(out) / REPORT_JSON).read_bytes(), shared.report_json)
+            self.assertEqual((Path(out) / REPORT_HTML).read_bytes(), shared.report_html)
 
     def test_no_absolute_paths_or_identifiers_in_the_report(self) -> None:
         text = canonical_json(self.report).decode("utf-8")
@@ -212,7 +233,7 @@ class PageSecurityTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.page = run(SNAPSHOT)[1]
+        cls.page = sample_scan().page()
 
     def test_policy_allows_only_this_pages_script_and_style(self) -> None:
         doc = parse(self.page)
@@ -279,6 +300,10 @@ class PageSecurityTests(unittest.TestCase):
         self.assertGreaterEqual(page.count("&lt;img src=x onerror=alert(1)&gt;"), 2)
 
 
+def figures(report: Json) -> list[tuple[str, str]]:
+    return [(f["value"], f["label"]) for f in report["map"]["figures"]]
+
+
 def xml_escape(text: str) -> str:
     return (
         text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
@@ -302,8 +327,10 @@ class UnsupportedPartsTests(unittest.TestCase):
         site = next(
             u for u in report["coverage"]["unresolved"] if u["site"] == "flow:Review_Lead#Send_Note"
         )
-        self.assertIn("emailSimple", site["reason"])
-        self.assertEqual(report["coverage"]["overall"], {"resolved": 36, "total": 38})
+        self.assertIn("Send_Note on line", site["reason"])
+        self.assertIn("(Send email) isn't analyzed yet", site["reason"])
+        self.assertIn("may also send data out of the org", site["reason"])
+        self.assertEqual(report["coverage"]["overall"], {"resolved": 36, "total": 39})
 
     def test_unknown_target_type_and_missing_flow_are_unbounded(self) -> None:
         planner = "metadata/genAiPlannerBundles/Sample_Service_Agent_v2/Sample_Service_Agent_v2.genAiPlannerBundle"
@@ -322,11 +349,236 @@ class UnsupportedPartsTests(unittest.TestCase):
             edit(root, planner, retarget)
             report, _ = run(root)
         reasons = {u["site"]: u["reason"] for u in report["coverage"]["unresolved"]}
-        self.assertIn("mcpTool", reasons["action:Sample_Service_Agent.Cases.TagCase"])
+        self.assertIn("Tag_It (MCP tool)", reasons["action:Sample_Service_Agent.Cases.TagCase"])
         missing = reasons["action:Sample_Service_Agent.Cases.GetCaseStatus"]
         self.assertTrue(missing.startswith("Flow No_Such_Flow, called on line"), missing)
         self.assertIn("so this step is treated as able to", missing)
         self.assertIn("flow-target-missing", {w["code"] for w in report["warnings"]})
+
+    def test_actions_not_analyzed_are_labelled_by_type_and_may_send(self) -> None:
+        def retarget(text: str) -> str:
+            for target, kind in (
+                ("CaseHistory", "externalService"),
+                ("LegacyCaseCount", "generatePromptResponse"),
+                ("CaseNoteWriter", "mcpTool"),
+            ):
+                text = text.replace(
+                    f"<invocationTarget>{target}</invocationTarget>\n"
+                    "            <invocationTargetType>apex</invocationTargetType>",
+                    f"<invocationTarget>{target}</invocationTarget>\n"
+                    f"            <invocationTargetType>{kind}</invocationTargetType>",
+                )
+            return text
+
+        with snapshot_copy() as root:
+            edit(root, PLANNER, retarget)
+            report, page = run(root)
+        coverage = report["coverage"]
+        mine = {
+            i["owner"]: (i["kind"], i["actionType"], i["label"], i["target"])
+            for i in coverage["notAnalyzed"]
+            if i["owner"].startswith("action:Sample_Service_Agent")
+        }
+        self.assertEqual(
+            mine,
+            {
+                "action:Sample_Service_Agent.Cases.CaseHistory": (
+                    "agentAction",
+                    "externalService",
+                    "External Service",
+                    "CaseHistory",
+                ),
+                "action:Sample_Service_Agent.Cases.CountCases": (
+                    "agentAction",
+                    "generatePromptResponse",
+                    "Prompt template",
+                    "LegacyCaseCount",
+                ),
+                "action:Sample_Service_Agent.Cases.AddCaseNote": (
+                    "agentAction",
+                    "mcpTool",
+                    "MCP tool",
+                    "CaseNoteWriter",
+                ),
+            },
+        )
+        # One unresolved site each, and one shared destination for every possible send.
+        unresolved = {u["site"] for u in coverage["unresolved"]}
+        self.assertLessEqual(set(mine), unresolved)
+        sends = [e for e in report["edges"] if e["to"] == UNKNOWN_DESTINATION]
+        self.assertEqual(
+            {e["from"] for e in sends}, {*mine, "action:Order_Help_Agent.Orders.TrackOrderShipment"}
+        )
+        self.assertTrue(
+            all(e["type"] == "sendsTo" and e["confidence"] == "unbounded" for e in sends)
+        )
+        # A possible send is not a reach entry, so R6 and R4 don't fire for it.
+        self.assertFalse([r for r in report["reach"] if r["target"] == UNKNOWN_DESTINATION])
+        self.assertFalse(
+            [
+                f
+                for f in report["findings"]
+                if f["rule"] in ("R4", "R6") and f["subject"] == UNKNOWN_DESTINATION
+            ]
+        )
+        r7 = next(
+            f
+            for f in report["findings"]
+            if f["rule"] == "R7" and f["subject"] == "action:Sample_Service_Agent.Cases.CountCases"
+        )
+        self.assertIn("LegacyCaseCount (Prompt template), isn't analyzed yet", r7["explanation"])
+        self.assertTrue(r7["explanation"].endswith(MAY_SEND))
+        self.assertIn("Review by hand", r7["fix"]["summary"])
+        # The page counts them by type, and the map shows one Unknown destination box.
+        summary = "4 actions not analyzed: 2 External Services, 1 MCP tool, 1 Prompt template"
+        self.assertIn(summary, page.replace("·", "·"))
+        boxes = [b for b in report["map"]["dataBoxes"] if b["id"] == UNKNOWN_DESTINATION]
+        self.assertEqual(len(boxes), 1)
+        self.assertTrue(boxes[0]["maybe"])
+        self.assertIn(("1", "sends data out of the org · 4 more may"), figures(report))
+
+    def test_flow_action_not_analyzed_may_send(self) -> None:
+        email = (
+            "<actionCalls><name>Send_Note</name><label>Send Note</label><locationX>0</locationX>"
+            "<locationY>0</locationY><actionName>emailSimple</actionName><actionType>emailSimple</actionType>"
+            "</actionCalls>\n"
+            "<actionCalls><name>Alert_Owner</name><label>Alert</label><locationX>0</locationX>"
+            "<locationY>0</locationY><actionName>Lead.Owner_Alert</actionName><actionType>emailAlert</actionType>"
+            "</actionCalls>\n"
+            "<actionCalls><name>Do_Thing</name><label>Do</label><locationX>0</locationX>"
+            "<locationY>0</locationY><actionName>thing</actionName><actionType>someNewType</actionType>"
+            "</actionCalls>"
+        )
+        with snapshot_copy() as root:
+            edit(
+                root,
+                "metadata/flows/Review_Lead.flow-meta.xml",
+                lambda t: t.replace("<apiVersion>", email + "<apiVersion>", 1),
+            )
+            report, _ = run(root)
+        flow = {
+            i["site"]: (i["kind"], i["label"])
+            for i in report["coverage"]["notAnalyzed"]
+            if i["owner"] == "flow:Review_Lead"
+        }
+        self.assertEqual(
+            flow,
+            {
+                "flow:Review_Lead#Send_Note": ("flowAction", "Send email"),
+                "flow:Review_Lead#Alert_Owner": ("flowAction", "Email alert"),
+                "flow:Review_Lead#Do_Thing": ("flowAction", "Type 'someNewType'"),
+            },
+        )
+        sends = [
+            e
+            for e in report["edges"]
+            if e["from"] == "flow:Review_Lead" and e["to"] == UNKNOWN_DESTINATION
+        ]
+        self.assertEqual(len(sends), 3)
+        r7 = next(
+            f
+            for f in report["findings"]
+            if f["rule"] == "R7" and f["subject"] == "flow:Review_Lead"
+        )
+        self.assertIn("Flow element Send_Note on line", r7["explanation"])
+        self.assertTrue(r7["explanation"].endswith(MAY_SEND))
+        self.assertEqual(r7["explanation"].count(MAY_SEND), 1)
+        # The Flow box keeps its own data lines and adds a dashed one to the destination.
+        lines = [
+            line
+            for line in report["map"]["lines"]
+            if line["kind"] == "data" and line["from"] == "flow:Review_Lead"
+        ]
+        self.assertIn(UNKNOWN_DESTINATION, {line["to"] for line in lines})
+        self.assertIn("4 actions not analyzed", report["map"]["notAnalyzed"])
+        # A possible send isn't a known one: R6 is unchanged.
+        self.assertEqual(sum(f["rule"] == "R6" for f in report["findings"]), 1)
+
+    def test_action_type_labels_and_summary(self) -> None:
+        self.assertEqual(action_type_label("generatePromptResponse"), "Prompt template")
+        self.assertEqual(action_type_label("retriever"), "Data 360 retriever")
+        self.assertEqual(action_type_label("standardInvocableAction"), "Standard action")
+        self.assertEqual(action_type_label("somethingNew"), "Type 'somethingNew'")
+        self.assertEqual(action_type_label(None), "No target type")
+        self.assertEqual(action_type_label("emailSimple", flow=True), "Send email")
+        self.assertEqual(action_type_label("emailAlert", flow=True), "Email alert")
+        self.assertEqual(action_type_label("externalService", flow=True), "External Service")
+        self.assertEqual(action_type_label("", flow=True), "No action type")
+        items = [{"label": x} for x in ("Prompt template", "External Service", "External Service")]
+        self.assertEqual(
+            not_analyzed_summary(items),
+            "3 actions not analyzed: 2 External Services, 1 Prompt template",
+        )
+        self.assertEqual(
+            not_analyzed_summary([{"label": "Type 'x'"}] * 2), "2 actions not analyzed: 2 Type 'x'"
+        )
+        self.assertEqual(not_analyzed_summary([]), "")
+
+    def test_incomplete_diff_never_says_remove(self) -> None:
+        """A step that isn't analyzed may use any grant: every text says review, not remove."""
+
+        def retarget(text: str) -> str:
+            return text.replace(
+                "<invocationTarget>CaseHistory</invocationTarget>\n"
+                "            <invocationTargetType>apex</invocationTargetType>",
+                "<invocationTarget>CaseHistory</invocationTarget>\n"
+                "            <invocationTargetType>externalService</invocationTargetType>",
+            )
+
+        with snapshot_copy() as root:
+            edit(root, PLANNER, retarget)
+            report, page = run(root)
+        shared = next(u for u in report["agentUsers"] if u["username"].startswith("agent-user@"))
+        self.assertTrue(shared["incomplete"])
+        actions = {p["action"] for r in shared["objects"] for p in r["permissions"]}
+        self.assertIn("review", actions)
+        self.assertNotIn("remove", actions)
+        # Everything a person reads: the page, its drawers (templates), not the embedded data.
+        text = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", page, flags=re.S)
+        text = html.unescape(re.sub(r"<[^>]+>", " ", text))
+        for word in ("can be removed", "Remove", "not needed"):
+            self.assertNotIn(word, text)
+        self.assertIn("Bypassed ×3 · review", text)
+        self.assertIn("Review them first", text)
+        figures_now = dict((label, value) for value, label in figures(report))
+        self.assertIn("grants never used · review first", figures_now)
+        r3 = [f for f in report["findings"] if f["rule"] == "R3"]
+        self.assertTrue(r3)
+        for item in r3:
+            self.assertTrue(item["fix"]["summary"].startswith("Review "), item["fix"]["summary"])
+
+    def test_odd_action_targets_get_plain_messages(self) -> None:
+        def retarget(text: str) -> str:
+            text = text.replace(
+                "<invocationTarget>Get_Case_Status</invocationTarget>",
+                "<invocationTarget></invocationTarget>",
+            )
+            text = text.replace("<invocationTarget>CaseHistory</invocationTarget>\n", "", 1)
+            return text.replace(
+                "            <invocationTargetType>apex</invocationTargetType>\n"
+                "            <isConfirmationRequired>false</isConfirmationRequired>\n"
+                "            <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>\n"
+                "            <localDeveloperName>CountCases</localDeveloperName>",
+                "            <isConfirmationRequired>false</isConfirmationRequired>\n"
+                "            <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>\n"
+                "            <localDeveloperName>CountCases</localDeveloperName>",
+            )
+
+        with snapshot_copy() as root:
+            edit(root, PLANNER, retarget)
+            report, _ = run(root)
+        reasons = {u["site"]: u["reason"] for u in report["coverage"]["unresolved"]}
+        status = reasons["action:Sample_Service_Agent.Cases.GetCaseStatus"]
+        self.assertTrue(status.startswith("This Flow action names no Flow, so"), status)
+        history = reasons["action:Sample_Service_Agent.Cases.CaseHistory"]
+        self.assertTrue(history.startswith("This Apex action names no class, so"), history)
+        count = reasons["action:Sample_Service_Agent.Cases.CountCases"]
+        self.assertTrue(count.startswith("This action has no target type"), count)
+        self.assertTrue(count.endswith(MAY_SEND), count)
+        for text in reasons.values():
+            self.assertNotIn("None", text)
+        labels = {i["owner"]: i["label"] for i in report["coverage"]["notAnalyzed"]}
+        self.assertEqual(labels["action:Sample_Service_Agent.Cases.CountCases"], "No target type")
 
     def test_unrecognised_run_mode_is_cautious_and_warned(self) -> None:
         with snapshot_copy() as root:

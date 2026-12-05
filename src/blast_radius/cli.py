@@ -17,6 +17,7 @@ from pathlib import Path
 
 from blast_radius import __version__
 from blast_radius.common import Json, ScanError
+from blast_radius.graph.model import not_analyzed_summary
 from blast_radius.parse.apex import GRAMMAR
 from blast_radius.pipeline import REPORT_HTML, REPORT_JSON, scan
 
@@ -41,7 +42,11 @@ def _summary(report: Json) -> str:
     ]
     if not report["findings"]:
         lines = ["No findings at the analyzed coverage. This doesn't mean safe."]
-    lines.append(f"Coverage: {counts['resolved']} of {counts['total']} sites resolved.")
+    coverage = f"Coverage: {counts['resolved']} of {counts['total']} sites resolved."
+    not_analyzed = not_analyzed_summary(report["coverage"]["notAnalyzed"])
+    if not_analyzed:
+        coverage += f" {not_analyzed}, treated as the worst case."
+    lines.append(coverage)
     words = {
         "found": "found {n}",
         "nothingFound": "checked, nothing found",
@@ -59,7 +64,11 @@ def main(argv: list[str] | None = None) -> int:
     """Run the command line and return its exit code."""
     parser = argparse.ArgumentParser(
         prog="blast-radius",
-        description="The security blast radius of Salesforce Agentforce agents.",
+        description=(
+            "The security blast radius of Salesforce Agentforce agents, from a local snapshot "
+            "of an org's metadata and permission records. It never connects to an org; "
+            "extraction with the Salesforce CLI is next (docs/SNAPSHOT.md)."
+        ),
         epilog="Exit codes: 0 reports written, 1 scan failed (nothing written), 2 invalid usage.",
     )
     parser.add_argument(
@@ -68,9 +77,19 @@ def main(argv: list[str] | None = None) -> int:
         version=f"blast-radius {__version__} (Apex grammar: {GRAMMAR})",
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    scan_command = commands.add_parser("scan", help="scan a snapshot and write the reports")
-    scan_command.add_argument("--snapshot", type=Path, required=True, help="a snapshot folder")
-    scan_command.add_argument("--out", type=Path, default=Path("blast-radius-out"))
+    scan_command = commands.add_parser("scan", help="scan a local snapshot and write the reports")
+    scan_command.add_argument(
+        "--snapshot",
+        type=Path,
+        required=True,
+        help="a local snapshot folder: manifest.json, metadata/ and records/ (docs/SNAPSHOT.md)",
+    )
+    scan_command.add_argument(
+        "--out",
+        type=Path,
+        default=Path("blast-radius-out"),
+        help="where to write the reports (default: blast-radius-out)",
+    )
     scan_command.add_argument(
         "--as-of", type=_date, default=None, help="the report date, YYYY-MM-DD (default: today)"
     )

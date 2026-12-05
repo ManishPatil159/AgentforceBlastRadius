@@ -4,19 +4,40 @@ All notable changes to this project are documented here. Output schema changes a
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-05
+
+The first release. It scans a local snapshot of an org's Agentforce Service Agents (metadata source plus exported permission records) and writes a versioned JSON report and a one-page HTML org map; it never connects to an org.
+Rules R1–R8 and a least-privilege diff per agent user; every finding carries its full path, run mode and file:line evidence, and anything the tool doesn't analyze is reported as the worst case, never skipped.
+Checked against a synthetic sample org and its answer key. Extraction from an org with the Salesforce CLI is next.
+
 ### Changed
-- **Output schema `0.2.0`** (unreleased draft):
+- **Output schema `0.2.0`**:
   - Edges: `modeReason` (`code`, `token`, `line`) replaces `modeRule`; the schema rejects `modeRule` and any code outside the enum (D-036).
   - New top-level `agentUsers` (per agent user: agents, grants, every way each grant is used, and the least-privilege diff) and `map` (the org map's layout and text, D-032).
   - `scope.rules` lists every rule with `found`, `nothingFound` or `needsConfig`; `scope.config` says whether a config was given. `rulesEvaluated` and `rulesNotEvaluated` follow it.
   - `snapshot.synthetic` lists made-up demo components; the manifest gains an optional `synthetic` field.
+  - `coverage.notAnalyzed` lists each agent action and Flow action call of a type the tool doesn't analyze, with its type and label (D-038).
   - `fix.permissionDiff` is filled for R3; reach gains `send` entries for outbound calls (basis `escalation`).
   - Identity node `attrs` gain `fieldAccess`.
 - **Report rebuilt as one page** (D-032): headline, key figures, a bar of data connections by mode, the org map (Agent → Logic → Data → the agent user's permission), agent buttons, "Show only" filters, a details drawer (selecting a box traces it and opens its details; each box also has an info button with a 44 px hit area), hops where one agent's line crosses another's trunk, and "Fix these first". The theme toggle is in the header; the toolbar stays on one line at 1440 px; boxes are wide enough that labels aren't cut off; the page follows `hashchange`. Light by default, dark as an option; theme, selection and filters are kept in the URL hash, and `#view=map` shows the map alone. The tabs, access matrix and agent picker are gone. The CSP, escaping and offline rules are unchanged. Both themes pass WCAG AA.
 - Agent buttons fit on one line at 1440 px with short subtitles ("2 actions · shared user"); every agent on a shared agent user is marked shared, in its box and its button. R8 says "the other" and "both" for two agents.
 - The Read glyph's pupil is filled on the map as in the legend: both style the operation glyphs with one pair of rules. A Playwright test checks in Chrome, in both themes, that every glyph shape is visible (D-037; `playwright` is a dev dependency).
 - A commit-msg hook rejects messages with a `Co-Authored-By` trailer; `pre-commit install` installs it.
-- Showcase: eight screenshots (map, Case selected, Lab Agent traced, "Leaves the org" filter; light and dark). The README shows the light map.
+- Showcase: twelve screenshots (map, Case selected, Lab Agent traced, "Leaves the org" filter, Order Help Agent traced, an action that isn't analyzed; light and dark). The README shows the light map.
+- **Actions the tool doesn't analyze** (D-038):
+  - Agent action and Flow action call types are named in every message, R7 and the map: "Prompt template", "External Service", "MCP tool", "Data 360 retriever", "Send email", "Email alert" and so on. An unknown type falls back to its raw value.
+  - Such a step is the worst case: it may read or change any object, and it may send data out of the org, to an unknown destination. The map shows one shared, dashed "Unknown destination · may leave the org" box; the "Leaves the org" filter includes it; the key figure reads "1 sends data out of the org · 1 more may". R6, R4 and R1 don't fire for it; R7's explanation says it may send, and its title names it readably: "Unresolved reach: Track Order Shipment (External Service)".
+  - The permission box of its Any object says "Any grant may apply" for Read, Create, Edit and Delete: "Any grant may apply in user mode; none limits it in system mode."
+  - The map shows each such action as its own box, and its drawer separates what's known (topic, action, target, type) from what isn't analyzed (data touched, where it sends).
+  - Coverage lists them by type: "1 action not analyzed: 1 External Service", in the CLI summary, the key figures and the report footer. The footer gives one short line per unresolved site; the full reason is in the drawer.
+  - Clearer messages for an action that names no Flow or class, or has no target type.
+  - An unresolved invocation or call that may run in user mode marks the agent user's least-privilege diff incomplete: its unused grants are suggested for review, not removal, and every text follows it: permission rows, drawers, fixes, R3 and the "grants never used · review first" figure.
+  - The sample's SYNTHETIC Order Help Agent gains Track Order Shipment, an External Service action. Answer key version 4.
+- The map lays out each group on its own and tries several agent-row weights, keeping the fewest crossings: the sample goes from 7 crossings to 5 (D-039).
+- The README, SECURITY.md and `--help` say plainly that 0.1.0 scans a local snapshot and never connects to an org; [docs/SNAPSHOT.md](docs/SNAPSHOT.md) describes the format and how to build one until extraction with the Salesforce CLI, which is next.
+- "Fix these first" cards wrap long text and list their evidence one `file:line` per line; a browser test checks no card's text overflows at 1440 px.
+- Faster layout (D-039): exact crossing counts in O(n log n), a bounded channel search, and local searches only on maps of up to 80 data lines. A sample scan takes about 0.4 s; a 30-agent, 200-box org lays out in about 0.4 s.
+- Tests scan the sample once per session and share the result; tests that change inputs still scan their own copy. New performance tests (layout under 5 s, sample scan under 2 s) always run in CI; `pytest --fast` skips them locally.
 
 ### Added
 - Round 3 accuracy (D-033):

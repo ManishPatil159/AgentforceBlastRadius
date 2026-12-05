@@ -20,6 +20,8 @@ uv run pre-commit run --all-files   # ruff, mypy --strict, import-linter, vultur
 uv run pytest --cov                 # fails below 85% branch coverage
 ```
 
+`uv run pytest --fast` skips the timed performance tests on your machine; CI always runs them.
+
 CI runs the same hooks, plus the tests on Python 3.11–3.13 on Linux and Windows, `pip-audit` and CodeQL.
 
 **Local forbidden paths (optional).** To keep files of your own out of every commit, list them in `.git/info/forbidden-paths`, one pattern per line (`name`, `*.glob` or `folder/`). The identifier hook then fails any commit that stages a matching path. The file stays in your clone's git folder and is never committed.

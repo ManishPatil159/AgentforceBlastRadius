@@ -37,7 +37,9 @@ class CommandLineTests(unittest.TestCase):
             self.assertTrue((out / REPORT_HTML).is_file())
             self.assertTrue((out / REPORT_JSON).is_file())
         self.assertIn("findings from rules R1, R2, R3, R6, R7, R8.", stdout)
-        self.assertIn("Coverage: 36 of 37 sites resolved.", stdout)
+        self.assertIn(
+            "Coverage: 36 of 38 sites resolved. 1 action not analyzed: 1 External Service", stdout
+        )
         self.assertIn("R4 needs config; R5 needs config", stdout)
 
     def test_config_runs_r4_and_r5(self) -> None:

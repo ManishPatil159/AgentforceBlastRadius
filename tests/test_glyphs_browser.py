@@ -19,9 +19,9 @@ from pathlib import Path
 from typing import Any
 
 from build_showcase import find_chrome
-from conftest import skip_unless_ci
+from conftest import sample_scan, skip_unless_ci
 
-from blast_radius.pipeline import REPORT_HTML, scan
+from blast_radius.pipeline import REPORT_HTML
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 SNAPSHOT = REPOSITORY / "samples" / "vulnerable-org" / "snapshot"
@@ -38,7 +38,7 @@ class GlyphRenderingTests(unittest.TestCase):
         except SystemExit as missing:
             skip_unless_ci(f"no Chrome for the browser check: {missing}")
         with tempfile.TemporaryDirectory() as out:
-            scan(SNAPSHOT, Path(out), "2026-12-01")
+            (Path(out) / REPORT_HTML).write_bytes(sample_scan().report_html)
             done = subprocess.run(  # noqa: S603 - this interpreter, a fixed script, a local file
                 [sys.executable, str(PROBE), str(Path(out) / REPORT_HTML), chrome],
                 capture_output=True,

@@ -69,10 +69,15 @@ def _collect_uses(
         for state, steps in walk.steps.items():
             for step in steps:
                 edge = edges[step.edge]
-                if edge["type"] not in OPERATIONS or not step.modes:
+                target = nodes[edge["to"]]
+                # An invocation or call that can't be resolved, such as an action that isn't
+                # analyzed, may use any grant, like an unresolved data site.
+                unresolved_call = (
+                    edge["type"] in ("invokes", "calls") and target["type"] == "unbounded"
+                )
+                if (edge["type"] not in OPERATIONS and not unresolved_call) or not step.modes:
                     continue
                 may_be_user = _may_be_user(state.assumed, edge, step.modes)
-                target = nodes[edge["to"]]
                 if target["type"] == "unbounded":
                     if may_be_user:
                         unbounded[edge["id"]] = {
