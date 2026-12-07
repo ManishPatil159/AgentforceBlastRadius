@@ -1,7 +1,7 @@
 {
   "asOf": "2026-12-01",
   "report": "blast-radius-report.html",
-  "reportSha256": "662c5895e9641dc1422d83830f50e861e528622ff56cdbb4a46af6f3ed4a4d65",
+  "reportSha256": "441a8f95ec712a39667a25a963d7843ef0a77df01978f2e9abac04ecebd728e1",
   "screenshots": {
     "action-not-analyzed-dark.png": "view=map&theme=dark&sel=target%3AexternalService%3AShipping_Tracker&info=target%3AexternalService%3AShipping_Tracker",
     "action-not-analyzed-light.png": "view=map&sel=target%3AexternalService%3AShipping_Tracker&info=target%3AexternalService%3AShipping_Tracker",

@@ -244,6 +244,7 @@ h2{margin:0;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.01
 .notes{margin:20px 0 0;font-size:12px;line-height:18px;color:var(--text3)}
 .notes+.notes{margin-top:6px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 """
 
 _JS = r"""
