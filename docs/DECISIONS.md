@@ -182,7 +182,7 @@ Short decision records. Each one names the concrete problem it solves today. All
 - **Problem:** both are common reflexes for "graph + AI" tools. Neither solves a problem we have.
 - **Decision:**
   - **No vector database:** similarity search is approximate, which conflicts with determinism (§2.2) and with the over-estimate rule.
-  - **No graph database:** the graph is rebuilt per scan, scoped to agents, and small. The questions are fixed (reach, why, diff; 0.2.0 answers reach and why in its report, and the `reach`, `why` and `diff` commands are Planned), and an in-memory search answers them fast. A database would add an install, a service or engine, ordering risk, and nothing worth keeping between runs.
+  - **No graph database:** the graph is rebuilt per scan, scoped to agents, and small. The questions are fixed (reach, why, diff; 0.2.1 answers reach and why in its report, and the `reach`, `why` and `diff` commands are Planned), and an in-memory search answers them fast. A database would add an install, a service or engine, ordering risk, and nothing worth keeping between runs.
 - **When to revisit:** history across many scans or orgs, user-written ad-hoc queries, or graphs that don't fit in memory. Even then, add an **optional export** (for example CSV for Neo4j import), not a database engine.
 
 ## D-014 Permission sets are facts, not graph nodes; the least-privilege diff keeps permissions when unsure (rev 15)

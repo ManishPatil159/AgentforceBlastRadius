@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Output schema changes a
 
 ## Unreleased
 
+## 0.2.1 - 2026-12-07
+
+Windows: `scan --org` and `extract` work from temporary folders whose path has `é`, `'`, `&` or `(`, or is long, and leave nothing behind.
+Retrieved files are no longer silently skipped when their path passes 260 characters; every file is read.
+
 ### Fixed
 - **Windows: temporary folders with `é`, `'`, `&` or `(` in their path** (for example under a user name like `José O'Brien & (Co)`). `scan --org` and `extract` start the Salesforce CLI's own `node.exe` directly when its install layout is known (the Windows installer, preferring its bundled Node and any update under `%LOCALAPPDATA%\sf\client`; npm installed globally), so no `cmd.exe` reads the arguments; an `.exe` shim (Volta) needs none either. The allow-list and arguments are unchanged. If no known layout matches, the strict check stays, and its error names the temporary folder and suggests `set TMPDIR=C:\temp` (D-040).
 - **Windows: scans from a long temporary folder** failed at the end with `WinError 145` ("The directory is not empty") when a retrieved file's path passed 260 characters, and Python's file listing skipped such files without an error (an action's schema could be missing). Temporary folders now have 8-character random names and the retrieve's output folder is `o`, so from a typical temporary folder the deepest path stays around 170 characters; files inside temporary folders are read in Windows' extended-length form (`\\?\C:\...`), and a folder that plain removal can't remove is removed that way. A folder that still can't be removed fails the scan, since it may hold org data. A test scans from a temporary folder padded to 150 characters and checks that every file was read and nothing is left behind.

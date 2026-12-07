@@ -1,8 +1,8 @@
 # Architecture
 
-Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–24 are later corrections and decisions, each listed below. **0.2.0 (released 2026-12-07) builds what the table below marks Built; everything marked Planned, here and where it appears below, is design** (see CHANGELOG.md). Items marked **[verify]** depend on Salesforce behavior that has not yet been checked against an official source (see `docs/SOURCES.md`); they must be verified before the milestone that implements them.
+Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–24 are later corrections and decisions, each listed below. **0.2.1 (released 2026-12-07) builds what the table below marks Built; everything marked Planned, here and where it appears below, is design** (see CHANGELOG.md). Items marked **[verify]** depend on Salesforce behavior that has not yet been checked against an official source (see `docs/SOURCES.md`); they must be verified before the milestone that implements them.
 
-## Built in 0.2.0 / Planned
+## Built in 0.2.1 / Planned
 
 | Feature | Status | Where |
 |---|---|---|
@@ -21,7 +21,7 @@ Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–24 are later 
 | Suppressions and `failOn` (a config with suppressions fails the scan; `failOn` only warns) | Planned | §2.5, §8 |
 | `--redact` (and `redact` in the config, which fails the scan) | Planned | §2.6, §4, §7 |
 | Markdown report with Mermaid paths | Planned | §2.6 |
-| `--max-paths` (0.2.0 keeps K = 3) | Planned | §2.4 |
+| `--max-paths` (0.2.1 keeps K = 3) | Planned | §2.4 |
 | `input:` nodes and `feeds` edges from `untrustedInputs`; prompt-template facts | Planned | §2.2, §8 |
 | `blast-radius demo` | Planned | §10 |
 | `reach`, `why` and `diff` commands | Planned | D-013 |
@@ -200,9 +200,9 @@ Turns raw files into normalized **facts**. No cross-referencing yet. Each parser
 | `facts/agents.json` | Agents (name, label, `agentType`, `botUserId`, style `planner`/`agentScript`), their versions with the active one marked (§4.1), and for the active version: topics, actions, and action targets (`invocationTargetType` + target name, or Agent Script `{type}://{name}`). Unknown target types are kept, with a reason. |
 | `facts/logic.json` | **Per Flow:** `runInMode`; record lookups, creates, updates and deletes (object, fields); subflows; Apex actions; email and external actions.<br>**Per Apex class:** sharing declaration and methods. For each method: SOQL/SOSL sites (objects, fields, access-mode signals), DML sites (op, object), callouts (`callout:` Named Credential, raw URLs), calls to other classes, and dynamic sites (`Database.query(String)`, `Type.forName`, …) with their resolution status. Any tree-sitter `ERROR`/`MISSING` node inside a method is a site with reason `parse error`.<br>**Per prompt template (Planned):** referenced flows, Apex, objects and fields. |
 | `facts/identity.json` | Principals (see §4) and their permission set assignments. A table of **effective permissions**: object, field and system permissions, each row naming the permission set(s) that grant it. **Planned:** PSG composition (`assigned`, `includes`, `mutes`) kept as data, and Apex/Flow access. Permission sets are **not** graph nodes. |
-| `facts/inputs.json` (Planned; 0.2.0's R4 reads the config directly) | Untrusted input sources: `input:chat` (always present for Service Agents) plus the `untrustedInputs` declared in the project config (§8). No automatic detection in v0.1 (see §11). |
+| `facts/inputs.json` (Planned; 0.2.1's R4 reads the config directly) | Untrusted input sources: `input:chat` (always present for Service Agents) plus the `untrustedInputs` declared in the project config (§8). No automatic detection in v0.1 (see §11). |
 
-**Agent sources (rev 9, D-023).** The planner bundle exists for compiled agents of either builder style, so one parser covers both **[verify the classic builder, M3]**. **0.2.0 reads the planner bundle only;** an agent without one fails the scan. The Agent Script fallback and the unpublished-changes check below are **Planned**.
+**Agent sources (rev 9, D-023).** The planner bundle exists for compiled agents of either builder style, so one parser covers both **[verify the classic builder, M3]**. **0.2.1 reads the planner bundle only;** an agent without one fails the scan. The Agent Script fallback and the unpublished-changes check below are **Planned**.
 
 | What the snapshot has for an agent | What is analyzed |
 |---|---|
@@ -281,9 +281,9 @@ Rules R1–R8 are plain Python functions, one module each in `rules/`, each with
 This stage also:
 
 - computes the least-privilege diff per agent user (`rules/usage.py`, below)
-- applies suppressions from the config (§8): **Planned**; 0.2.0 fails a scan whose config has suppressions
+- applies suppressions from the config (§8): **Planned**; 0.2.1 fails a scan whose config has suppressions
 
-**What 0.2.0 does for identity.** For each agent user, the grants are the union of what each permission set in its `PermissionSetAssignment` rows grants: that set's `ObjectPermissions` rows (`ParentId` = the set's `Id`) and the View All Data and Modify All Data flags on its `PermissionSet` row. Each grant names the sets behind it. `FieldPermissions` are shown, not analyzed. Each set is classified editable (custom, profile, group) or Salesforce-provided (platform, standard, platformGroup) (below, D-043). **Not done yet:** permission set groups aren't expanded into their component sets, muting permission sets aren't applied, a profile-owned set is named by its own opaque `Name`, not the profile's name, and Apex/Flow access (`SetupEntityAccess`) isn't read. If a group's assignment points at the group's own aggregated `PermissionSet` row (observed, SOURCES C9), its `ObjectPermissions` are read like any set's.
+**What 0.2.1 does for identity.** For each agent user, the grants are the union of what each permission set in its `PermissionSetAssignment` rows grants: that set's `ObjectPermissions` rows (`ParentId` = the set's `Id`) and the View All Data and Modify All Data flags on its `PermissionSet` row. Each grant names the sets behind it. `FieldPermissions` are shown, not analyzed. Each set is classified editable (custom, profile, group) or Salesforce-provided (platform, standard, platformGroup) (below, D-043). **Not done yet:** permission set groups aren't expanded into their component sets, muting permission sets aren't applied, a profile-owned set is named by its own opaque `Name`, not the profile's name, and Apex/Flow access (`SetupEntityAccess`) isn't read. If a group's assignment points at the group's own aggregated `PermissionSet` row (observed, SOURCES C9), its `ObjectPermissions` are read like any set's.
 
 **Salesforce-provided sets (rev 10, rev 21, D-043).** A set is **Salesforce-provided** if its `NamespacePrefix` is **non-null and differs from the org's own namespace**, `Organization.NamespacePrefix` (SOURCES C9) (`platform`); if it has no namespace and `IsCustom = false` and isn't profile-owned (`standard`, D-025's definition); or if it is a group's own set whose members are all Salesforce-provided (`platformGroup`, from `PermissionSetGroupComponent`). It is decided from data, never from a hard-coded name. In a namespaced org, the org's own permission sets therefore stay editable. If the org's namespace can't be read, the scan fails. Every other set is editable: `custom`, `profile` or `group` (SOURCES C30).
 
@@ -295,7 +295,7 @@ This stage also:
 
 - They are reported like any other grant.
 - A fix that touches one is labelled **"via profile"**, because an agent user's profile may be hard to change.
-- **Planned:** they are named after the profile (`profile: <Profile name>`) in `grantedBy` and in fixes; 0.2.0 shows the set's own `Name`. The profile-owned permission set's own `Name` is an opaque, ID-like string (observed, C9).
+- **Planned:** they are named after the profile (`profile: <Profile name>`) in `grantedBy` and in fixes; 0.2.1 shows the set's own `Name`. The profile-owned permission set's own `Name` is an opaque, ID-like string (observed, C9).
 
 **Standard Salesforce permission sets (rev 11, rev 21).** A permission set with no namespace, `IsCustom = false` and not owned by a profile is a standard Salesforce set (D-025). It can't be edited, so it is Salesforce-provided, as above; D-043 replaces D-025's severity and fix text. No output, including the least-privilege diff, ever says to remove a permission from it.
 
@@ -446,7 +446,7 @@ Edge
 The identity is data, not code. Every agent has one or more `runsAs` edges to `identity` nodes, and every reach entry and path carries the identity it was computed for.
 
 - **Service Agent (v0.1):** `BotDefinition.AgentType` and `BotDefinition.BotUserId` (SOURCES C4) give one `identity` node: `identity:agent-user:<AgentDeveloperName>`, `identityKind: "fixedUser"`. The username and user ID are kept as attributes, never in the ID, so diffs between a sandbox (whose usernames get a suffix) and production still line up, and IDs don't leak company domains.
-- **Permissions in 0.2.0:** from `PermissionSetAssignment` for that user, including the profile-owned permission set and the auto-assigned agent PSG (both appeared there in a real org; observed, C8 and C9). Each assigned set's grants come from its own `ObjectPermissions` rows and system-permission flags (§2.5). The result is the effective-permissions table in `facts/identity.json`.
+- **Permissions in 0.2.1:** from `PermissionSetAssignment` for that user, including the profile-owned permission set and the auto-assigned agent PSG (both appeared there in a real org; observed, C8 and C9). Each assigned set's grants come from its own `ObjectPermissions` rows and system-permission flags (§2.5). The result is the effective-permissions table in `facts/identity.json`.
 - **Planned:** PSGs expanded and muting applied (how to expand a managed group is **[verify, C9]**), and the profile's name for its profile-owned set.
 - **Shared agent users (R8):** two agents that run as the same user get two identity nodes. R8 groups them by the `userId` attribute. Under `--redact` (Planned), user IDs are replaced by stable pseudonyms (`user-1`, `user-2`, … numbered by the sorted name of the first agent using each user), so R8 still works and the output stays deterministic.
 - **`--redact` (Planned):** masks `username`, `userId` and `orgId` in every output (JSON, HTML, Markdown). It can be on by default via config (§8). It reuses the sample scrub's logic (D-024), including base64 decoding: a username or org ID can sit inside an encoded planner-bundle file, and the org ID can sit inside a platform-generated username.
@@ -706,12 +706,12 @@ Optional, read from `--config <path>` (rev 17: not from the current directory, s
     { "findingId": "R6:agent:Sample_Service_Agent:endpoint:namedCredential:Billing_API:send",
       "owner": "security-team", "reason": "Approved integration, ticket SEC-123", "expires": "2027-03-31" }
   ],
-  "failOn": "high",          // Planned (0.2.0 only warns): severity threshold for a non-zero exit
+  "failOn": "high",          // Planned (0.2.1 only warns): severity threshold for a non-zero exit
   "redact": false            // Planned (true fails the scan): default for --redact
 }
 ```
 
-- 0.2.0 reads `sensitiveFields` and `untrustedInputs` for R4 and R5. **Planned:** `untrustedInputs` creates `input:<source>` nodes with `feeds` edges (confidence `inferred`, reason "declared in config").
+- 0.2.1 reads `sensitiveFields` and `untrustedInputs` for R4 and R5. **Planned:** `untrustedInputs` creates `input:<source>` nodes with `feeds` edges (confidence `inferred`, reason "declared in config").
 - **Suppressions (Planned):**
   - A suppressed finding stays in the report, marked `suppressed`, and is excluded from `failOn`.
   - An expired suppression stops applying, and a warning is added to the report and printed.
