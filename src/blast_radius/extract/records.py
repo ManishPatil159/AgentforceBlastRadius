@@ -12,12 +12,11 @@ was cut short by the CLI's record limit is split until it fits (D-041).
 from __future__ import annotations
 
 import re
-import tempfile
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from blast_radius.common import Json, ScanError, canonical_json
+from blast_radius.common import Json, ScanError, canonical_json, temporary_folder
 from blast_radius.extract.sf import ReadOnlyViolation, Sf
 
 # GenAiPlannerBundle, which the scan reads for every agent, starts at API 64.0 (SOURCES C1).
@@ -132,8 +131,8 @@ def org_info(sf: Sf) -> OrgInfo:
 
 def query(sf: Sf, soql: str) -> list[Json]:
     """Every row of one SOQL query; fails if the CLI returned only some of them."""
-    with tempfile.TemporaryDirectory(prefix="blast-radius-") as folder:
-        path = Path(folder) / "query.soql"
+    with temporary_folder() as folder:
+        path = folder / "q.soql"
         path.write_text(soql, encoding="utf-8")
         try:
             result = sf.run(("data", "query"), file=str(path))

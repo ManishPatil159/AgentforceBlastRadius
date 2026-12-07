@@ -10,13 +10,12 @@ from __future__ import annotations
 
 import json
 import re
-import tempfile
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from blast_radius.common import ScanError
+from blast_radius.common import ScanError, long_path, temporary_folder
 from blast_radius.extract.sf import Sf
 
 # Metadata types the extractor retrieves (SOURCES C29).
@@ -78,8 +77,9 @@ def _retrieve_chunk(sf: Sf, api_version: str, components: list[tuple[str, str]])
     for kind, name in components:
         if not _MEMBER.fullmatch(name):
             raise ScanError(f"can't retrieve {kind} {name!r}: not a valid API name")
-    with tempfile.TemporaryDirectory(prefix="blast-radius-") as folder:
-        project = Path(folder)
+    # A short project folder and output folder name ("o"): a planner bundle's deepest
+    # files are about 125 characters below the output folder.
+    with temporary_folder() as project:
         (project / "force-app").mkdir()
         project_file = {
             "packageDirectories": [{"path": "force-app", "default": True}],
@@ -88,7 +88,7 @@ def _retrieve_chunk(sf: Sf, api_version: str, components: list[tuple[str, str]])
         (project / "sfdx-project.json").write_text(json.dumps(project_file), encoding="utf-8")
         manifest = project / "package.xml"
         manifest.write_text(package_xml(api_version, components), encoding="utf-8")
-        out = project / "out"
+        out = project / "o"
         result = sf.run(
             ("project", "retrieve", "start"),
             cwd=project,
@@ -122,8 +122,13 @@ def _failures(result: Mapping[str, object]) -> list[Failure]:
     return failures
 
 
-def _read_files(out: Path) -> dict[str, bytes]:
-    """Every retrieved file, as ``metadata/<type folder>/...``; links are refused."""
+def _read_files(retrieved: Path) -> dict[str, bytes]:
+    """Every retrieved file, as ``metadata/<type folder>/...``; links are refused.
+
+    Read in extended-length form on Windows: past 260 characters ``rglob`` would skip a
+    file without an error.
+    """
+    out = long_path(retrieved)
     files: dict[str, bytes] = {}
     inside = out.resolve()
     for path in sorted(out.rglob("*")):

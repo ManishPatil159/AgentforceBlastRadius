@@ -22,6 +22,7 @@ from typing import Any
 
 from lxml import etree
 
+from blast_radius.common import long_path
 from blast_radius.extract.sf import Completed
 
 REPOSITORY = Path(__file__).resolve().parents[1]
@@ -76,16 +77,21 @@ class FakeSf:
     @classmethod
     def from_sample(cls) -> FakeSf:
         """The committed sample snapshot as an org."""
+        return cls.from_snapshot(SAMPLE)
+
+    @classmethod
+    def from_snapshot(cls, root: Path) -> FakeSf:
+        """A committed snapshot folder as an org: its records and its metadata files."""
         tables = {
             path.stem: json.loads(path.read_text(encoding="utf-8"))
-            for path in sorted((SAMPLE / "records").glob("*.json"))
+            for path in sorted((root / "records").glob("*.json"))
         }
         for name in ("PermissionSetGroup", "PermissionSetGroupComponent", "MutingPermissionSet"):
             tables[name] = []
         tables["Organization"] = [{"NamespacePrefix": None}]
         metadata = {
-            path.relative_to(SAMPLE / "metadata").as_posix(): path.read_bytes()
-            for path in sorted((SAMPLE / "metadata").rglob("*"))
+            path.relative_to(root / "metadata").as_posix(): path.read_bytes()
+            for path in sorted((root / "metadata").rglob("*"))
             if path.is_file()
         }
         tables["ApexClass"] = [
@@ -143,7 +149,8 @@ class FakeSf:
 
     def _retrieve(self, arguments: list[str]) -> Json:
         manifest = Path(arguments[arguments.index("--manifest") + 1])
-        out = Path(arguments[arguments.index("--output-dir") + 1])
+        # As the real CLI (Node) does, write past Windows' 260-character limit.
+        out = long_path(Path(arguments[arguments.index("--output-dir") + 1]))
         root = etree.fromstring(manifest.read_bytes())
         wanted = [
             (str(kind), str(member))

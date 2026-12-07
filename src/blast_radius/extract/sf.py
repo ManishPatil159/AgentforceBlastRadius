@@ -5,10 +5,13 @@ command or flag that isn't on the allow-list below (D-040). The allow-list holds
 read-only commands only; nothing here can deploy, publish, assign, delete or write to an
 org. A refused command raises :class:`ReadOnlyViolation` before any process starts.
 
-On Windows ``sf`` is a ``.cmd`` script, so its arguments pass through ``cmd.exe``. Every
-argument is therefore checked against a small character set with no shell
-metacharacters, SOQL is passed in a file, and every file or folder a command reads or
-writes must be inside the system's temporary folder.
+On Windows ``sf`` is a ``.cmd`` script, whose arguments would pass through ``cmd.exe``. The
+runner therefore looks for the CLI's own Node entry point in the known install layouts
+(:func:`find_launcher`) and starts ``node.exe`` directly, without ``cmd.exe``. Every
+argument is checked against a small character set with no shell metacharacters, except
+that a path may hold any character a folder name can (``é``, ``'``, ``&``, ``(``) when
+no ``cmd.exe`` is involved. SOQL is passed in a file, and every file or folder a command
+reads or writes must be inside the system's temporary folder.
 """
 
 from __future__ import annotations
@@ -19,7 +22,7 @@ import re
 import shutil
 import subprocess
 import tempfile
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -47,6 +50,9 @@ _PATH_FLAGS = frozenset({"--file", "--manifest", "--output-dir"})
 
 # Values may hold only these characters: no quotes, no `& | < > ^ % ! ( ) ;`, no newline.
 _SAFE_VALUE = re.compile(r"^[A-Za-z0-9_.@:/\\+~ -]+$")
+# A path, when no cmd.exe is involved: any character a folder name may hold, but no control
+# characters and no double quote (which Windows doesn't allow in names either).
+_DIRECT_PATH = re.compile(r'^[^\x00-\x1f"]+$')
 # An org alias or username.
 ORG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.@+-]*$")
 _TIMEOUT_SECONDS = 1800
@@ -75,17 +81,123 @@ Transport = Callable[[list[str], Path | None], Completed]
 """Runs ``sf`` with the given arguments (``sf`` itself not included) in a working folder."""
 
 
-def default_transport(arguments: list[str], cwd: Path | None) -> Completed:
-    """Run the installed ``sf`` as a child process: an argument list, never a shell."""
-    executable = shutil.which("sf")
-    if executable is None:
+@dataclass(frozen=True)
+class Launcher:
+    """How to start the CLI: the program and anything before the command's own arguments."""
+
+    program: tuple[str, ...]
+    direct: bool
+    """True when no ``cmd.exe`` reads the arguments (Node started directly, an ``.exe``, or
+    not Windows)."""
+
+
+def find_launcher(
+    *, windows: bool = os.name == "nt", environ: Mapping[str, str] = os.environ
+) -> Launcher:
+    """The installed CLI, started without ``cmd.exe`` where its layout is known."""
+    found = shutil.which("sf")
+    if found is None:
         raise ScanError(
             "the Salesforce CLI (sf) isn't installed or isn't on PATH: install it from "
             "https://developer.salesforce.com/tools/salesforcecli, then run `sf --version`"
         )
+    # A POSIX script runs through exec with its arguments as given; an .exe shim (Volta's)
+    # is started by CreateProcess. Neither involves cmd.exe.
+    if not windows or found.lower().endswith(".exe"):
+        return Launcher((found,), True)
+    local = environ.get("LOCALAPPDATA")
+    entry = node_entry(Path(found), Path(local) if local else None)
+    if entry is None:
+        return Launcher((found,), False)
+    node, run = entry
+    return Launcher((str(node), "--no-deprecation", str(run)), True)
+
+
+def node_entry(sf_cmd: Path, local_app_data: Path | None) -> tuple[Path, Path] | None:
+    """The ``node.exe`` and entry script that ``sf.cmd`` would run, in a known layout.
+
+    - The Windows installer: ``<install>\\bin\\sf.cmd`` runs its bundled
+      ``<install>\\client\\bin\\node.exe`` with ``run.js``, unless the CLI has updated
+      itself under ``%LOCALAPPDATA%\\sf\\client``, whose ``bin\\sf.cmd`` names the version
+      folder to run. ``sf.cmd`` itself prefers that update, and so does this.
+    - npm, installed globally: ``<prefix>\\sf.cmd`` next to
+      ``node_modules\\@salesforce\\cli\\bin\\run.js``, with ``node.exe`` from the same folder,
+      or else from PATH.
+
+    None when the layout isn't one of these; the caller then keeps the strict check.
+    """
+    here = sf_cmd.parent
+    bundled = _entry_in(here.parent / "client" / "bin")
+    if bundled is not None:  # the installer's bin\sf.cmd
+        return _updated_client(local_app_data) or bundled
+    if local_app_data is not None and _same(here, local_app_data / "sf" / "client" / "bin"):
+        return _updated_client(local_app_data)  # the update's own redirect
+    beside_cmd = _entry_in(here)  # a client's bin\sf.cmd, next to its node.exe
+    if beside_cmd is not None:
+        return beside_cmd
+    run = _run_file(here / "node_modules" / "@salesforce" / "cli" / "bin")
+    if run is None:
+        return None
+    beside = here / "node.exe"
+    on_path = shutil.which("node")
+    if beside.is_file():
+        return beside, run
+    if on_path is not None and on_path.lower().endswith(".exe"):
+        return Path(on_path), run
+    return None
+
+
+# %LOCALAPPDATA%\sf\client\bin\sf.cmd hands over to "%~dp0..\<version>\bin\sf.cmd".
+_UPDATED_VERSION = re.compile(r"%~dp0\.\.\\([A-Za-z0-9][A-Za-z0-9._-]*)\\bin\\sf\.cmd")
+
+
+def _updated_client(local_app_data: Path | None) -> tuple[Path, Path] | None:
+    if local_app_data is None:
+        return None
+    client = local_app_data / "sf" / "client"
+    redirect = client / "bin" / "sf.cmd"
+    if not redirect.is_file() or redirect.stat().st_size > 4096:
+        return None
+    found = _UPDATED_VERSION.search(redirect.read_text(encoding="utf-8", errors="replace"))
+    return _entry_in(client / found.group(1) / "bin") if found else None
+
+
+def _entry_in(folder: Path) -> tuple[Path, Path] | None:
+    node = folder / "node.exe"
+    run = _run_file(folder)
+    return (node, run) if node.is_file() and run is not None else None
+
+
+def _run_file(folder: Path) -> Path | None:
+    for name in ("run.js", "run"):
+        if (folder / name).is_file():
+            return folder / name
+    return None
+
+
+def _same(a: Path, b: Path) -> bool:
+    return os.path.normcase(a.resolve()) == os.path.normcase(b.resolve())
+
+
+def launcher_transport(launcher: Launcher) -> Transport:
+    """Run the CLI as a child process: an argument list, never a shell."""
+
+    def transport(arguments: list[str], cwd: Path | None) -> Completed:
+        return _run([*launcher.program, *arguments], arguments, cwd)
+
+    return transport
+
+
+def installed() -> tuple[Transport, bool]:
+    """The installed CLI's transport, and whether it is started without cmd.exe."""
+    launcher = find_launcher()
+    return launcher_transport(launcher), launcher.direct
+
+
+def _run(command: list[str], arguments: list[str], cwd: Path | None) -> Completed:
     try:
         process = subprocess.run(  # noqa: S603 - allow-listed arguments, checked in Sf
-            [executable, *arguments],
+            command,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -108,10 +220,40 @@ def _inside_temp(value: str) -> bool:
     return Path(value).resolve().is_relative_to(temp)
 
 
+def _check_value(shown: str, name: str, value: str, direct: bool) -> None:
+    path = name in _PATH_FLAGS
+    if value.startswith("-"):
+        raise ReadOnlyViolation(f"`sf {shown}`: the value of {name} has unsafe characters")
+    if path and not _inside_temp(value):
+        raise ReadOnlyViolation(f"`sf {shown}`: {name} must be inside the temporary folder")
+    if _SAFE_VALUE.fullmatch(value) or (path and direct and _DIRECT_PATH.fullmatch(value)):
+        return
+    temp = tempfile.gettempdir()
+    if path and not _SAFE_VALUE.fullmatch(temp):
+        # The value is in the temporary folder; its name is what can't pass through cmd.exe.
+        raise ReadOnlyViolation(
+            f"the temporary folder {temp} has characters (such as é, ', & or () that can't be "
+            "passed safely to the Salesforce CLI through cmd.exe, and the CLI's own Node entry "
+            "point wasn't found in a known install layout. Point the temporary folder at a "
+            "plain path, for example `set TMPDIR=C:\\temp` (create the folder first), and run "
+            "again."
+        )
+    raise ReadOnlyViolation(f"`sf {shown}`: the value of {name} has unsafe characters")
+
+
 def check_read_only(
-    command: Sequence[str], flags: Sequence[tuple[str, str]], org: str, cwd: Path | None = None
+    command: Sequence[str],
+    flags: Sequence[tuple[str, str]],
+    org: str,
+    cwd: Path | None = None,
+    *,
+    direct: bool = False,
 ) -> None:
-    """Fail unless ``sf <command> <flags>`` is on the allow-list and targets ``org``."""
+    """Fail unless ``sf <command> <flags>`` is on the allow-list and targets ``org``.
+
+    ``direct``: no ``cmd.exe`` reads the arguments, so a path may hold any character a
+    folder name can. Every other value is held to the strict character set either way.
+    """
     allowed = ALLOWED_COMMANDS.get(tuple(command))
     shown = " ".join(command)
     if allowed is None:
@@ -120,10 +262,7 @@ def check_read_only(
     for name, value in flags:
         if name not in allowed:
             raise ReadOnlyViolation(f"`sf {shown}`: the flag {name} isn't allowed")
-        if value.startswith("-") or not _SAFE_VALUE.fullmatch(value):
-            raise ReadOnlyViolation(f"`sf {shown}`: the value of {name} has unsafe characters")
-        if name in _PATH_FLAGS and not _inside_temp(value):
-            raise ReadOnlyViolation(f"`sf {shown}`: {name} must be inside the temporary folder")
+        _check_value(shown, name, value, direct)
     if cwd is not None and not _inside_temp(str(cwd)):
         raise ReadOnlyViolation(f"`sf {shown}` must run inside the temporary folder")
     if len(set(names)) != len(names):
@@ -137,11 +276,21 @@ def check_read_only(
 class Sf:
     """Read-only ``sf`` commands against one org, named by the human (never a default org)."""
 
-    def __init__(self, org: str, transport: Transport | None = None) -> None:
+    def __init__(
+        self, org: str, transport: Transport | None = None, *, direct: bool = False
+    ) -> None:
+        """``transport`` replaces the installed CLI (tests); ``direct`` says it uses no cmd.exe."""
         if not ORG.fullmatch(org):
             raise ScanError(f"--org {org!r}: expected an org alias or username")
         self.org = org
-        self._transport = transport or default_transport
+        self._transport = transport
+        self._direct = direct
+
+    def _launch(self) -> tuple[Transport, bool]:
+        """The transport, found on first use: the installed CLI unless one was given."""
+        if self._transport is None:
+            self._transport, self._direct = installed()
+        return self._transport, self._direct
 
     def run(self, command: Sequence[str], cwd: Path | None = None, **flags: str) -> Json:
         """Run one allowed command against the org and return its JSON ``result``.
@@ -170,10 +319,11 @@ class Sf:
     def _call(
         self, command: Sequence[str], pairs: list[tuple[str, str]], cwd: Path | None
     ) -> tuple[Json, str, int]:
-        check_read_only(command, pairs, self.org, cwd)
+        transport, direct = self._launch()
+        check_read_only(command, pairs, self.org, cwd, direct=direct)
         arguments = [*command, *(part for pair in pairs for part in pair), "--json"]
         shown = "sf " + " ".join(arguments)
-        completed = self._transport(arguments, cwd)
+        completed = transport(arguments, cwd)
         try:
             payload = json.loads(completed.stdout)
         except ValueError as error:

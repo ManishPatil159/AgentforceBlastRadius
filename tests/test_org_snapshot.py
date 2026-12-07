@@ -264,7 +264,7 @@ class CommandLineTests(unittest.TestCase):
     def test_extract_writes_a_snapshot_the_scan_reads(self) -> None:
         with (
             tempfile.TemporaryDirectory() as folder,
-            mock.patch.object(sf, "default_transport", FakeSf.from_sample()),
+            mock.patch.object(sf, "installed", return_value=(FakeSf.from_sample(), False)),
         ):
             out = Path(folder) / "snap"
             code, stdout, stderr = test_cli.run_cli(
@@ -283,7 +283,7 @@ class CommandLineTests(unittest.TestCase):
         fake.tables["Organization"] = []
         with (
             tempfile.TemporaryDirectory() as folder,
-            mock.patch.object(sf, "default_transport", fake),
+            mock.patch.object(sf, "installed", return_value=(fake, False)),
         ):
             out = Path(folder) / "snap"
             code, _, stderr = test_cli.run_cli("extract", "--org", ORG, "--out", str(out))
@@ -301,7 +301,7 @@ class CommandLineTests(unittest.TestCase):
     def test_scan_org_extracts_then_scans_without_keeping_the_snapshot(self) -> None:
         with (
             tempfile.TemporaryDirectory() as folder,
-            mock.patch.object(sf, "default_transport", FakeSf.from_sample()),
+            mock.patch.object(sf, "installed", return_value=(FakeSf.from_sample(), False)),
         ):
             out = Path(folder) / "out"
             code, stdout, stderr = test_cli.run_cli(
@@ -316,7 +316,7 @@ class CommandLineTests(unittest.TestCase):
     def test_scan_org_keeps_the_snapshot_when_asked(self) -> None:
         with (
             tempfile.TemporaryDirectory() as folder,
-            mock.patch.object(sf, "default_transport", FakeSf.from_sample()),
+            mock.patch.object(sf, "installed", return_value=(FakeSf.from_sample(), False)),
         ):
             out = Path(folder) / "out"
             code, stdout, _ = test_cli.run_cli(
@@ -340,7 +340,7 @@ class CommandLineTests(unittest.TestCase):
         fake.org_display = {"status": 2, "exitCode": 2, "name": "NamedOrgNotFoundError"}
         with (
             tempfile.TemporaryDirectory() as folder,
-            mock.patch.object(sf, "default_transport", fake),
+            mock.patch.object(sf, "installed", return_value=(fake, False)),
         ):
             out = Path(folder) / "out"
             code, _, stderr = test_cli.run_cli("scan", "--org", ORG, "--out", str(out))
