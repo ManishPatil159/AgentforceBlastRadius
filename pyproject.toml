@@ -1,6 +1,6 @@
 [project]
 name = "blast-radius"
-version = "0.2.0"
+version = "0.2.1"
 description = "Shows the security blast radius of Salesforce Agentforce agents: what each agent can reach, as which identity, through which path, and why."
 readme = "README.md"
 license = "Apache-2.0"
