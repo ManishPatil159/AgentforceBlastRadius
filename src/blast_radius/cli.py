@@ -14,11 +14,10 @@ import argparse
 import datetime
 import logging
 import sys
-import tempfile
 from pathlib import Path
 
 from blast_radius import __version__
-from blast_radius.common import Json, ScanError
+from blast_radius.common import Json, ScanError, long_path, temporary_folder
 from blast_radius.extract.records import check_out_folder
 from blast_radius.extract.sf import Sf
 from blast_radius.org_snapshot import OrgSnapshot, build, write
@@ -134,8 +133,10 @@ def _scan_org(arguments: argparse.Namespace, as_of: str) -> Json:
         folder = arguments.out / KEPT_SNAPSHOT
         check_out_folder(folder)
         return _extract_and_scan(arguments, folder, as_of)
-    with tempfile.TemporaryDirectory(prefix="blast-radius-snapshot-") as temporary:
-        return _extract_and_scan(arguments, Path(temporary), as_of)
+    # In extended-length form on Windows: a snapshot's deepest files are about 130
+    # characters below its folder, so a long temporary folder could pass 260.
+    with temporary_folder() as temporary:
+        return _extract_and_scan(arguments, long_path(temporary), as_of)
 
 
 def _extract_and_scan(arguments: argparse.Namespace, folder: Path, as_of: str) -> Json:

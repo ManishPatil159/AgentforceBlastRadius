@@ -1,6 +1,6 @@
 # Architecture
 
-Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–23 are later corrections and decisions, each listed below. **0.2.0 (released 2026-12-07) builds what the table below marks Built; everything marked Planned, here and where it appears below, is design** (see CHANGELOG.md). Items marked **[verify]** depend on Salesforce behavior that has not yet been checked against an official source (see `docs/SOURCES.md`); they must be verified before the milestone that implements them.
+Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–24 are later corrections and decisions, each listed below. **0.2.0 (released 2026-12-07) builds what the table below marks Built; everything marked Planned, here and where it appears below, is design** (see CHANGELOG.md). Items marked **[verify]** depend on Salesforce behavior that has not yet been checked against an official source (see `docs/SOURCES.md`); they must be verified before the milestone that implements them.
 
 ## Built in 0.2.0 / Planned
 
@@ -30,6 +30,7 @@ Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–23 are later 
 
 ## Revision history
 
+- **Revision 24 (2026-12-07, after 0.2.0):** §2.5 describes the rules as built (`RuleInput`; R3 and R8 per agent user, the others per agent); §10 lists `pipeline.py`, `common.py`, `config.py` and `report_text.py`, and `schema/` holds only the JSON Schemas; §2.1: on Windows the `sf` runner starts the CLI's own `node.exe` directly in a known install layout, so a temporary folder whose name has `é`, `'`, `&` or `(` works (D-040).
 - **Revision 23 (2026-12-06):** one vocabulary for the page and the CLI (steps: unresolved sites; targets: what they call); managed Flows labelled by namespace, with the Salesforce-template inference only in the drawer; a target whose source can't be read may also send data; more than three managed Flows (or standard action targets) of one agent collapse into one box that expands, with the state in the URL hash; operation icons and legend entries trace and filter; the drawer stays in the viewport; action schemas' record types shown in drawers, display only (D-045).
 - **Revision 22 (2026-12-06):** a real org's template agent on one page (D-044). A target the tool can't follow (managed or missing Flow, missing class, action target not analyzed) is one `unresolvedTarget` node, `target:<type>:<name>` (§3.1), whatever actions use it; R7 is one finding per target, R1 fires on a managed Flow only when its recorded run mode is system, and R2, the headline and the key figures use declared and inferred reach only, with steps not analyzed on their own line. The map has one logic box per target and one shared "Any object · Not analyzed" box. Report schema `0.4.0`.
 - **Revision 21 (2026-12-05, Milestone 2):** permission sets are editable or Salesforce-provided (§2.5, D-043). R3 findings and removal advice cover only grants an editable set gives; a grant a Salesforce-provided set also gives names that set; each Salesforce-provided set gets one low-severity summary; the diff's grant source can be `platform`, and the figure reads "<n> of <m> editable grants never used · <k> more from Salesforce". Profiles are always shown in full; a standard profile's advice is a custom profile instead. Report schema `0.3.0`. Replaces D-025's severity and fix text.
@@ -165,7 +166,7 @@ Five stages. Each stage reads files on disk and writes JSON on disk, so each can
 `blast-radius extract --org <alias> [--agent NAME ...] --out DIR` builds a snapshot; `scan --org` builds one and scans it. A snapshot assembled by hand ([SNAPSHOT.md](SNAPSHOT.md)) is read the same way.
 
 - Input: `--org <alias or username>` (required; no default org is ever assumed) and, optionally, the agents (`BotDefinition.DeveloperName`; default: every agent).
-- **The `sf` CLI is the only way to the org** (`extract/sf.py`, D-040): a child process with an argument list, never a shell, and no auth code of our own. One runner checks every call against an allow-list before it starts: `org display` (`--target-org`), `data query` (`--target-org`, `--file`), `project retrieve start` (`--target-org`, `--manifest`, `--output-dir`) and `version` (no flags, no org). Anything else raises `ReadOnlyViolation`. Flag values may not hold shell metacharacters (on Windows `sf` is a `.cmd` script), SOQL goes in a file, and every file, folder and working folder must be in the system's temporary folder. Telemetry and the CLI's update check are turned off for these calls (SOURCES C27).
+- **The `sf` CLI is the only way to the org** (`extract/sf.py`, D-040): a child process with an argument list, never a shell, and no auth code of our own. One runner checks every call against an allow-list before it starts: `org display` (`--target-org`), `data query` (`--target-org`, `--file`), `project retrieve start` (`--target-org`, `--manifest`, `--output-dir`) and `version` (no flags, no org). Anything else raises `ReadOnlyViolation`. On Windows `sf` is a `.cmd` script that `cmd.exe` would read, so the runner starts the CLI's own `node.exe` and entry script directly when it finds them in a known install layout (the Windows installer, preferring its bundled `node.exe` and any update under `%LOCALAPPDATA%\sf\client`; npm, installed globally); an `.exe` shim (Volta's) and other systems need no `cmd.exe` either. Flag values may not hold shell metacharacters; a path may hold any character a folder name can (`é`, `'`, `&`, `(`) only when no `cmd.exe` is involved. SOQL goes in a file, and every file, folder and working folder must be in the system's temporary folder. Telemetry and the CLI's update check are turned off for these calls (SOURCES C27).
 - **Records** (`extract/records.py`, D-041): `sf data query --json` against **setup and permission objects only**, never business objects (SOURCES C28). **The record files and their fields are listed once, in [SNAPSHOT.md](SNAPSHOT.md)**; the extractor writes exactly those.
   1. `org display`: the org ID and API version; the org must be connected and at API 64.0 or later.
   2. `BotDefinition` (every agent, then the ones chosen) and their `BotVersion` rows.
@@ -272,9 +273,14 @@ Builds the in-memory graph from facts, computes **reach**, picks **witness paths
 
 ### 2.5 Stage 4: analyze
 
-Rules R1–R8 are plain Python functions `(graph, identity_facts, config) -> list[Finding]`, one module each, each with unit tests. No rules engine. This stage also:
+Rules R1–R8 are plain Python functions, one module each in `rules/`, each with unit tests. No rules engine. Each returns a list of findings (JSON objects in the §7 shape).
 
-- computes the least-privilege diff per identity (below)
+- **Per agent: R1, R2 and R4–R7**, as `evaluate(data: RuleInput)`. `RuleInput` is everything a rule may read for one agent: its walk (the steps and sites it reaches), its agent user's grants (`principal`), the graph's nodes and edges, its reach entries and witness-path candidates, the shared path book, its agent user's usage (`rules/usage.py`), and the project config, or none. R4 and R5 need the config; without it they are reported as "needs config", never as "nothing found".
+- **Per agent user: R3 and R8**, once for each agent user, over every analyzed agent that runs as it (rev 13): a grant belongs to the user, whichever agents run as it. They take the agents' walks, the agent users, and the graph's nodes (R3 also the principals and edges) and the path book.
+
+This stage also:
+
+- computes the least-privilege diff per agent user (`rules/usage.py`, below)
 - applies suppressions from the config (§8): **Planned**; 0.2.0 fails a scan whose config has suppressions
 
 **What 0.2.0 does for identity.** For each agent user, the grants are the union of what each permission set in its `PermissionSetAssignment` rows grants: that set's `ObjectPermissions` rows (`ParentId` = the set's `Id`) and the View All Data and Modify All Data flags on its `PermissionSet` row. Each grant names the sets behind it. `FieldPermissions` are shown, not analyzed. Each set is classified editable (custom, profile, group) or Salesforce-provided (platform, standard, platformGroup) (below, D-043). **Not done yet:** permission set groups aren't expanded into their component sets, muting permission sets aren't applied, a profile-owned set is named by its own opaque `Name`, not the profile's name, and Apex/Flow access (`SetupEntityAccess`) isn't read. If a group's assignment points at the group's own aggregated `PermissionSet` row (observed, SOURCES C9), its `ObjectPermissions` are read like any set's.
@@ -729,15 +735,19 @@ scripts/scrub_sample.py  # command line for the sample scrub (D-024)
 scripts/build_fixtures.py  # parser fixtures from the local recon retrieve
 src/blast_radius/
   cli.py                 # argparse, command dispatch, exit codes
+  pipeline.py            # runs the stages; each reads the previous stage's JSON files from <out>/work
+  common.py              # errors, canonical JSON, hashing, schema validation, stage files
+  config.py              # loads and validates blast-radius.config.json (§8)
+  report_text.py         # wording shared by the rules and the report
   scrub.py               # decode, replace, re-encode, identifier checks (D-024)
   extract/               # snapshot loader; sf.py (the read-only sf runner), records.py (queries), retrieve.py
   org_snapshot.py        # builds a snapshot from an org: records, then metadata round by round
   parse/                 # agents, logic (Flow), apex (the only tree-sitter user), identity, xml; Planned: prompt, inputs
   graph/                 # build, reach, witness paths, coverage
-  rules/                 # r1_system_mode.py … r8_shared_user.py
+  rules/                 # r1_system_mode.py … r8_shared_user.py; RuleInput and finding() in __init__.py; usage.py (least-privilege diff)
   report/                # html (inlined JS/CSS), map layout, view text; Planned: markdown/mermaid
-  ai/                    # Milestone 9
-  schema/                # manifest, config and report JSON Schemas; dataclasses for internal files
+  ai/                    # Milestone 9 (Planned)
+  schema/                # the JSON Schemas only: manifest, config and report
 tests/                   # unit tests + small fixtures; answer-key and golden tests against samples/
 fx/real/                 # local-only real-format fixture, gitignored (D-031)
 tests/fixtures/synth/    # SYNTHETIC deep-layout fixture, built from code (D-031)
