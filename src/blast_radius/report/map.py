@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from blast_radius.common import Json
-from blast_radius.graph.model import SYSTEM_MODES
+from blast_radius.graph.model import LOGIC_TYPES, NOT_ANALYZED_OBJECT, SYSTEM_MODES
 
 # Columns, left to right. Boxes are wide enough that their labels fit: the top two lines
 # beside the info icon (BOX_TEXT_PAD), the mode line below it (MODE_TEXT_PAD).
@@ -169,6 +169,19 @@ def agent_order(report: Json) -> list[str]:
     return sorted(analyzed, key=key)
 
 
+def map_nodes(report: Json) -> dict[str, Json]:
+    """The report's nodes, and the map's one shared box for steps that aren't analyzed."""
+    nodes = {n["id"]: n for n in report["nodes"]}
+    nodes[NOT_ANALYZED_OBJECT] = {
+        "id": NOT_ANALYZED_OBJECT,
+        "type": "unbounded",
+        "label": "Any object",
+        "source": None,
+        "attrs": {},
+    }
+    return nodes
+
+
 def unresolved_call(nodes: dict[str, Json], edge: Json) -> bool:
     """An invocation or call into an unbounded node: it may do anything to any object."""
     return edge["type"] in ("invokes", "calls") and nodes[edge["to"]]["type"] == "unbounded"
@@ -193,14 +206,16 @@ class _Graph:
 
     @classmethod
     def of(cls, report: Json) -> _Graph:
-        nodes = {n["id"]: n for n in report["nodes"]}
+        nodes = map_nodes(report)
         invokes: dict[str, list[str]] = {}
         calls: dict[str, list[str]] = {}
         for edge in report["edges"]:
             if edge["type"] == "invokes" and unresolved_call(nodes, edge):
                 # An action whose target can't be followed is its own box on the map.
                 invokes.setdefault(edge["from"], []).append(edge["from"])
-            if nodes[edge["to"]]["type"] not in ("flow", "apexClass"):
+            # A target the tool can't follow (managed Flow, standard action, …) is one box,
+            # whichever actions use it (D-044).
+            if nodes[edge["to"]]["type"] not in LOGIC_TYPES:
                 continue
             if edge["type"] == "invokes":
                 invokes.setdefault(edge["from"], []).append(edge["to"])
@@ -281,8 +296,11 @@ def _links(report: Json, graph: _Graph, shown: set[str]) -> list[Link]:
         ops = data_ops(graph.nodes, edge)
         if not ops or edge["from"] not in shown:
             continue
-        key = (edge["from"], edge["to"])
-        link = links.setdefault(key, Link(edge["from"], edge["to"], [], [], "usr", []))
+        # Every step that isn't analyzed goes to one shared box; a query built at runtime
+        # keeps its own (D-044).
+        target = NOT_ANALYZED_OBJECT if unresolved_call(graph.nodes, edge) else edge["to"]
+        key = (edge["from"], target)
+        link = links.setdefault(key, Link(edge["from"], target, [], [], "usr", []))
         link.edges.append(edge["id"])
         for op in ops:
             if op not in link.ops:
@@ -295,6 +313,61 @@ def _links(report: Json, graph: _Graph, shown: set[str]) -> list[Link]:
             graph.nodes, link.target, set(link.modes), unverified.get(link.source, False)
         )
     return sorted(links.values(), key=lambda k: (k.source, k.target))
+
+
+def shown_ops(link: Link) -> list[str]:
+    """The operation icons a line shows: none into the shared Not analyzed box, which shows
+    them once itself (D-045)."""
+    return [] if link.target == NOT_ANALYZED_OBJECT else link.ops
+
+
+def regroup(
+    content: Content, groups: list[tuple[str, str, tuple[str, ...]]], open_ids: frozenset[str]
+) -> Content:
+    """The map's content with each group collapsed to one box, or, when open, a box with
+    its members nested under it (D-045). ``groups``: (group, agent, members)."""
+    agent_logic = {a: list(v) for a, v in content.agent_logic.items()}
+    actions = {k: list(v) for k, v in content.actions.items()}
+    logic = list(content.logic)
+    parent = dict(content.parent)
+    callers = {k: list(v) for k, v in content.callers.items()}
+    links = list(content.links)
+    for group, agent, members in groups:
+        first = min(logic.index(m) for m in members)
+        mine = agent_logic[agent]
+        at = min(mine.index(m) for m in members)
+        agent_logic[agent] = [n for n in mine if n not in members]
+        agent_logic[agent].insert(at, group)
+        actions[group] = [u for m in members for u in actions.get(m, [])]
+        if group in open_ids:
+            logic.insert(first, group)
+            for member in members:
+                parent[member] = group
+                callers[member] = [group]
+            continue
+        logic = [n for n in logic if n not in members]
+        logic.insert(first, group)
+        merged: dict[str, Link] = {}
+        for link in [k for k in links if k.source in members]:
+            slot = merged.setdefault(link.target, Link(group, link.target, [], [], link.mode, []))
+            slot.edges = sorted({*slot.edges, *link.edges})
+            slot.ops = sorted({*slot.ops, *link.ops}, key=OP_ORDER.index)
+            slot.modes = sorted({*slot.modes, *link.modes})
+            slot.mode = min(slot.mode, link.mode, key=MODE_RANK.__getitem__)
+        links = [k for k in links if k.source not in members] + list(merged.values())
+    data = sorted({k.target for k in links})
+    result = Content(
+        content.agents,
+        agent_logic,
+        actions,
+        logic,
+        parent,
+        callers,
+        data,
+        sorted(links, key=lambda k: (k.source, k.target)),
+    )
+    _components(result)
+    return result
 
 
 def collect(report: Json) -> Content:
@@ -837,7 +910,7 @@ def _data_lines(
     search: bool,
 ) -> list[Json]:
     """Routed data lines, with an operation icon each at the data end."""
-    ends = {(k.source, k.target): DATA_X - 4 - ICON_STEP * len(k.ops) for k in content.links}
+    ends = {(k.source, k.target): DATA_X - 4 - ICON_STEP * len(shown_ops(k)) for k in content.links}
     # Each group sits in its own band of rows, so each spreads its lines over the whole
     # gutter: a line added in one group never moves another group's lines.
     channel: dict[str, float] = {}
@@ -870,7 +943,7 @@ def _data_lines(
             edges=link.edges,
             icons=[
                 {"op": op, "x": _r(end + 2 + ICON_STEP * i), "y": _r(y2 - ICON / 2)}
-                for i, op in enumerate(link.ops)
+                for i, op in enumerate(shown_ops(link))
             ],
         )
         lines.append(line)

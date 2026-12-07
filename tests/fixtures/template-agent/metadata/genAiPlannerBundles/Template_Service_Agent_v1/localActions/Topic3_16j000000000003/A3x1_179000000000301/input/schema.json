@@ -1,0 +1,17 @@
+{
+  "properties": {
+    "contactRecord": {
+      "description": "SYNTHETIC test data.",
+      "lightning:isPII": false,
+      "lightning:sObjectInfo": {
+        "apiName": "Contact"
+      },
+      "lightning:type": "lightning__recordInfoType",
+      "title": "Record"
+    }
+  },
+  "required": [
+    "contactRecord"
+  ],
+  "unevaluatedProperties": false
+}

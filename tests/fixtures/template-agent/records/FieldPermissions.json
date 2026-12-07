@@ -1,0 +1,149 @@
+[
+  {
+    "Field": "Case.Field01__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field02__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field03__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field04__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field05__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field06__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field07__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field08__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field09__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field10__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field11__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field12__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field13__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field14__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field15__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field16__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field17__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field18__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field19__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field20__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  },
+  {
+    "Field": "Case.Field21__c",
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsEdit": false,
+    "PermissionsRead": true,
+    "SobjectType": "Case"
+  }
+]

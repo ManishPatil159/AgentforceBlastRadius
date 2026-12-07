@@ -1,0 +1,10 @@
+[
+  {
+    "AgentType": "EinsteinServiceAgent",
+    "BotUserId": "005000000000201AAA",
+    "DeveloperName": "Template_Service_Agent",
+    "Id": "0Xx000000000201AAA",
+    "MasterLabel": "Template Service Agent",
+    "Type": "ExternalCopilot"
+  }
+]

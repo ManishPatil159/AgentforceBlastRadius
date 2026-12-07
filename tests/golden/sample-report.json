@@ -228,7 +228,7 @@
           "file": "metadata/genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle",
           "line": 24,
           "reason": "This action's target, Shipping_Tracker (External Service), isn't analyzed yet, so this step is treated as able to read or change any object the agent user can read or change, and any object at all in system mode.",
-          "site": "action:Order_Help_Agent.Orders.TrackOrderShipment"
+          "site": "target:externalService:Shipping_Tracker"
         }
       ],
       "userId": "005000000000002AAA",
@@ -278,14 +278,14 @@
       "activeVersion": "v1",
       "analyzed": true,
       "edgeModes": {
-        "invokes|action:Order_Help_Agent.Orders.TrackOrderShipment|unbounded:action:Order_Help_Agent.Orders.TrackOrderShipment@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24": [
+        "invokes|target:externalService:Shipping_Tracker|unbounded:target:externalService:Shipping_Tracker@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24": [
           "user",
           "systemWithoutSharing"
         ],
         "reads|flow:Get_Order_Status|object:Order|Get_Order": [
           "user"
         ],
-        "sendsTo|action:Order_Help_Agent.Orders.TrackOrderShipment|unbounded:unknown-destination": [
+        "sendsTo|target:externalService:Shipping_Tracker|unbounded:unknown-destination": [
           "user",
           "systemWithoutSharing"
         ]
@@ -418,13 +418,15 @@
         "file": "metadata/genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle",
         "line": 24,
         "reason": "This action's target, Shipping_Tracker (External Service), isn't analyzed yet, so this step is treated as able to read or change any object the agent user can read or change, and any object at all in system mode. It may also send data out of the org, to an unknown destination.",
-        "site": "action:Order_Help_Agent.Orders.TrackOrderShipment"
+        "site": "action:Order_Help_Agent.Orders.TrackOrderShipment",
+        "target": "target:externalService:Shipping_Tracker"
       },
       {
         "file": "metadata/classes/RecordSearch.cls",
         "line": 33,
         "reason": "Dynamic query (Database.query) on line 33 of RecordSearch.cls: the object can't be determined, because the query text includes the variable source, which is set at runtime, so this step is treated as able to read any object, in system mode, which the agent user's permissions don't limit.",
-        "site": "apex:RecordSearch#L33:data:R:"
+        "site": "apex:RecordSearch#L33:data:R:",
+        "target": null
       }
     ]
   },
@@ -1037,14 +1039,9 @@
       "type": "invokes"
     },
     {
-      "attrs": {
-        "notAnalyzed": "External Service"
-      },
-      "confidence": "unbounded",
-      "effectiveModes": [
-        "user",
-        "systemWithoutSharing"
-      ],
+      "attrs": {},
+      "confidence": "declared",
+      "effectiveModes": [],
       "evidence": [
         {
           "file": "metadata/genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle",
@@ -1052,10 +1049,10 @@
         }
       ],
       "from": "action:Order_Help_Agent.Orders.TrackOrderShipment",
-      "id": "invokes|action:Order_Help_Agent.Orders.TrackOrderShipment|unbounded:action:Order_Help_Agent.Orders.TrackOrderShipment@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24",
+      "id": "invokes|action:Order_Help_Agent.Orders.TrackOrderShipment|target:externalService:Shipping_Tracker",
       "modeReason": null,
-      "reason": "This action's target, Shipping_Tracker (External Service), isn't analyzed yet, so this step is treated as able to read or change any object the agent user can read or change, and any object at all in system mode.",
-      "to": "unbounded:action:Order_Help_Agent.Orders.TrackOrderShipment@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24",
+      "reason": null,
+      "to": "target:externalService:Shipping_Tracker",
       "type": "invokes"
     },
     {
@@ -1243,6 +1240,28 @@
       "modeReason": null,
       "reason": null,
       "to": "apex:RecordSearch",
+      "type": "invokes"
+    },
+    {
+      "attrs": {
+        "notAnalyzed": "External Service"
+      },
+      "confidence": "unbounded",
+      "effectiveModes": [
+        "user",
+        "systemWithoutSharing"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle",
+          "line": 24
+        }
+      ],
+      "from": "target:externalService:Shipping_Tracker",
+      "id": "invokes|target:externalService:Shipping_Tracker|unbounded:target:externalService:Shipping_Tracker@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24",
+      "modeReason": null,
+      "reason": "This action's target, Shipping_Tracker (External Service), isn't analyzed yet, so this step is treated as able to read or change any object the agent user can read or change, and any object at all in system mode.",
+      "to": "unbounded:target:externalService:Shipping_Tracker@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24",
       "type": "invokes"
     },
     {
@@ -1536,28 +1555,6 @@
       "type": "runsAs"
     },
     {
-      "attrs": {
-        "notAnalyzed": "External Service"
-      },
-      "confidence": "unbounded",
-      "effectiveModes": [
-        "user",
-        "systemWithoutSharing"
-      ],
-      "evidence": [
-        {
-          "file": "metadata/genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle",
-          "line": 24
-        }
-      ],
-      "from": "action:Order_Help_Agent.Orders.TrackOrderShipment",
-      "id": "sendsTo|action:Order_Help_Agent.Orders.TrackOrderShipment|unbounded:unknown-destination",
-      "modeReason": null,
-      "reason": "This action's target, Shipping_Tracker (External Service), isn't analyzed yet. It may also send data out of the org, to an unknown destination.",
-      "to": "unbounded:unknown-destination",
-      "type": "sendsTo"
-    },
-    {
       "attrs": {},
       "confidence": "declared",
       "effectiveModes": [
@@ -1578,6 +1575,28 @@
       },
       "reason": null,
       "to": "endpoint:namedCredential:Billing_API",
+      "type": "sendsTo"
+    },
+    {
+      "attrs": {
+        "notAnalyzed": "External Service"
+      },
+      "confidence": "unbounded",
+      "effectiveModes": [
+        "user",
+        "systemWithoutSharing"
+      ],
+      "evidence": [
+        {
+          "file": "metadata/genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle",
+          "line": 24
+        }
+      ],
+      "from": "target:externalService:Shipping_Tracker",
+      "id": "sendsTo|target:externalService:Shipping_Tracker|unbounded:unknown-destination",
+      "modeReason": null,
+      "reason": "This action's target, Shipping_Tracker (External Service), isn't analyzed yet. It may also send data out of the org, to an unknown destination.",
+      "to": "unbounded:unknown-destination",
       "type": "sendsTo"
     },
     {
@@ -2163,23 +2182,23 @@
       ],
       "confidence": "unbounded",
       "dependsOn": [],
-      "explanation": "This action's target, Shipping_Tracker (External Service), isn't analyzed yet, so this step is treated as able to read or change any object the agent user can read or change, and any object at all in system mode. It may also send data out of the org, to an unknown destination.",
+      "explanation": "Used by 1 action in Orders: Orders › Track Order Shipment. This action's target, Shipping_Tracker (External Service), isn't analyzed yet, so this step is treated as able to read or change any object the agent user can read or change, and any object at all in system mode. It may also send data out of the org, to an unknown destination.",
       "fix": {
         "permissionDiff": null,
         "summary": "Review by hand what it reads, changes and sends, and where. Where you can, use a Flow or Apex action that runs in user mode instead."
       },
       "grantedBy": [],
-      "id": "R7:agent:Order_Help_Agent:action:Order_Help_Agent.Orders.TrackOrderShipment",
+      "id": "R7:agent:Order_Help_Agent:target:externalService:Shipping_Tracker",
       "identity": "identity:agent-user:Order_Help_Agent",
       "paths": [
-        "p:8686e760183e4405276a0087",
-        "p:a9bab6166e557c9670b4dc23"
+        "p:96102157eefa3b71870c74ad",
+        "p:f78b2b9746c358de8db3eb11"
       ],
       "rule": "R7",
       "severity": "high",
-      "subject": "action:Order_Help_Agent.Orders.TrackOrderShipment",
+      "subject": "target:externalService:Shipping_Tracker",
       "suppressed": null,
-      "title": "Unresolved reach: Track Order Shipment (External Service)"
+      "title": "Unresolved reach: External Service Shipping_Tracker"
     },
     {
       "agent": "agent:Sample_Service_Agent",
@@ -2352,12 +2371,12 @@
         "y": 463.0
       },
       {
-        "aria": "Contact, Object · National_ID__c",
+        "aria": "Contact, Object · 1 field",
         "h": 56,
         "id": "object:Contact",
         "leaves": false,
         "maybe": false,
-        "sub": "Object · National_ID__c",
+        "sub": "Object · 1 field",
         "title": "Contact",
         "w": 188,
         "x": 780,
@@ -2388,24 +2407,31 @@
         "y": 732.0
       },
       {
-        "aria": "Any object, Can’t be resolved",
+        "aria": "Any object, not analyzed, from 1 target: may be read, created, edited or deleted",
         "h": 158,
-        "id": "unbounded:action:Order_Help_Agent.Orders.TrackOrderShipment@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24",
+        "id": "unbounded:not-analyzed",
         "leaves": false,
         "maybe": false,
-        "sub": "Can’t be resolved",
+        "ops": [
+          "D",
+          "U",
+          "C",
+          "R"
+        ],
+        "sub": "From 1 target",
+        "tag": "NOT ANALYZED",
         "title": "Any object",
         "w": 188,
         "x": 780,
         "y": 800.0
       },
       {
-        "aria": "Unknown destination, From 1 step not analyzed, may leave the org",
+        "aria": "Unknown destination, May send · from 1 target, may leave the org",
         "h": 56,
         "id": "unbounded:unknown-destination",
         "leaves": false,
         "maybe": true,
-        "sub": "From 1 step not analyzed",
+        "sub": "May send · from 1 target",
         "title": "Unknown destination",
         "w": 188,
         "x": 780,
@@ -2413,49 +2439,6 @@
       }
     ],
     "details": {
-      "action:Order_Help_Agent.Orders.TrackOrderShipment": {
-        "chips": [
-          [
-            "Not analyzed",
-            "grey"
-          ],
-          [
-            "May leave the org",
-            "grey"
-          ],
-          [
-            "May run in system mode",
-            "red"
-          ]
-        ],
-        "fix": "Review by hand what it reads, changes and sends, and where. Where you can, use a Flow or Apex action that runs in user mode instead.",
-        "kind": "ACTION · SYNTHETIC",
-        "known": [
-          "Agent: Order Help Agent",
-          "Topic: Orders",
-          "Action: Track Order Shipment",
-          "Target: Shipping_Tracker",
-          "Type: External Service (externalService)"
-        ],
-        "perm": "No permission governs what it may send. No grant applies to objects that can’t be named.",
-        "steps": [
-          {
-            "ev": "Order_Help_Agent_v1.genAiPlannerBundle:24",
-            "text": "External Service, may send data out"
-          },
-          {
-            "ev": "Order_Help_Agent_v1.genAiPlannerBundle:24",
-            "text": "External Service, not analyzed"
-          }
-        ],
-        "sub": "Orders › Track Order Shipment · Order Help Agent",
-        "title": "Track Order Shipment (External Service)",
-        "unknown": [
-          "Which objects it reads, creates, edits or deletes",
-          "Whether it sends data out of the org, and where to"
-        ],
-        "why": "This action's target, Shipping_Tracker (External Service), isn't analyzed yet, so this step is treated as able to read or change any object the agent user can read or change, and any object at all in system mode. It may also send data out of the org, to an unknown destination."
-      },
       "agent:Lab_Agent": {
         "chips": [
           [
@@ -2491,7 +2474,7 @@
             "grey"
           ]
         ],
-        "fix": "Fix Track Order Shipment (External Service) first. “Fix these first” below lists the rest in order.",
+        "fix": "Fix Shipping_Tracker first. “Fix these first” below lists the rest in order.",
         "kind": "AGENT · SYNTHETIC",
         "perm": "order-agent-user has Order_Help_Access. Every grant is used in user mode by a step it knows, but a step that couldn’t be resolved might use any grant.",
         "steps": [
@@ -2500,13 +2483,13 @@
             "text": "Orders › Order Status"
           },
           {
-            "ev": "Track Order Shipment (External Service) isn’t analyzed",
+            "ev": "Shipping_Tracker isn’t analyzed",
             "text": "Orders › Track Order Shipment"
           }
         ],
         "sub": "Service agent · runs as order-agent-user · 2 actions in 1 topic",
         "title": "Order Help Agent",
-        "why": "Its 1 known data connection runs in user mode, so the agent user’s permissions apply to it. Track Order Shipment (External Service) isn’t analyzed, so it may read or change any object, and send data out of the org to an unknown destination."
+        "why": "Its 1 known data connection runs in user mode, so the agent user’s permissions apply to it. A step in Shipping_Tracker isn’t analyzed, so it may read or change any object, and send data out of the org to an unknown destination."
       },
       "agent:Sample_Service_Agent": {
         "chips": [
@@ -3008,7 +2991,7 @@
             "text": "CaseHistory reads, user mode"
           }
         ],
-        "sub": "Has a National_ID__c field · field-level reach not analyzed yet",
+        "sub": "1 field with field permissions: National_ID__c · field-level reach not analyzed yet",
         "title": "Contact",
         "why": "One step reads or changes Contact in system mode. Only CaseHistory uses the agent user’s permission. CustomerLookup then sends data out of the org."
       },
@@ -3060,25 +3043,47 @@
         "title": "Order",
         "why": "Get_Order_Status uses the agent user’s permission."
       },
-      "unbounded:action:Order_Help_Agent.Orders.TrackOrderShipment@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24": {
+      "target:externalService:Shipping_Tracker": {
         "chips": [
           [
-            "Can’t be resolved",
+            "Not analyzed",
             "grey"
+          ],
+          [
+            "May leave the org",
+            "grey"
+          ],
+          [
+            "May run in system mode",
+            "red"
           ]
         ],
         "fix": "Review by hand what it reads, changes and sends, and where. Where you can, use a Flow or Apex action that runs in user mode instead.",
-        "kind": "UNRESOLVED · SYNTHETIC",
-        "perm": "",
+        "kind": "EXTERNAL SERVICE · SYNTHETIC",
+        "known": [
+          "Agent: Order Help Agent",
+          "Used by: Orders › Track Order Shipment",
+          "Target: Shipping_Tracker",
+          "Type: External Service · not analyzed"
+        ],
+        "perm": "Any grant may apply in user mode; none limits it in system mode.",
         "steps": [
           {
             "ev": "Order_Help_Agent_v1.genAiPlannerBundle:24",
-            "text": "Track Order Shipment (External Service) External Service, not analyzed"
+            "text": "Unresolved step"
+          },
+          {
+            "ev": "Order_Help_Agent_v1.genAiPlannerBundle:24",
+            "text": "Unresolved step"
           }
         ],
-        "sub": "From Track Order Shipment (External Service), line 24",
-        "title": "Any object",
-        "why": "This action's target, Shipping_Tracker (External Service), isn't analyzed yet, so this step is treated as able to read or change any object the agent user can read or change, and any object at all in system mode."
+        "sub": "Orders › Track Order Shipment · Order Help Agent",
+        "title": "Shipping_Tracker",
+        "unknown": [
+          "Which objects it reads, creates, edits or deletes",
+          "Whether it sends data out of the org, and where to"
+        ],
+        "why": "This action's target, Shipping_Tracker (External Service), isn't analyzed yet, so this step is treated as able to read or change any object the agent user can read or change, and any object at all in system mode. It may also send data out of the org, to an unknown destination."
       },
       "unbounded:apex:RecordSearch@classes/RecordSearch.cls:33": {
         "chips": [
@@ -3100,6 +3105,26 @@
         "title": "Any object",
         "why": "The target is chosen at runtime. Until it’s restricted, assume this step can read any object the sharing model lets the agent user see."
       },
+      "unbounded:not-analyzed": {
+        "chips": [
+          [
+            "Can’t be resolved",
+            "grey"
+          ]
+        ],
+        "fix": "Review each target by hand, starting with the ones that may run in system mode.",
+        "kind": "NOT ANALYZED · SYNTHETIC",
+        "perm": "Any grant may apply in user mode; none limits it in system mode.",
+        "steps": [
+          {
+            "ev": "Order_Help_Agent_v1.genAiPlannerBundle:24",
+            "text": "Shipping_Tracker (External Service)"
+          }
+        ],
+        "sub": "From 1 step not analyzed",
+        "title": "Any object",
+        "why": "The tool can’t follow these steps: their source can’t be read, or their type isn’t analyzed. Each is treated as the worst case: it may read, create, edit or delete any object the agent user can, and any object at all in system mode."
+      },
       "unbounded:unknown-destination": {
         "chips": [
           [
@@ -3117,12 +3142,12 @@
         "steps": [
           {
             "ev": "Order_Help_Agent_v1.genAiPlannerBundle:24",
-            "text": "Track Order Shipment (External Service) may send data out"
+            "text": "Shipping_Tracker may send data out"
           }
         ],
         "sub": "From 1 step not analyzed: External Service",
         "title": "Unknown destination",
-        "why": "Track Order Shipment (External Service) isn’t analyzed, so the tool can’t tell whether it sends data out of the org, or where to. It assumes it does. Nothing is known to be sent, so this isn’t an external reach finding (R6)."
+        "why": "Shipping_Tracker isn’t analyzed, so the tool can’t tell whether it sends data out of the org, or where to. It assumes it does. Nothing is known to be sent, so this isn’t an external reach finding (R6)."
       }
     },
     "figures": [
@@ -3138,12 +3163,12 @@
       },
       {
         "alert": true,
-        "label": "data connections bypass permissions",
-        "value": "9 of 16"
+        "label": "known data connections bypass permissions",
+        "value": "9 of 13"
       },
       {
         "alert": true,
-        "label": "sends data out of the org · 1 more may",
+        "label": "sends data out of the org",
         "value": "1"
       },
       {
@@ -3153,7 +3178,7 @@
       },
       {
         "alert": false,
-        "label": "steps analyzed · 1 action not analyzed: 1 External Service",
+        "label": "steps analyzed · 2 not: 1 External Service, 1 runtime query",
         "value": "36 / 38"
       }
     ],
@@ -3192,12 +3217,12 @@
         "title": "Make Close_Case respect permissions"
       },
       {
-        "body": "Check what it reads, changes and sends; prefer a Flow or Apex action in user mode.",
+        "body": "Review by hand what it reads, changes and sends, and where. Where you can, use a Flow or Apex action that runs in user mode instead.",
         "evidence": "Order_Help_Agent_v1.genAiPlannerBundle:24",
         "rule": "R7",
-        "select": "action:Order_Help_Agent.Orders.TrackOrderShipment",
+        "select": "target:externalService:Shipping_Tracker",
         "severity": "high",
-        "title": "Review Track Order Shipment (External Service) by hand"
+        "title": "Review External Service Shipping_Tracker by hand"
       },
       {
         "body": "Allow-list the object; pass AccessLevel.USER_MODE.",
@@ -3216,9 +3241,13 @@
         "title": "Move the system-mode writers to user mode"
       }
     ],
+    "groupSizes": {},
+    "groups": [],
     "headline": "Two agents can delete Case records, and one sends Contact data out of the org. Permissions stop neither.",
+    "headlineNote": "Two steps the tool can’t analyze may also read, change or send data.",
     "height": 1066.0,
     "hops": 2,
+    "knownConnections": 13,
     "lines": [
       {
         "from": "agent:Sample_Service_Agent",
@@ -3548,7 +3577,7 @@
       },
       {
         "from": "agent:Order_Help_Agent",
-        "id": "branch|agent:Order_Help_Agent|action:Order_Help_Agent.Orders.TrackOrderShipment",
+        "id": "branch|agent:Order_Help_Agent|target:externalService:Shipping_Tracker",
         "kind": "agent",
         "points": [
           [
@@ -3560,7 +3589,7 @@
             868.0
           ]
         ],
-        "to": "action:Order_Help_Agent.Orders.TrackOrderShipment"
+        "to": "target:externalService:Shipping_Tracker"
       },
       {
         "from": "flow:Close_Case",
@@ -3601,110 +3630,6 @@
           ]
         ],
         "to": "apex:LegacyCaseCount"
-      },
-      {
-        "aria": "Track Order Shipment (External Service) deletes, edits, creates and reads Any object, through a step that can’t be resolved",
-        "edges": [
-          "invokes|action:Order_Help_Agent.Orders.TrackOrderShipment|unbounded:action:Order_Help_Agent.Orders.TrackOrderShipment@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24"
-        ],
-        "from": "action:Order_Help_Agent.Orders.TrackOrderShipment",
-        "icons": [
-          {
-            "op": "D",
-            "x": 698,
-            "y": 870.0
-          },
-          {
-            "op": "U",
-            "x": 718,
-            "y": 870.0
-          },
-          {
-            "op": "C",
-            "x": 738,
-            "y": 870.0
-          },
-          {
-            "op": "R",
-            "x": 758,
-            "y": 870.0
-          }
-        ],
-        "id": "data|action:Order_Help_Agent.Orders.TrackOrderShipment|unbounded:action:Order_Help_Agent.Orders.TrackOrderShipment@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24",
-        "kind": "data",
-        "mode": "pos",
-        "modes": [
-          "systemWithoutSharing",
-          "user"
-        ],
-        "ops": [
-          "D",
-          "U",
-          "C",
-          "R"
-        ],
-        "points": [
-          [
-            540,
-            859.0
-          ],
-          [
-            618.0,
-            859.0
-          ],
-          [
-            618.0,
-            879.0
-          ],
-          [
-            696,
-            879.0
-          ]
-        ],
-        "to": "unbounded:action:Order_Help_Agent.Orders.TrackOrderShipment@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24"
-      },
-      {
-        "aria": "Track Order Shipment (External Service) may send data to an unknown destination, through a step that can’t be resolved",
-        "edges": [
-          "sendsTo|action:Order_Help_Agent.Orders.TrackOrderShipment|unbounded:unknown-destination"
-        ],
-        "from": "action:Order_Help_Agent.Orders.TrackOrderShipment",
-        "icons": [
-          {
-            "op": "send",
-            "x": 758,
-            "y": 989.0
-          }
-        ],
-        "id": "data|action:Order_Help_Agent.Orders.TrackOrderShipment|unbounded:unknown-destination",
-        "kind": "data",
-        "mode": "pos",
-        "modes": [
-          "systemWithoutSharing",
-          "user"
-        ],
-        "ops": [
-          "send"
-        ],
-        "points": [
-          [
-            540,
-            877.0
-          ],
-          [
-            552.0,
-            877.0
-          ],
-          [
-            552.0,
-            998.0
-          ],
-          [
-            756,
-            998.0
-          ]
-        ],
-        "to": "unbounded:unknown-destination"
       },
       {
         "aria": "AuditLog creates Agent_Audit__c, in system mode without sharing",
@@ -4315,6 +4240,89 @@
           ]
         ],
         "to": "object:Lead"
+      },
+      {
+        "aria": "Shipping_Tracker deletes, edits, creates and reads Any object, through a step that can’t be resolved",
+        "edges": [
+          "invokes|target:externalService:Shipping_Tracker|unbounded:target:externalService:Shipping_Tracker@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24"
+        ],
+        "from": "target:externalService:Shipping_Tracker",
+        "icons": [],
+        "id": "data|target:externalService:Shipping_Tracker|unbounded:not-analyzed",
+        "kind": "data",
+        "mode": "pos",
+        "modes": [
+          "systemWithoutSharing",
+          "user"
+        ],
+        "ops": [
+          "D",
+          "U",
+          "C",
+          "R"
+        ],
+        "points": [
+          [
+            540,
+            859.0
+          ],
+          [
+            618.0,
+            859.0
+          ],
+          [
+            618.0,
+            879.0
+          ],
+          [
+            776,
+            879.0
+          ]
+        ],
+        "to": "unbounded:not-analyzed"
+      },
+      {
+        "aria": "Shipping_Tracker may send data to an unknown destination, through a step that can’t be resolved",
+        "edges": [
+          "sendsTo|target:externalService:Shipping_Tracker|unbounded:unknown-destination"
+        ],
+        "from": "target:externalService:Shipping_Tracker",
+        "icons": [
+          {
+            "op": "send",
+            "x": 758,
+            "y": 989.0
+          }
+        ],
+        "id": "data|target:externalService:Shipping_Tracker|unbounded:unknown-destination",
+        "kind": "data",
+        "mode": "pos",
+        "modes": [
+          "systemWithoutSharing",
+          "user"
+        ],
+        "ops": [
+          "send"
+        ],
+        "points": [
+          [
+            540,
+            877.0
+          ],
+          [
+            552.0,
+            877.0
+          ],
+          [
+            552.0,
+            998.0
+          ],
+          [
+            756,
+            998.0
+          ]
+        ],
+        "to": "unbounded:unknown-destination"
       }
     ],
     "logic": [
@@ -4477,7 +4485,7 @@
       {
         "aria": "Shipping_Tracker, Orders › Track Order Shipment, External Service · not analyzed",
         "h": 56,
-        "id": "action:Order_Help_Agent.Orders.TrackOrderShipment",
+        "id": "target:externalService:Shipping_Tracker",
         "mode": "pos",
         "modeText": "External Service · not analyzed",
         "parent": null,
@@ -4511,6 +4519,7 @@
       }
     ],
     "notAnalyzed": "1 action not analyzed: 1 External Service",
+    "notWords": "2 not: 1 External Service, 1 runtime query",
     "notes": [
       "Lab Agent and Order Help Agent are synthetic, added to show a multi-agent org.",
       "Record-level sharing isn’t evaluated, so object-level reach is an upper bound.",
@@ -4676,7 +4685,7 @@
         "y": 732.0
       },
       {
-        "for": "unbounded:action:Order_Help_Agent.Orders.TrackOrderShipment@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24",
+        "for": "unbounded:not-analyzed",
         "groups": [
           {
             "header": "order-agent-user",
@@ -4785,30 +4794,34 @@
         "file": "metadata/genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle",
         "line": 24,
         "reason": "This action's target, Shipping_Tracker (External Service), isn't analyzed yet, so this step is treated as able to read or change any object the agent user can read or change, and any object at all in system mode. It may also send data out of the org, to an unknown destination.",
-        "site": "action:Order_Help_Agent.Orders.TrackOrderShipment"
+        "site": "action:Order_Help_Agent.Orders.TrackOrderShipment",
+        "target": "target:externalService:Shipping_Tracker"
       },
       {
         "file": "metadata/classes/RecordSearch.cls",
         "line": 33,
         "reason": "Dynamic query (Database.query) on line 33 of RecordSearch.cls: the object can't be determined, because the query text includes the variable source, which is set at runtime, so this step is treated as able to read any object, in system mode, which the agent user's permissions don't limit.",
-        "site": "apex:RecordSearch#L33:data:R:"
+        "site": "apex:RecordSearch#L33:data:R:",
+        "target": null
       }
     ],
     "unresolvedLines": [
       {
-        "what": "External Service, not analyzed",
-        "where": "Order_Help_Agent_v1.genAiPlannerBundle:24"
+        "what": "in Order_Help_Agent_v1.genAiPlannerBundle: Shipping_Tracker ×1 (line 24)",
+        "where": "External Service, not analyzed: 1 target, 1 step —"
       },
       {
         "what": "query built at runtime",
         "where": "RecordSearch.cls:33"
       }
     ],
+    "variants": [],
     "width": 1276
   },
   "nodes": [
     {
       "attrs": {
+        "schemaObjects": [],
         "target": "Close_Case",
         "targetType": "flow"
       },
@@ -4822,6 +4835,7 @@
     },
     {
       "attrs": {
+        "schemaObjects": [],
         "target": "Get_Case_Status",
         "targetType": "flow"
       },
@@ -4835,6 +4849,7 @@
     },
     {
       "attrs": {
+        "schemaObjects": [],
         "target": "Get_Order_Status",
         "targetType": "flow"
       },
@@ -4848,6 +4863,7 @@
     },
     {
       "attrs": {
+        "schemaObjects": [],
         "target": "Shipping_Tracker",
         "targetType": "externalService"
       },
@@ -4861,6 +4877,7 @@
     },
     {
       "attrs": {
+        "schemaObjects": [],
         "target": "CaseNoteWriter",
         "targetType": "apex"
       },
@@ -4874,6 +4891,7 @@
     },
     {
       "attrs": {
+        "schemaObjects": [],
         "target": "CaseHistory",
         "targetType": "apex"
       },
@@ -4887,6 +4905,7 @@
     },
     {
       "attrs": {
+        "schemaObjects": [],
         "target": "Close_Case",
         "targetType": "flow"
       },
@@ -4900,6 +4919,7 @@
     },
     {
       "attrs": {
+        "schemaObjects": [],
         "target": "LegacyCaseCount",
         "targetType": "apex"
       },
@@ -4913,6 +4933,7 @@
     },
     {
       "attrs": {
+        "schemaObjects": [],
         "target": "Get_Case_Status",
         "targetType": "flow"
       },
@@ -4926,6 +4947,7 @@
     },
     {
       "attrs": {
+        "schemaObjects": [],
         "target": "CaseTagger",
         "targetType": "apex"
       },
@@ -4939,6 +4961,7 @@
     },
     {
       "attrs": {
+        "schemaObjects": [],
         "target": "AuditLog",
         "targetType": "apex"
       },
@@ -4952,6 +4975,7 @@
     },
     {
       "attrs": {
+        "schemaObjects": [],
         "target": "CustomerLookup",
         "targetType": "apex"
       },
@@ -4965,6 +4989,7 @@
     },
     {
       "attrs": {
+        "schemaObjects": [],
         "target": "LeadFinder",
         "targetType": "apex"
       },
@@ -4978,6 +5003,7 @@
     },
     {
       "attrs": {
+        "schemaObjects": [],
         "target": "Review_Lead",
         "targetType": "flow"
       },
@@ -4991,6 +5017,7 @@
     },
     {
       "attrs": {
+        "schemaObjects": [],
         "target": "RecordSearch",
         "targetType": "apex"
       },
@@ -5526,6 +5553,17 @@
       "type": "object"
     },
     {
+      "attrs": {
+        "kind": "notAnalyzed",
+        "label": "External Service",
+        "targetType": "externalService"
+      },
+      "id": "target:externalService:Shipping_Tracker",
+      "label": "Shipping_Tracker",
+      "source": null,
+      "type": "unresolvedTarget"
+    },
+    {
       "attrs": {},
       "id": "topic:Lab_Agent.Cases",
       "label": "Cases",
@@ -5617,19 +5655,6 @@
     },
     {
       "attrs": {
-        "owner": "action:Order_Help_Agent.Orders.TrackOrderShipment",
-        "reason": "This action's target, Shipping_Tracker (External Service), isn't analyzed yet, so this step is treated as able to read or change any object the agent user can read or change, and any object at all in system mode."
-      },
-      "id": "unbounded:action:Order_Help_Agent.Orders.TrackOrderShipment@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24",
-      "label": "Unbounded",
-      "source": {
-        "file": "metadata/genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle",
-        "line": 24
-      },
-      "type": "unbounded"
-    },
-    {
-      "attrs": {
         "owner": "apex:RecordSearch",
         "reason": "Dynamic query (Database.query) on line 33 of RecordSearch.cls: the object can't be determined, because the query text includes the variable source, which is set at runtime, so this step is treated as able to read any object, in system mode, which the agent user's permissions don't limit."
       },
@@ -5638,6 +5663,19 @@
       "source": {
         "file": "metadata/classes/RecordSearch.cls",
         "line": 33
+      },
+      "type": "unbounded"
+    },
+    {
+      "attrs": {
+        "owner": "target:externalService:Shipping_Tracker",
+        "reason": "This action's target, Shipping_Tracker (External Service), isn't analyzed yet, so this step is treated as able to read or change any object the agent user can read or change, and any object at all in system mode."
+      },
+      "id": "unbounded:target:externalService:Shipping_Tracker@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24",
+      "label": "Unbounded",
+      "source": {
+        "file": "metadata/genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle",
+        "line": 24
       },
       "type": "unbounded"
     },
@@ -5934,13 +5972,14 @@
       "edges": [
         "hasTopic|agent:Order_Help_Agent|topic:Order_Help_Agent.Orders",
         "hasAction|topic:Order_Help_Agent.Orders|action:Order_Help_Agent.Orders.TrackOrderShipment",
-        "invokes|action:Order_Help_Agent.Orders.TrackOrderShipment|unbounded:action:Order_Help_Agent.Orders.TrackOrderShipment@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24"
+        "invokes|action:Order_Help_Agent.Orders.TrackOrderShipment|target:externalService:Shipping_Tracker",
+        "invokes|target:externalService:Shipping_Tracker|unbounded:target:externalService:Shipping_Tracker@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24"
       ],
-      "id": "p:8686e760183e4405276a0087",
+      "id": "p:96102157eefa3b71870c74ad",
       "identity": "identity:agent-user:Order_Help_Agent",
-      "mode": "user",
-      "op": "R",
-      "target": "object:Order"
+      "mode": "systemWithoutSharing",
+      "op": "any",
+      "target": "unbounded:target:externalService:Shipping_Tracker@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24"
     },
     {
       "agent": "agent:Lab_Agent",
@@ -5990,21 +6029,6 @@
       "mode": "systemWithoutSharing",
       "op": "U",
       "target": "object:Case"
-    },
-    {
-      "agent": "agent:Order_Help_Agent",
-      "confidence": "unbounded",
-      "contexts": [],
-      "edges": [
-        "hasTopic|agent:Order_Help_Agent|topic:Order_Help_Agent.Orders",
-        "hasAction|topic:Order_Help_Agent.Orders|action:Order_Help_Agent.Orders.TrackOrderShipment",
-        "invokes|action:Order_Help_Agent.Orders.TrackOrderShipment|unbounded:action:Order_Help_Agent.Orders.TrackOrderShipment@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24"
-      ],
-      "id": "p:a9bab6166e557c9670b4dc23",
-      "identity": "identity:agent-user:Order_Help_Agent",
-      "mode": "systemWithoutSharing",
-      "op": "any",
-      "target": "unbounded:action:Order_Help_Agent.Orders.TrackOrderShipment@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24"
     },
     {
       "agent": "agent:Sample_Service_Agent",
@@ -6149,6 +6173,22 @@
       "target": "object:Case"
     },
     {
+      "agent": "agent:Order_Help_Agent",
+      "confidence": "unbounded",
+      "contexts": [],
+      "edges": [
+        "hasTopic|agent:Order_Help_Agent|topic:Order_Help_Agent.Orders",
+        "hasAction|topic:Order_Help_Agent.Orders|action:Order_Help_Agent.Orders.TrackOrderShipment",
+        "invokes|action:Order_Help_Agent.Orders.TrackOrderShipment|target:externalService:Shipping_Tracker",
+        "invokes|target:externalService:Shipping_Tracker|unbounded:target:externalService:Shipping_Tracker@genAiPlannerBundles/Order_Help_Agent_v1/Order_Help_Agent_v1.genAiPlannerBundle:24"
+      ],
+      "id": "p:f78b2b9746c358de8db3eb11",
+      "identity": "identity:agent-user:Order_Help_Agent",
+      "mode": "user",
+      "op": "R",
+      "target": "object:Order"
+    },
+    {
       "agent": "agent:Sample_Service_Agent",
       "confidence": "declared",
       "contexts": [
@@ -6243,7 +6283,7 @@
       "op": "R",
       "paths": [
         "p:63868a77b408b1c38f6c68b5",
-        "p:8686e760183e4405276a0087"
+        "p:f78b2b9746c358de8db3eb11"
       ],
       "pathsTruncated": false,
       "target": "object:Order"
@@ -6393,7 +6433,7 @@
     "asOf": "2026-12-01",
     "redacted": false
   },
-  "schemaVersion": "0.3.0",
+  "schemaVersion": "0.4.0",
   "scope": {
     "agentTypes": [
       "service"

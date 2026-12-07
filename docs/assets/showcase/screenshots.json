@@ -1,10 +1,10 @@
 {
   "asOf": "2026-12-01",
   "report": "blast-radius-report.html",
-  "reportSha256": "e5951f5345378b35258833b56753ed1842d23a4cc5c598dbedbd19923aefed83",
+  "reportSha256": "662c5895e9641dc1422d83830f50e861e528622ff56cdbb4a46af6f3ed4a4d65",
   "screenshots": {
-    "action-not-analyzed-dark.png": "view=map&theme=dark&sel=action%3AOrder_Help_Agent.Orders.TrackOrderShipment&info=action%3AOrder_Help_Agent.Orders.TrackOrderShipment",
-    "action-not-analyzed-light.png": "view=map&sel=action%3AOrder_Help_Agent.Orders.TrackOrderShipment&info=action%3AOrder_Help_Agent.Orders.TrackOrderShipment",
+    "action-not-analyzed-dark.png": "view=map&theme=dark&sel=target%3AexternalService%3AShipping_Tracker&info=target%3AexternalService%3AShipping_Tracker",
+    "action-not-analyzed-light.png": "view=map&sel=target%3AexternalService%3AShipping_Tracker&info=target%3AexternalService%3AShipping_Tracker",
     "case-selected-dark.png": "view=map&theme=dark&sel=object%3ACase&info=object%3ACase",
     "case-selected-light.png": "view=map&sel=object%3ACase&info=object%3ACase",
     "lab-agent-traced-dark.png": "view=map&theme=dark&sel=agent%3ALab_Agent",

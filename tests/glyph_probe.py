@@ -22,7 +22,7 @@ _READ_SHAPES = """() => {
     !!colour && colour !== "none" && colour !== "transparent" &&
     !/rgba\\(.*,\\s*0\\)$/.test(colour) && parseFloat(opacity) > 0;
   const out = [];
-  const places = [["legend", ".legend .glyph"], ["map", ".ln .ic .glyph"]];
+  const places = [["legend", ".legend .glyph"], ["map", ".lines .ic .glyph"]];
   for (const [where, selector] of places) {
     document.querySelectorAll(selector).forEach((glyph, index) => {
       glyph.querySelectorAll("path, circle, ellipse, rect, line, polyline, polygon")

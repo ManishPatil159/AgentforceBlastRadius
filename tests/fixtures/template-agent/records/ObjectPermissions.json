@@ -1,0 +1,42 @@
+[
+  {
+    "ParentId": "0PS000000000201AAA",
+    "PermissionsCreate": false,
+    "PermissionsDelete": false,
+    "PermissionsEdit": false,
+    "PermissionsModifyAllRecords": false,
+    "PermissionsRead": true,
+    "PermissionsViewAllRecords": false,
+    "SobjectType": "Case"
+  },
+  {
+    "ParentId": "0PS000000000201AAA",
+    "PermissionsCreate": false,
+    "PermissionsDelete": false,
+    "PermissionsEdit": true,
+    "PermissionsModifyAllRecords": false,
+    "PermissionsRead": true,
+    "PermissionsViewAllRecords": false,
+    "SobjectType": "MessagingSession"
+  },
+  {
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsCreate": true,
+    "PermissionsDelete": false,
+    "PermissionsEdit": true,
+    "PermissionsModifyAllRecords": false,
+    "PermissionsRead": true,
+    "PermissionsViewAllRecords": false,
+    "SobjectType": "Case"
+  },
+  {
+    "ParentId": "0PS000000000202AAA",
+    "PermissionsCreate": false,
+    "PermissionsDelete": false,
+    "PermissionsEdit": false,
+    "PermissionsModifyAllRecords": false,
+    "PermissionsRead": true,
+    "PermissionsViewAllRecords": false,
+    "SobjectType": "Contact"
+  }
+]

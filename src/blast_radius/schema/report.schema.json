@@ -23,7 +23,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": "0.3.0"
+      "const": "0.4.0"
     },
     "tool": {
       "type": "object",
@@ -385,7 +385,8 @@
               "site",
               "file",
               "line",
-              "reason"
+              "reason",
+              "target"
             ],
             "properties": {
               "site": {
@@ -400,6 +401,13 @@
               },
               "reason": {
                 "type": "string"
+              },
+              "target": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The unresolvedTarget node the site's step belongs to (a managed or missing Flow, a missing class, an action target that isn't analyzed); null for a step inside code, such as a query built at runtime."
               }
             }
           }
@@ -836,7 +844,8 @@
             "field",
             "endpoint",
             "input",
-            "unbounded"
+            "unbounded",
+            "unresolvedTarget"
           ]
         },
         "label": {

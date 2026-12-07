@@ -28,6 +28,8 @@ What each rule detects, how severity is decided, and how to fix it. All eight ru
 - Then grant the agent user only the object and field permissions the flow actually needs. The least-privilege diff in the report lists them.
 - Keep system context only where the action needs it. Record why, and suppress the finding with an owner, reason and expiry in `blast-radius.config.json`.
 
+**A managed Flow** (no source to read) gets R1 only when `FlowVersionView.RunInMode` says it runs in system mode; otherwise R7 reports it (D-044). Its fix is R7's: confirm the agent needs it, or replace it with your own Flow in user mode.
+
 Source: Salesforce Help, [Set Flow Run Context](https://help.salesforce.com/s/articleView?language=en_US&id=platform.flow_distribute_system_mode.htm&type=5) (checked 2026-11-29; SOURCES C5). Related: [Flow Run Context](https://help.salesforce.com/s/articleView?id=sf.flow_distribute_context.htm&language=en_US&type=5).
 
 ## R3 Over-privileged agent user
@@ -48,5 +50,5 @@ The least-privilege diff behind R3 is computed per agent user, across every agen
 - **R4:** separate the actions that read sensitive data from the ones that send data out, or send only fixed, non-sensitive fields.
 - **R5:** read the object in user mode, and select the sensitive field only where it's needed.
 - **R6:** query in user mode, send only the fields the endpoint needs, and confirm the endpoint is approved for that data.
-- **R7:** make the target fixed, or restrict it to an allow-list, and enforce user mode (for a query, pass `AccessLevel.USER_MODE`). For an action or Flow action call the tool doesn't analyze: review by hand what it reads, changes and sends, and where; where you can, use a Flow or Apex action that runs in user mode instead.
+- **R7:** one finding per target, listing the actions and topics that use it (D-044). For a query or endpoint built at runtime: make the target fixed, or restrict it to an allow-list, and enforce user mode (for a query, pass `AccessLevel.USER_MODE`). For a managed Flow without readable source: confirm the agent needs it, or replace it with your own Flow in user mode; it may also send data out of the org (D-045). For an action or Flow action call the tool doesn't analyze: review by hand what it reads, changes and sends, and where; where you can, use a Flow or Apex action that runs in user mode instead.
 - **R8:** give each agent its own agent user, with a permission set granting only what its actions use; then remove the grants the diff marks unused.

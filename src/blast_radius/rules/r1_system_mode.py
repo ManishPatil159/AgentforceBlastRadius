@@ -8,7 +8,7 @@ from __future__ import annotations
 from blast_radius.common import Json
 from blast_radius.graph.model import OPERATIONS, SYSTEM_MODES, weakest
 from blast_radius.graph.reach import Candidate
-from blast_radius.report_text import join_words, subject_words
+from blast_radius.report_text import join_words, subject_words, target_fix
 from blast_radius.rules import RuleInput, finding, sharing_effect, sharing_short
 
 _VERBS = {"R": "reads", "C": "creates", "U": "edits", "D": "deletes"}
@@ -35,12 +35,24 @@ def evaluate(data: RuleInput) -> list[Json]:
             # Outbound steps are R6's; R1 is about data reach. A step the tool doesn't
             # analyze is R7's alone (D-038).
             system = SYSTEM_MODES.intersection(step.modes)
+            if _unknown_managed(data.nodes[edge["from"]]):
+                continue
             if system and edge["type"] != "sendsTo" and not edge["attrs"].get("notAnalyzed"):
                 owners.setdefault(edge["from"], set()).add(step.edge)
                 modes.setdefault(edge["from"], set()).update(system)
     return [
         _finding(data, owner, edge_ids, modes[owner]) for owner, edge_ids in sorted(owners.items())
     ]
+
+
+def _unknown_managed(node: Json) -> bool:
+    """A managed Flow whose recorded run mode isn't system: R7's alone (D-044).
+
+    Its steps are still the worst case for reach; R1 reports a managed Flow only when
+    FlowVersionView says it runs in system mode.
+    """
+    attrs = node["attrs"]
+    return attrs.get("kind") == "managedFlow" and not attrs.get("knownSystem")
 
 
 def _finding(data: RuleInput, owner: str, edge_ids: set[str], modes: set[str]) -> Json:
@@ -88,7 +100,13 @@ def _finding(data: RuleInput, owner: str, edge_ids: set[str], modes: set[str]) -
         confidence=_confidence(evidence, unknown),
         title=f"{'System-mode' if known else 'Unresolved system-mode'} step: {who}",
         explanation=" ".join(sentences),
-        fix=_USER_MODE_FLOW if node["type"] == "flow" and known else _REVIEW_FIX,
+        fix=(
+            _USER_MODE_FLOW
+            if node["type"] == "flow" and known
+            else target_fix(node)
+            if node["type"] == "unresolvedTarget"
+            else _REVIEW_FIX
+        ),
         evidence=evidence,
     )
 

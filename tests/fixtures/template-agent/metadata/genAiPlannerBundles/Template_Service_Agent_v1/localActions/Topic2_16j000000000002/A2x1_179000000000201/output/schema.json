@@ -1,0 +1,17 @@
+{
+  "properties": {
+    "caseRecord": {
+      "description": "SYNTHETIC test data.",
+      "lightning:isPII": false,
+      "lightning:sObjectInfo": {
+        "apiName": "Case"
+      },
+      "lightning:type": "lightning__recordInfoType",
+      "title": "Record"
+    }
+  },
+  "required": [
+    "caseRecord"
+  ],
+  "unevaluatedProperties": false
+}

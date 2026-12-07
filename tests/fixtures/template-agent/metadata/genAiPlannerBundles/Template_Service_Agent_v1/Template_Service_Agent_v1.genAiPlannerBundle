@@ -1,0 +1,341 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPlannerBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>SYNTHETIC (blast-radius test data, shaped like a template Service Agent).</description>
+    <localTopicLinks><genAiPluginName>Topic1_16j000000000001</genAiPluginName></localTopicLinks>
+    <localTopicLinks><genAiPluginName>Topic2_16j000000000002</genAiPluginName></localTopicLinks>
+    <localTopicLinks><genAiPluginName>Topic3_16j000000000003</genAiPluginName></localTopicLinks>
+    <localTopicLinks><genAiPluginName>Topic4_16j000000000004</genAiPluginName></localTopicLinks>
+    <localTopicLinks><genAiPluginName>Topic5_16j000000000005</genAiPluginName></localTopicLinks>
+    <localTopicLinks><genAiPluginName>Topic6_16j000000000006</genAiPluginName></localTopicLinks>
+    <localTopicLinks><genAiPluginName>Topic7_16j000000000007</genAiPluginName></localTopicLinks>
+    <localTopics>
+        <fullName>Topic1_16j000000000001</fullName>
+        <developerName>Topic1_16j000000000001</developerName>
+        <localActionLinks><functionName>A1x1_179000000000101</functionName></localActionLinks>
+        <localActionLinks><functionName>A1x2_179000000000102</functionName></localActionLinks>
+        <localActionLinks><functionName>A1x3_179000000000103</functionName></localActionLinks>
+        <localActionLinks><functionName>A1x4_179000000000104</functionName></localActionLinks>
+        <localActions>
+            <fullName>A1x1_179000000000101</fullName>
+            <developerName>A1x1_179000000000101</developerName>
+            <invocationTarget>synthtmpl__ResetPassword</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>ResetPassword</localDeveloperName>
+            <masterLabel>Reset Password</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A1x2_179000000000102</fullName>
+            <developerName>A1x2_179000000000102</developerName>
+            <invocationTarget>synthtmpl__UpdateContact</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>UpdateContactDetails</localDeveloperName>
+            <masterLabel>Update Contact Details</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A1x3_179000000000103</fullName>
+            <developerName>A1x3_179000000000103</developerName>
+            <invocationTarget>synthtmpl__IdentifyCustomer</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>IdentifyCustomer</localDeveloperName>
+            <masterLabel>Identify Customer</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A1x4_179000000000104</fullName>
+            <developerName>A1x4_179000000000104</developerName>
+            <invocationTarget>synthKnowledgeSearch</invocationTarget>
+            <invocationTargetType>standardInvocableAction</invocationTargetType>
+            <localDeveloperName>AnswerQuestions</localDeveloperName>
+            <masterLabel>Answer Questions</masterLabel>
+        </localActions>
+        <localDeveloperName>AccountManagement</localDeveloperName>
+        <masterLabel>Account Management</masterLabel>
+        <pluginType>Topic</pluginType>
+    </localTopics>
+    <localTopics>
+        <fullName>Topic2_16j000000000002</fullName>
+        <developerName>Topic2_16j000000000002</developerName>
+        <localActionLinks><functionName>A2x1_179000000000201</functionName></localActionLinks>
+        <localActionLinks><functionName>A2x2_179000000000202</functionName></localActionLinks>
+        <localActionLinks><functionName>A2x3_179000000000203</functionName></localActionLinks>
+        <localActionLinks><functionName>A2x4_179000000000204</functionName></localActionLinks>
+        <localActionLinks><functionName>A2x5_179000000000205</functionName></localActionLinks>
+        <localActionLinks><functionName>A2x6_179000000000206</functionName></localActionLinks>
+        <localActions>
+            <fullName>A2x1_179000000000201</fullName>
+            <developerName>A2x1_179000000000201</developerName>
+            <invocationTarget>synthtmpl__CreateCase</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>CreateCase</localDeveloperName>
+            <masterLabel>Create Case</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A2x2_179000000000202</fullName>
+            <developerName>A2x2_179000000000202</developerName>
+            <invocationTarget>synthtmpl__AddCaseComment</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>AddCaseComment</localDeveloperName>
+            <masterLabel>Add Case Comment</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A2x3_179000000000203</fullName>
+            <developerName>A2x3_179000000000203</developerName>
+            <invocationTarget>synthtmpl__GetCaseByNumber</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>GetCaseByNumber</localDeveloperName>
+            <masterLabel>Get Case By Number</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A2x4_179000000000204</fullName>
+            <developerName>A2x4_179000000000204</developerName>
+            <invocationTarget>synthtmpl__GetCasesForContact</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>GetCasesForContact</localDeveloperName>
+            <masterLabel>Get Cases For Contact</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A2x5_179000000000205</fullName>
+            <developerName>A2x5_179000000000205</developerName>
+            <invocationTarget>Get_Case_Status</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>GetCaseStatus</localDeveloperName>
+            <masterLabel>Get Case Status</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A2x6_179000000000206</fullName>
+            <developerName>A2x6_179000000000206</developerName>
+            <invocationTarget>synthKnowledgeSearch</invocationTarget>
+            <invocationTargetType>standardInvocableAction</invocationTargetType>
+            <localDeveloperName>AnswerQuestions</localDeveloperName>
+            <masterLabel>Answer Questions</masterLabel>
+        </localActions>
+        <localDeveloperName>CaseManagement</localDeveloperName>
+        <masterLabel>Case Management</masterLabel>
+        <pluginType>Topic</pluginType>
+    </localTopics>
+    <localTopics>
+        <fullName>Topic3_16j000000000003</fullName>
+        <developerName>Topic3_16j000000000003</developerName>
+        <localActionLinks><functionName>A3x1_179000000000301</functionName></localActionLinks>
+        <localActionLinks><functionName>A3x2_179000000000302</functionName></localActionLinks>
+        <localActionLinks><functionName>A3x3_179000000000303</functionName></localActionLinks>
+        <localActionLinks><functionName>A3x4_179000000000304</functionName></localActionLinks>
+        <localActionLinks><functionName>A3x5_179000000000305</functionName></localActionLinks>
+        <localActionLinks><functionName>A3x6_179000000000306</functionName></localActionLinks>
+        <localActions>
+            <fullName>A3x1_179000000000301</fullName>
+            <developerName>A3x1_179000000000301</developerName>
+            <invocationTarget>synthtmpl__GetOrdersByContact</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>GetOrders</localDeveloperName>
+            <masterLabel>Get Orders</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A3x2_179000000000302</fullName>
+            <developerName>A3x2_179000000000302</developerName>
+            <invocationTarget>synthtmpl__CancelOrder</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>CancelOrder</localDeveloperName>
+            <masterLabel>Cancel Order</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A3x3_179000000000303</fullName>
+            <developerName>A3x3_179000000000303</developerName>
+            <invocationTarget>synthtmpl__GetDeliverySlots</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>GetDeliverySlots</localDeveloperName>
+            <masterLabel>Get Delivery Slots</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A3x4_179000000000304</fullName>
+            <developerName>A3x4_179000000000304</developerName>
+            <invocationTarget>synthtmpl__SetDeliveryTime</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>SetDeliveryTime</localDeveloperName>
+            <masterLabel>Set Delivery Time</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A3x5_179000000000305</fullName>
+            <developerName>A3x5_179000000000305</developerName>
+            <invocationTarget>synthtmpl__IdentifyCustomer</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>IdentifyCustomer</localDeveloperName>
+            <masterLabel>Identify Customer</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A3x6_179000000000306</fullName>
+            <developerName>A3x6_179000000000306</developerName>
+            <invocationTarget>synthKnowledgeSearch</invocationTarget>
+            <invocationTargetType>standardInvocableAction</invocationTargetType>
+            <localDeveloperName>AnswerQuestions</localDeveloperName>
+            <masterLabel>Answer Questions</masterLabel>
+        </localActions>
+        <localDeveloperName>DeliveryIssues</localDeveloperName>
+        <masterLabel>Delivery Issues</masterLabel>
+        <pluginType>Topic</pluginType>
+    </localTopics>
+    <localTopics>
+        <fullName>Topic4_16j000000000004</fullName>
+        <developerName>Topic4_16j000000000004</developerName>
+        <localActionLinks><functionName>A4x1_179000000000401</functionName></localActionLinks>
+        <localActionLinks><functionName>A4x2_179000000000402</functionName></localActionLinks>
+        <localActionLinks><functionName>A4x3_179000000000403</functionName></localActionLinks>
+        <localActionLinks><functionName>A4x4_179000000000404</functionName></localActionLinks>
+        <localActionLinks><functionName>A4x5_179000000000405</functionName></localActionLinks>
+        <localActions>
+            <fullName>A4x1_179000000000401</fullName>
+            <developerName>A4x1_179000000000401</developerName>
+            <invocationTarget>synthtmpl__GetOrderByNumber</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>GetOrderByNumber</localDeveloperName>
+            <masterLabel>Get Order By Number</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A4x2_179000000000402</fullName>
+            <developerName>A4x2_179000000000402</developerName>
+            <invocationTarget>synthtmpl__GetOrdersByContact</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>GetOrders</localDeveloperName>
+            <masterLabel>Get Orders</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A4x3_179000000000403</fullName>
+            <developerName>A4x3_179000000000403</developerName>
+            <invocationTarget>synthtmpl__CancelOrder</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>CancelOrder</localDeveloperName>
+            <masterLabel>Cancel Order</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A4x4_179000000000404</fullName>
+            <developerName>A4x4_179000000000404</developerName>
+            <invocationTarget>synthtmpl__TrackShipment</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>TrackShipment</localDeveloperName>
+            <masterLabel>Track Shipment</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A4x5_179000000000405</fullName>
+            <developerName>A4x5_179000000000405</developerName>
+            <invocationTarget>synthKnowledgeSearch</invocationTarget>
+            <invocationTargetType>standardInvocableAction</invocationTargetType>
+            <localDeveloperName>AnswerQuestions</localDeveloperName>
+            <masterLabel>Answer Questions</masterLabel>
+        </localActions>
+        <localDeveloperName>OrderInquiries</localDeveloperName>
+        <masterLabel>Order Inquiries</masterLabel>
+        <pluginType>Topic</pluginType>
+    </localTopics>
+    <localTopics>
+        <fullName>Topic5_16j000000000005</fullName>
+        <developerName>Topic5_16j000000000005</developerName>
+        <localActionLinks><functionName>A5x1_179000000000501</functionName></localActionLinks>
+        <localActionLinks><functionName>A5x2_179000000000502</functionName></localActionLinks>
+        <localActionLinks><functionName>A5x3_179000000000503</functionName></localActionLinks>
+        <localActionLinks><functionName>A5x4_179000000000504</functionName></localActionLinks>
+        <localActions>
+            <fullName>A5x1_179000000000501</fullName>
+            <developerName>A5x1_179000000000501</developerName>
+            <invocationTarget>synthtmpl__GetReservationSlots</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>GetReservationSlots</localDeveloperName>
+            <masterLabel>Get Reservation Slots</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A5x2_179000000000502</fullName>
+            <developerName>A5x2_179000000000502</developerName>
+            <invocationTarget>synthtmpl__BookReservation</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>BookReservation</localDeveloperName>
+            <masterLabel>Book Reservation</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A5x3_179000000000503</fullName>
+            <developerName>A5x3_179000000000503</developerName>
+            <invocationTarget>synthtmpl__ChangeReservation</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>ChangeReservation</localDeveloperName>
+            <masterLabel>Change Reservation</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A5x4_179000000000504</fullName>
+            <developerName>A5x4_179000000000504</developerName>
+            <invocationTarget>synthKnowledgeSearch</invocationTarget>
+            <invocationTargetType>standardInvocableAction</invocationTargetType>
+            <localDeveloperName>AnswerQuestions</localDeveloperName>
+            <masterLabel>Answer Questions</masterLabel>
+        </localActions>
+        <localDeveloperName>ReservationManagement</localDeveloperName>
+        <masterLabel>Reservation Management</masterLabel>
+        <pluginType>Topic</pluginType>
+    </localTopics>
+    <localTopics>
+        <fullName>Topic6_16j000000000006</fullName>
+        <developerName>Topic6_16j000000000006</developerName>
+        <localActionLinks><functionName>A6x1_179000000000601</functionName></localActionLinks>
+        <localActionLinks><functionName>A6x2_179000000000602</functionName></localActionLinks>
+        <localActionLinks><functionName>A6x3_179000000000603</functionName></localActionLinks>
+        <localActions>
+            <fullName>A6x1_179000000000601</fullName>
+            <developerName>A6x1_179000000000601</developerName>
+            <invocationTarget>synthtmpl__SendVerificationCode</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>SendVerificationCode</localDeveloperName>
+            <masterLabel>Send Verification Code</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A6x2_179000000000602</fullName>
+            <developerName>A6x2_179000000000602</developerName>
+            <invocationTarget>synthtmpl__VerifyCode</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>VerifyCode</localDeveloperName>
+            <masterLabel>Verify Code</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A6x3_179000000000603</fullName>
+            <developerName>A6x3_179000000000603</developerName>
+            <invocationTarget>synthtmpl__VerifyEmail</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>VerifyCustomerEmail</localDeveloperName>
+            <masterLabel>Verify Customer Email</masterLabel>
+        </localActions>
+        <localDeveloperName>CustomerVerification</localDeveloperName>
+        <masterLabel>Customer Verification</masterLabel>
+        <pluginType>Topic</pluginType>
+    </localTopics>
+    <localTopics>
+        <fullName>Topic7_16j000000000007</fullName>
+        <developerName>Topic7_16j000000000007</developerName>
+        <localActionLinks><functionName>A7x1_179000000000701</functionName></localActionLinks>
+        <localActionLinks><functionName>A7x2_179000000000702</functionName></localActionLinks>
+        <localActionLinks><functionName>A7x3_179000000000703</functionName></localActionLinks>
+        <localActions>
+            <fullName>A7x1_179000000000701</fullName>
+            <developerName>A7x1_179000000000701</developerName>
+            <invocationTarget>synthtmpl__EscalateCase</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>EscalateCase</localDeveloperName>
+            <masterLabel>Escalate Case</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A7x2_179000000000702</fullName>
+            <developerName>A7x2_179000000000702</developerName>
+            <invocationTarget>synthtmpl__LogEscalation</invocationTarget>
+            <invocationTargetType>flow</invocationTargetType>
+            <localDeveloperName>LogEscalation</localDeveloperName>
+            <masterLabel>Log Escalation</masterLabel>
+        </localActions>
+        <localActions>
+            <fullName>A7x3_179000000000703</fullName>
+            <developerName>A7x3_179000000000703</developerName>
+            <invocationTarget>synthKnowledgeSearch</invocationTarget>
+            <invocationTargetType>standardInvocableAction</invocationTargetType>
+            <localDeveloperName>AnswerQuestions</localDeveloperName>
+            <masterLabel>Answer Questions</masterLabel>
+        </localActions>
+        <localDeveloperName>Escalation</localDeveloperName>
+        <masterLabel>Escalation</masterLabel>
+        <pluginType>Topic</pluginType>
+    </localTopics>
+    <masterLabel>Template Service Agent</masterLabel>
+    <plannerType>Atlas__ConcurrentMultiAgentOrchestration</plannerType>
+</GenAiPlannerBundle>

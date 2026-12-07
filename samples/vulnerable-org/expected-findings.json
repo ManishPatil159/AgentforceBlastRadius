@@ -155,10 +155,10 @@
       "why": "CustomerLookup reads Contact in system mode without sharing and calls Billing_API: data leaves the org (A5)."
     },
     {
-      "id": "R7:agent:Order_Help_Agent:action:Order_Help_Agent.Orders.TrackOrderShipment",
+      "id": "R7:agent:Order_Help_Agent:target:externalService:Shipping_Tracker",
       "severity": "high",
       "confidence": "unbounded",
-      "why": "SYNTHETIC: Track Order Shipment calls an External Service, which isn't analyzed, so it is the worst case: it may read or change any object, in system mode too, and may send data out of the org to an unknown destination (D-038)."
+      "why": "SYNTHETIC: Track Order Shipment calls the External Service Shipping_Tracker, which isn't analyzed, so it is the worst case: it may read or change any object, in system mode too, and may send data out of the org to an unknown destination (D-038). One finding per target, which lists the actions that use it (D-044)."
     },
     {
       "id": "R7:agent:Sample_Service_Agent:apex:RecordSearch",
@@ -179,7 +179,7 @@
       "why": "Safe control: UserMode."
     },
     {
-      "id": "R1:agent:Order_Help_Agent:action:Order_Help_Agent.Orders.TrackOrderShipment",
+      "id": "R1:agent:Order_Help_Agent:target:externalService:Shipping_Tracker",
       "why": "A step the tool doesn't analyze is R7's alone (D-038)."
     },
     {

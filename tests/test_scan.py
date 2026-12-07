@@ -144,7 +144,11 @@ class SampleScanTests(unittest.TestCase):
         coverage = self.report["coverage"]
         unresolved = {u["site"] for u in coverage["unresolved"]}
         owners = {e["from"] for e in self.report["edges"] if e["confidence"] == "unbounded"}
-        self.assertEqual({site.split("#")[0] for site in unresolved}, owners)
+        # A step into a target the tool can't follow belongs to that target (D-044).
+        self.assertEqual(
+            {u["target"] or u["site"].split("#")[0] for u in coverage["unresolved"]}, owners
+        )
+        self.assertIn("target:externalService:Shipping_Tracker", owners)
         self.assertEqual(
             coverage["overall"]["total"] - coverage["overall"]["resolved"], len(unresolved)
         )
@@ -406,8 +410,15 @@ class UnsupportedPartsTests(unittest.TestCase):
         unresolved = {u["site"] for u in coverage["unresolved"]}
         self.assertLessEqual(set(mine), unresolved)
         sends = [e for e in report["edges"] if e["to"] == UNKNOWN_DESTINATION]
+        # Each target owns its possible send: one node per target (D-044).
         self.assertEqual(
-            {e["from"] for e in sends}, {*mine, "action:Order_Help_Agent.Orders.TrackOrderShipment"}
+            {e["from"] for e in sends},
+            {
+                "target:externalService:CaseHistory",
+                "target:generatePromptResponse:LegacyCaseCount",
+                "target:mcpTool:CaseNoteWriter",
+                "target:externalService:Shipping_Tracker",
+            },
         )
         self.assertTrue(
             all(e["type"] == "sendsTo" and e["confidence"] == "unbounded" for e in sends)
@@ -424,8 +435,10 @@ class UnsupportedPartsTests(unittest.TestCase):
         r7 = next(
             f
             for f in report["findings"]
-            if f["rule"] == "R7" and f["subject"] == "action:Sample_Service_Agent.Cases.CountCases"
+            if f["rule"] == "R7" and f["subject"] == "target:generatePromptResponse:LegacyCaseCount"
         )
+        self.assertEqual(r7["title"], "Unresolved reach: Prompt template LegacyCaseCount")
+        self.assertIn("Used by 1 action in Cases: Cases › Count Cases.", r7["explanation"])
         self.assertIn("LegacyCaseCount (Prompt template), isn't analyzed yet", r7["explanation"])
         self.assertTrue(r7["explanation"].endswith(MAY_SEND))
         self.assertIn("Review by hand", r7["fix"]["summary"])
@@ -435,7 +448,12 @@ class UnsupportedPartsTests(unittest.TestCase):
         boxes = [b for b in report["map"]["dataBoxes"] if b["id"] == UNKNOWN_DESTINATION]
         self.assertEqual(len(boxes), 1)
         self.assertTrue(boxes[0]["maybe"])
-        self.assertIn(("1", "sends data out of the org · 4 more may"), figures(report))
+        # Key figures count known reach only; steps not analyzed have their own line (D-044).
+        self.assertIn(("1", "sends data out of the org"), figures(report))
+        self.assertEqual(
+            report["map"]["headlineNote"],
+            "Five steps the tool can’t analyze may also read, change or send data.",
+        )
 
     def test_flow_action_not_analyzed_may_send(self) -> None:
         email = (
@@ -469,27 +487,33 @@ class UnsupportedPartsTests(unittest.TestCase):
                 "flow:Review_Lead#Do_Thing": ("flowAction", "Type 'someNewType'"),
             },
         )
+        targets = {
+            "target:emailSimple:emailSimple",
+            "target:emailAlert:Lead.Owner_Alert",
+            "target:someNewType:thing",
+        }
         sends = [
-            e
-            for e in report["edges"]
-            if e["from"] == "flow:Review_Lead" and e["to"] == UNKNOWN_DESTINATION
+            e for e in report["edges"] if e["from"] in targets and e["to"] == UNKNOWN_DESTINATION
         ]
         self.assertEqual(len(sends), 3)
         r7 = next(
             f
             for f in report["findings"]
-            if f["rule"] == "R7" and f["subject"] == "flow:Review_Lead"
+            if f["rule"] == "R7" and f["subject"] == "target:emailSimple:emailSimple"
         )
+        self.assertIn("Called by Review_Lead.", r7["explanation"])
         self.assertIn("Flow element Send_Note on line", r7["explanation"])
         self.assertTrue(r7["explanation"].endswith(MAY_SEND))
         self.assertEqual(r7["explanation"].count(MAY_SEND), 1)
-        # The Flow box keeps its own data lines and adds a dashed one to the destination.
+        # Each call is a box under the Flow, with a dashed line to the destination.
         lines = [
             line
             for line in report["map"]["lines"]
-            if line["kind"] == "data" and line["from"] == "flow:Review_Lead"
+            if line["kind"] == "data" and line["from"] in targets
         ]
         self.assertIn(UNKNOWN_DESTINATION, {line["to"] for line in lines})
+        parents = {b["id"]: b["parent"] for b in report["map"]["logic"]}
+        self.assertEqual({parents[t] for t in targets}, {"flow:Review_Lead"})
         self.assertIn("4 actions not analyzed", report["map"]["notAnalyzed"])
         # A possible send isn't a known one: R6 is unchanged.
         self.assertEqual(sum(f["rule"] == "R6" for f in report["findings"]), 1)

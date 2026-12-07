@@ -12,7 +12,7 @@ Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–19 are later 
 | Actions and Flow action calls of types that aren't analyzed: worst case, listed by type | Built | §6.2, D-038 |
 | Rules R1–R8 and the least-privilege diff per agent user | Built | §2.5 |
 | Identity: grants from each assigned permission set's `ObjectPermissions` (§4) | Built | §2.5, §4 |
-| JSON report (`schemaVersion` 0.3.0, unreleased; 0.1.0 wrote 0.2.0) and the one-page HTML org map | Built | §2.6, §7 |
+| JSON report (`schemaVersion` 0.4.0, unreleased; 0.1.0 wrote 0.2.0) and the one-page HTML org map | Built | §2.6, §7 |
 | Config: `sensitiveFields` and `untrustedInputs` (read by R4 and R5) | Built | §8 |
 | Extraction from an org with the `sf` CLI, read-only: `extract --org`, `scan --org` | Built (unreleased) | §2.1 |
 | Agent Script fallback (an agent with only an authoring bundle) | Planned | §2.2 |
@@ -30,6 +30,8 @@ Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–19 are later 
 
 ## Revision history
 
+- **Revision 23 (2026-12-06):** one vocabulary for the page and the CLI (steps: unresolved sites; targets: what they call); managed Flows labelled by namespace, with the Salesforce-template inference only in the drawer; a target whose source can't be read may also send data; more than three managed Flows (or standard action targets) of one agent collapse into one box that expands, with the state in the URL hash; operation icons and legend entries trace and filter; the drawer stays in the viewport; action schemas' record types shown in drawers, display only (D-045).
+- **Revision 22 (2026-12-06):** a real org's template agent on one page (D-044). A target the tool can't follow (managed or missing Flow, missing class, action target not analyzed) is one `unresolvedTarget` node, `target:<type>:<name>` (§3.1), whatever actions use it; R7 is one finding per target, R1 fires on a managed Flow only when its recorded run mode is system, and R2, the headline and the key figures use declared and inferred reach only, with steps not analyzed on their own line. The map has one logic box per target and one shared "Any object · Not analyzed" box. Report schema `0.4.0`.
 - **Revision 21 (2026-12-05, Milestone 2):** permission sets are editable or Salesforce-provided (§2.5, D-043). R3 findings and removal advice cover only grants an editable set gives; a grant a Salesforce-provided set also gives names that set; each Salesforce-provided set gets one low-severity summary; the diff's grant source can be `platform`, and the figure reads "<n> of <m> editable grants never used · <k> more from Salesforce". Profiles are always shown in full; a standard profile's advice is a custom profile instead. Report schema `0.3.0`. Replaces D-025's severity and fix text.
 - **Revision 20 (2026-12-05, Milestone 2):** extraction is built (§2.1). `blast-radius extract --org` writes a snapshot and `scan --org` extracts, then scans. Every `sf` call goes through one runner with a read-only allow-list (`org display`, `data query`, `project retrieve start`, `version`), arguments checked for shell characters and files kept in the temporary folder (D-040). Records are queried in chunks, and a result the CLI cut short is never kept (D-041). Metadata is retrieved round by round, from the agents to every Flow and Apex class they reach; only components the org owns are retrieved, and the others are the worst case, as before (D-042). The manifest records the CLI version (`sfCliVersion`).
 - **Revision 19 (2026-12-05, after 0.1.0):** a Built/Planned table at the top, and every unbuilt feature marked Planned where it appears; §2.1 links to `docs/SNAPSHOT.md`, the single list of record files and fields, and names the objects planned for extraction; §2.5 and §4 state what 0.1.0 does for identity; the §7 example is the 0.2.0 shape.
@@ -350,6 +352,7 @@ Stable and human-readable, derived only from metadata names (never from timestam
 | `field` | `field:<Object>.<Field>` | `field:Case.Description` |
 | `endpoint` | `endpoint:<kind>:<name>`, where kind is `namedCredential`, `url`, `externalService`, `mcp` or `email` | `endpoint:namedCredential:Billing_API` |
 | `input` | `input:<kind>`, where kind is `chat` or a config-declared label | `input:chat`, `input:web-to-lead` |
+| `unresolvedTarget` | `target:<target type>:<name>`: a managed or missing Flow, an Apex class without source, or an action or Flow action call target that isn't analyzed; it owns the worst-case step (rev 22, D-044) | `target:flow:SvcCopilotTmpl__VerifyCode`, `target:standardInvocableAction:streamKnowledgeSearch` |
 | `unbounded` | `unbounded:<ownerNodeId>@<file>:<line>` | `unbounded:apex:LeadSearch.run@classes/LeadSearch.cls:42` |
 
 **Local topic and action names (rev 9).** In a planner bundle, `developerName` carries an org-specific record ID suffix (for example `CaseManagement_<id>`), and the bundle's own name carries the version (`…_v1`). Neither goes into a node ID: IDs use the agent's developer name and `localDeveloperName`. Otherwise every topic would look new when v2 is activated, which breaks diffs. Record IDs stay in committed metadata as retrieved. If two topics, or two actions in one topic, would get the same ID, the scan fails. A bundle without `localDeveloperName` is **[verify, M3]**.
@@ -615,13 +618,13 @@ A row with an empty `ManageableState` and no source can't be classified, so the 
 - An agent action or Flow action call of a type that isn't analyzed (D-038) is one unresolved site, treated as the worst case: it may read or change any object, and may send data out of the org, to one shared `unbounded:unknown-destination` node. That possible send isn't a reach `send` entry, so R6 and R4 don't fire for it; R7 says so. Each is also listed in `coverage.notAnalyzed` (`site, file, line, owner, kind, actionType, label, target`), so reports can say "2 actions not analyzed: 1 Prompt template, 1 External Service".
 - Coverage is **stored as integers**, `{ "resolved": n, "total": m }`, per agent and overall, with the full unresolved list (`site, file, line, reason`). The percentage is derived only when rendering (HTML, CLI, and the Planned Markdown), so floats never appear in the JSON or the golden files. Coverage is shown in every output.
 
-## 7. Output schema (`schemaVersion: "0.3.0"`)
+## 7. Output schema (`schemaVersion: "0.4.0"`)
 
 The JSON Schema file (`src/blast_radius/schema/report.schema.json`) is the single source of truth for this shape. The explorer only reads the JSON embedded in the page. The example below is abridged from the sample's report (`tests/golden/sample-report.json`).
 
 ```jsonc
 {
-  "schemaVersion": "0.3.0",
+  "schemaVersion": "0.4.0",
   "tool": { "name": "blast-radius", "version": "0.1.0" },
   "run": { "asOf": "2026-12-01", "redacted": false },     // asOf: see §8; redacted stays false until --redact (Planned)
   "snapshot": { "orgId": "local-sample", "apiVersion": "68.0", "contentHash": "sha256:…", "source": "local",

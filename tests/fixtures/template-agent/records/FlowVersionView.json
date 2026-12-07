@@ -1,0 +1,128 @@
+[
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__AddCaseComment-1",
+    "FlowDefinitionViewId": "synthtmpl__AddCaseComment",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__BookReservation-1",
+    "FlowDefinitionViewId": "synthtmpl__BookReservation",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__CancelOrder-1",
+    "FlowDefinitionViewId": "synthtmpl__CancelOrder",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__ChangeReservation-1",
+    "FlowDefinitionViewId": "synthtmpl__ChangeReservation",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__CreateCase-1",
+    "FlowDefinitionViewId": "synthtmpl__CreateCase",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__EscalateCase-1",
+    "FlowDefinitionViewId": "synthtmpl__EscalateCase",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__GetCaseByNumber-1",
+    "FlowDefinitionViewId": "synthtmpl__GetCaseByNumber",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__GetCasesForContact-1",
+    "FlowDefinitionViewId": "synthtmpl__GetCasesForContact",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__GetDeliverySlots-1",
+    "FlowDefinitionViewId": "synthtmpl__GetDeliverySlots",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__GetOrderByNumber-1",
+    "FlowDefinitionViewId": "synthtmpl__GetOrderByNumber",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__GetOrdersByContact-1",
+    "FlowDefinitionViewId": "synthtmpl__GetOrdersByContact",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__GetReservationSlots-1",
+    "FlowDefinitionViewId": "synthtmpl__GetReservationSlots",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__IdentifyCustomer-1",
+    "FlowDefinitionViewId": "synthtmpl__IdentifyCustomer",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__LogEscalation-1",
+    "FlowDefinitionViewId": "synthtmpl__LogEscalation",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__ResetPassword-1",
+    "FlowDefinitionViewId": "synthtmpl__ResetPassword",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__SendVerificationCode-1",
+    "FlowDefinitionViewId": "synthtmpl__SendVerificationCode",
+    "RunInMode": "SystemModeWithoutSharing"
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__SetDeliveryTime-1",
+    "FlowDefinitionViewId": "synthtmpl__SetDeliveryTime",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__TrackShipment-1",
+    "FlowDefinitionViewId": "synthtmpl__TrackShipment",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__UpdateContact-1",
+    "FlowDefinitionViewId": "synthtmpl__UpdateContact",
+    "RunInMode": null
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__VerifyCode-1",
+    "FlowDefinitionViewId": "synthtmpl__VerifyCode",
+    "RunInMode": "UserMode"
+  },
+  {
+    "ApiVersion": 68,
+    "DurableId": "synthtmpl__VerifyEmail-1",
+    "FlowDefinitionViewId": "synthtmpl__VerifyEmail",
+    "RunInMode": null
+  }
+]

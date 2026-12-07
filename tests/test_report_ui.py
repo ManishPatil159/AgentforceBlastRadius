@@ -17,7 +17,7 @@ from typing import Any
 from conftest import sample_scan
 from page_html import Element, parse, visible_text
 
-from blast_radius.graph.model import UNKNOWN_DESTINATION
+from blast_radius.graph.model import NOT_ANALYZED_OBJECT, UNKNOWN_DESTINATION
 from blast_radius.pipeline import scan
 from blast_radius.report.html import _CSS, ICONS
 from blast_radius.report.map import (
@@ -117,7 +117,11 @@ class MapLayoutTests(unittest.TestCase):
                 self.assertEqual(x1, LOGIC_X + LOGIC_W)
                 self.assertTrue(source["y"] < y1 < source["y"] + source["h"])
                 self.assertTrue(target["y"] < y2 < target["y"] + target["h"])
-                # The icons fill the gap between the line's end and the data box.
+                # The icons fill the gap between the line's end and the data box; lines
+                # into the shared Not analyzed box have none, the box shows them once.
+                if line["to"] == NOT_ANALYZED_OBJECT:
+                    self.assertEqual(line["icons"], [])
+                    continue
                 self.assertEqual(len(line["icons"]), len(line["ops"]))
                 self.assertLessEqual(line["icons"][-1]["x"] + 18, DATA_X)
 
@@ -171,7 +175,7 @@ class MapLayoutTests(unittest.TestCase):
         order = [b["id"] for b in self.map["dataBoxes"]]
         billing = order.index("endpoint:namedCredential:Billing_API")
         unknown = order.index(UNKNOWN_DESTINATION)
-        order_group = [i for i, b in enumerate(order) if "Order" in b]
+        order_group = [i for i, b in enumerate(order) if "Order" in b or b == NOT_ANALYZED_OBJECT]
         same_user = [i for i in range(len(order)) if i not in (billing, unknown, *order_group)]
         self.assertGreater(billing, max(same_user))
         # Order Help Agent's group: its objects first, then what may leave the org.
@@ -233,11 +237,16 @@ class PageTests(unittest.TestCase):
         )
         figures = [(f["value"], f["label"]) for f in self.map["figures"]]
         self.assertIn(("3", "agents on 2 agent users"), figures)
-        self.assertIn(("9 of 16", "data connections bypass permissions"), figures)
-        self.assertIn(("1", "sends data out of the org · 1 more may"), figures)
+        # Known reach only: the 3 lines that can't be resolved are in the headline's note.
+        self.assertIn(("9 of 13", "known data connections bypass permissions"), figures)
+        self.assertIn(("1", "sends data out of the org"), figures)
+        self.assertEqual(
+            self.map["headlineNote"],
+            "Two steps the tool can’t analyze may also read, change or send data.",
+        )
         self.assertIn(("12", "Flows and classes they run"), figures)
         self.assertIn(
-            ("36 / 38", "steps analyzed · 1 action not analyzed: 1 External Service"), figures
+            ("36 / 38", "steps analyzed · 2 not: 1 External Service, 1 runtime query"), figures
         )
         self.assertIn(("6 of 10", "editable grants never used"), figures)
         text = visible_text(self.page)
@@ -383,7 +392,8 @@ class PageTests(unittest.TestCase):
         self.assertIn("Close_Case.flow-meta.xml:48", evidence)
 
     def test_action_not_analyzed_has_a_box_and_a_drawer_split(self) -> None:
-        action = "action:Order_Help_Agent.Orders.TrackOrderShipment"
+        # One box per target, whatever actions use it (D-044).
+        action = "target:externalService:Shipping_Tracker"
         box = next(b for b in self.map["logic"] if b["id"] == action)
         self.assertEqual(
             (box["top"], box["title"], box["modeText"], box["mode"]),
@@ -399,10 +409,9 @@ class PageTests(unittest.TestCase):
             details["known"],
             [
                 "Agent: Order Help Agent",
-                "Topic: Orders",
-                "Action: Track Order Shipment",
+                "Used by: Orders › Track Order Shipment",
                 "Target: Shipping_Tracker",
-                "Type: External Service (externalService)",
+                "Type: External Service · not analyzed",
             ],
         )
         self.assertEqual(
@@ -419,14 +428,16 @@ class PageTests(unittest.TestCase):
         self.assertIn("NOT ANALYZED", text)
         self.assertLess(text.index("NOT ANALYZED"), text.index("WHY"))
         # Readable everywhere: the drawer, R7; and no R1, since R7 covers it.
-        self.assertEqual(details["title"], "Track Order Shipment (External Service)")
+        self.assertEqual(details["title"], "Shipping_Tracker")
         mine = {f["rule"]: f for f in self.report["findings"] if f["subject"] == action}
         self.assertEqual(set(mine), {"R7"})
-        self.assertEqual(
-            mine["R7"]["title"], "Unresolved reach: Track Order Shipment (External Service)"
+        self.assertEqual(mine["R7"]["title"], "Unresolved reach: External Service Shipping_Tracker")
+        self.assertIn(
+            "Used by 1 action in Orders: Orders › Track Order Shipment.", mine["R7"]["explanation"]
         )
-        # Its Any object: any grant may apply, for every operation.
+        # The shared Any object: any grant may apply, for every operation.
         target = next(k["to"] for k in self.map["lines"] if k["from"] == action and "R" in k["ops"])
+        self.assertEqual(target, NOT_ANALYZED_OBJECT)
         perm = next(p for p in self.map["permissions"] if p["for"] == target)
         group = perm["groups"][0]
         self.assertEqual([r["label"] for r in group["rows"]], ["Read", "Create", "Edit", "Delete"])
@@ -434,20 +445,22 @@ class PageTests(unittest.TestCase):
             group["note"], "Any grant may apply in user mode; none limits it in system mode."
         )
 
-    def test_footer_lists_one_short_line_per_unresolved_site(self) -> None:
+    def test_footer_lists_one_line_per_target_then_each_other_site(self) -> None:
         self.assertEqual(
             self.map["unresolvedLines"],
             [
                 {
-                    "where": "Order_Help_Agent_v1.genAiPlannerBundle:24",
-                    "what": "External Service, not analyzed",
+                    "where": "External Service, not analyzed: 1 target, 1 step —",
+                    "what": "in Order_Help_Agent_v1.genAiPlannerBundle: Shipping_Tracker ×1 (line 24)",
                 },
                 {"where": "RecordSearch.cls:33", "what": "query built at runtime"},
             ],
         )
         footer = self.doc.find("section", class_="fixes").text()
         self.assertIn(
-            "Order_Help_Agent_v1.genAiPlannerBundle:24 External Service, not analyzed", footer
+            "External Service, not analyzed: 1 target, 1 step — in "
+            "Order_Help_Agent_v1.genAiPlannerBundle: Shipping_Tracker ×1 (line 24)",
+            footer,
         )
         # The full reasons stay in the drawers, not the footer.
         self.assertNotIn("so this step is treated as able to", footer)
@@ -495,7 +508,7 @@ class PageTests(unittest.TestCase):
             [
                 "Stop CustomerLookup sending Contact data out",
                 "Make Close_Case respect permissions",
-                "Review Track Order Shipment (External Service) by hand",
+                "Review External Service Shipping_Tracker by hand",
                 "Restrict RecordSearch’s runtime query",
                 "Move the system-mode writers to user mode",
             ],
@@ -538,7 +551,8 @@ class PageTests(unittest.TestCase):
         }
         self.assertEqual(shapes, {"path", "circle"})
         self.assertTrue(parse(ICONS["R"]).find_all("circle", class_="pupil"))
-        self.assertEqual(len(self.doc.find_all("svg", class_="glyph")), len(ICONS))
+        legend = self.doc.find("div", class_="legend")
+        self.assertEqual(len(legend.find_all("svg", class_="glyph")), len(ICONS))
         self.assertTrue(self.doc.find_all("g", class_="glyph"))
 
 
