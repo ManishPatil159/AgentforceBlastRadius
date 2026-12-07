@@ -14,5 +14,5 @@
     "agent:Order_Help_Agent",
     "flow:Get_Order_Status"
   ],
-  "toolVersion": "0.1.0"
+  "toolVersion": "0.2.0"
 }

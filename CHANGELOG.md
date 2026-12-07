@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Output schema changes a
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-07
+
+Connects to any org read-only: `blast-radius scan --org <alias>` builds the snapshot with the Salesforce CLI through an allow-list of read commands and scans it.
+Separates editable grants from Salesforce-provided ones: R3 advises only what the org can change, and each Salesforce-provided set gets one summary.
+Readable reports for real orgs: a managed Flow, a class without source or an action target that isn't analyzed is one node and one finding, however many actions use it, and traces show what it may also reach.
+
 ### Added
 - **Connect to an org with the Salesforce CLI** (Milestone 2): `blast-radius scan --org <alias|username> [--agent NAME ...] [--keep-snapshot]` builds a snapshot from the org and scans it; `blast-radius extract --org … --out DIR` builds the snapshot only. There is no default org.
   - Records: the agents (`BotDefinition`, `BotVersion`), their agent users (from `BotDefinition.BotUserId`), those users' assignments, permission sets (with each group's members and the profile-owned set), object and field permissions, permission set groups, group components, muting sets and the org's namespace. Queries run in chunks, and a result the CLI cut short is split or fails, never kept (D-041).
@@ -11,7 +17,7 @@ All notable changes to this project are documented here. Output schema changes a
   - Read-only by construction: every `sf` call goes through one runner whose allow-list holds `org display`, `data query`, `project retrieve start` (into a temporary project) and `version`; anything else raises before it runs. Arguments are checked for shell characters, and the CLI's telemetry is turned off for these calls (D-040).
   - The snapshot and an org scan's reports hold org data: the output folder must be new or empty, and the command warns.
 - Snapshot manifest: optional `sfCliVersion` (the Salesforce CLI that wrote an extracted snapshot). `snapshotFormat` stays 1; older snapshots still load.
-- docs/SNAPSHOT.md lists three more record files the extractor writes, not read by the scan yet: `PermissionSetGroup`, `PermissionSetGroupComponent`, `MutingPermissionSet`.
+- docs/SNAPSHOT.md lists three more record files the extractor writes: `PermissionSetGroup`, `PermissionSetGroupComponent` (optional; read to find groups made only of Salesforce-provided sets, D-043) and `MutingPermissionSet` (not read yet).
 
 ### Changed
 - **Steps and targets** (D-045): the headline note ("<n> steps the tool can't analyze may also read, change or send data"), the figure ("<a> / <b> steps analyzed · <n> not: <x> managed Flow, <y> standard action, <z> runtime query"), the shared box ("From <k> targets"), the footer and the CLI summary use one vocabulary.
@@ -19,6 +25,7 @@ All notable changes to this project are documented here. Output schema changes a
 - **Possible reach in traces:** a trace from a box, an agent, an operation icon or a legend operation also shows, dashed at reduced emphasis, the unresolved lines that may take part, the shared Not analyzed box and the boxes above them; known paths stay fully lit. The status line counts both ("1 path deletes Case · 17 targets not analyzed may also").
 - The mode bar is captioned "Data connections (<total>)"; the figure reads "<a> of <b> known data connections bypass permissions". Fix cards align their content to the top, and a card for a target several actions use says "<n> actions in <file>" (the lines are in its drawer).
 - **Map interactions:** an operation icon traces every path with that operation to that object; an operation in the legend shows only the lines that do it; both are buttons with 44 px hit areas, in the status line with Clear, and in the URL hash. Lines into the shared Not analyzed box carry no icons; the box shows its operations once. The details drawer stays in the viewport and opens at its top.
+- The page turns its fades off when the browser asks for reduced motion; the showcase screenshots are taken that way, so a trace is never captured mid-fade.
 - A target's drawer shows the record types its actions' schemas take or return ("Takes a Contact (from the action's input schema)"), display only.
 - **Output schema `0.4.0`** (D-044): node type `unresolvedTarget` (`target:<type>:<name>`), and `coverage.unresolved[].target`.
 - **A real org's template agent on one page** (D-044): a managed or missing Flow, a class without source, or an action target that isn't analyzed is one node, whatever actions use it. R7 reports each target once, listing its actions and topics; R1 fires on a managed Flow only when its recorded run mode is system; R2, the headline and the key figures use declared and inferred reach only, and steps not analyzed get their own line ("N steps not analyzed may also read, change or send data"). The headline capitalises only its first letter and joins up to three clauses.

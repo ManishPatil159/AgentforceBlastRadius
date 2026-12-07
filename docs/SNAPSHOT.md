@@ -64,9 +64,9 @@ Assemble the folder from your org's metadata and records, using the sample as th
    | `FieldPermissions.json` | `ParentId`, `SobjectType`, `Field`, `PermissionsRead`, `PermissionsEdit` | optional |
    | `FlowDefinitionView.json` | `DurableId`, `ApiName`, `NamespacePrefix`, `ManageableState`, `ActiveVersionId`, `IsActive`, `ProcessType`, `InstalledPackageName` | when an action targets a Flow whose source you didn't retrieve (the extractor writes the rows of managed Flow targets) |
    | `FlowVersionView.json` | `DurableId`, `FlowDefinitionViewId`, `RunInMode`, `ApiVersion` | optional, for managed Flows (the extractor writes their active versions) |
-   | `PermissionSetGroup.json` | `Id`, `DeveloperName`, `MasterLabel`, `NamespacePrefix`, `Status` (the assigned groups) | extracted; not read by 0.1.0 |
-   | `PermissionSetGroupComponent.json` | `PermissionSetGroupId`, `PermissionSetId` (the assigned groups' members) | extracted; not read by 0.1.0 |
-   | `MutingPermissionSet.json` | `Id`, `DeveloperName`, `MasterLabel` (the muting sets in the assigned groups) | extracted; not read by 0.1.0 |
+   | `PermissionSetGroup.json` | `Id`, `DeveloperName`, `MasterLabel`, `NamespacePrefix`, `Status` (the assigned groups) | extracted; not read by 0.2.0 |
+   | `PermissionSetGroupComponent.json` | `PermissionSetGroupId`, `PermissionSetId` (the assigned groups' members) | optional: tells which groups are made only of Salesforce-provided sets (D-043); without it, a group counts as editable |
+   | `MutingPermissionSet.json` | `Id`, `DeveloperName`, `MasterLabel` (the muting sets in the assigned groups) | extracted; not read by 0.2.0 |
 
    `blast-radius extract` also writes, in `PermissionSet.json`, `ObjectPermissions.json` and `FieldPermissions.json`, the rows of each assigned group's member and muting sets and of the agent user's profile-owned set, for group expansion and muting ([ARCHITECTURE §2.5, §4](ARCHITECTURE.md)). **Planned for extraction:** `SetupEntityAccess` and `Profile`, for Apex and Flow access and profile names.
 

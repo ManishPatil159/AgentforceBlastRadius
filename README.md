@@ -6,7 +6,7 @@ An Agentforce Service Agent runs as one fixed agent user. Through its topics and
 
 ![The org map for the sample: three agents, the Flows and Apex classes they run, the objects and endpoint they touch, and whether the agent user's permission applies to each](docs/assets/showcase/map-light.png)
 
-> **Status: 0.1.0 is the first release; unreleased since then: `--org`.** Scans your org's agents, with rules R1–R8 and the least-privilege diff, from a snapshot that `scan --org` now builds for you with the Salesforce CLI, read-only. The `demo` command is planned. See [CHANGELOG.md](CHANGELOG.md).
+> **Status: 0.2.0.** Scans your org's agents, with rules R1–R8 and the least-privilege diff, from a snapshot that `scan --org` builds for you with the Salesforce CLI, read-only. The `demo` command is planned. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Quick start
 

@@ -97,6 +97,8 @@ def screenshot(chrome: str, page: Path, fragment: str, target: Path) -> None:
                 "--disable-gpu",
                 "--hide-scrollbars",
                 "--no-first-run",
+                # No fades: the trace's dimming is complete when the screenshot is taken.
+                "--force-prefers-reduced-motion",
                 "--virtual-time-budget=1500",
                 f"--user-data-dir={profile}",
                 f"--window-size={VIEWPORT[0]},{VIEWPORT[1]}",
