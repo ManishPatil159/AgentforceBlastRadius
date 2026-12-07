@@ -21,7 +21,6 @@ from blast_radius import __version__
 from blast_radius.common import Json, ScanError
 from blast_radius.extract.records import check_out_folder
 from blast_radius.extract.sf import Sf
-from blast_radius.graph.model import not_analyzed_summary
 from blast_radius.org_snapshot import OrgSnapshot, build, write
 from blast_radius.parse.apex import GRAMMAR
 from blast_radius.pipeline import REPORT_HTML, REPORT_JSON, scan
@@ -48,10 +47,10 @@ def _summary(report: Json) -> str:
     ]
     if not report["findings"]:
         lines = ["No findings at the analyzed coverage. This doesn't mean safe."]
-    coverage = f"Coverage: {counts['resolved']} of {counts['total']} sites resolved."
-    not_analyzed = not_analyzed_summary(report["coverage"]["notAnalyzed"])
-    if not_analyzed:
-        coverage += f" {not_analyzed}, treated as the worst case."
+    # The page's words: steps for unresolved sites, targets for what they call (D-045).
+    coverage = f"Coverage: {counts['resolved']} of {counts['total']} steps analyzed."
+    if report["map"]["notWords"]:
+        coverage = coverage[:-1] + f"; {report['map']['notWords']}, treated as the worst case."
     lines.append(coverage)
     words = {
         "found": "found {n}",

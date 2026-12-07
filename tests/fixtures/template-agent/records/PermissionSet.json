@@ -1,0 +1,26 @@
+[
+  {
+    "Id": "0PS000000000201AAA",
+    "IsCustom": false,
+    "IsOwnedByProfile": false,
+    "Label": "Synth Agent Base",
+    "Name": "Synth_Agent_Base",
+    "NamespacePrefix": "synthbase",
+    "PermissionSetGroupId": null,
+    "PermissionsModifyAllData": false,
+    "PermissionsViewAllData": false,
+    "ProfileId": null
+  },
+  {
+    "Id": "0PS000000000202AAA",
+    "IsCustom": true,
+    "IsOwnedByProfile": false,
+    "Label": "Template Agent Access",
+    "Name": "Template_Agent_Access",
+    "NamespacePrefix": null,
+    "PermissionSetGroupId": null,
+    "PermissionsModifyAllData": false,
+    "PermissionsViewAllData": false,
+    "ProfileId": null
+  }
+]

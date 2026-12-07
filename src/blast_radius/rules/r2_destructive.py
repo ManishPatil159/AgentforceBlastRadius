@@ -15,7 +15,8 @@ def evaluate(data: RuleInput) -> list[Json]:
 def _delete_reach(data: RuleInput) -> list[Json]:
     findings = []
     for entry in data.reach:
-        if entry["op"] != "D" or entry["basis"] == "blocked":
+        # Only declared and inferred reach: a step that isn't analyzed is R7's (D-044).
+        if entry["op"] != "D" or entry["basis"] == "blocked" or entry["confidence"] == "unbounded":
             continue
         name = entry["target"].split(":", 1)[1]
         # The evidence is the paths that achieve the reach mode with the best confidence,
@@ -27,16 +28,10 @@ def _delete_reach(data: RuleInput) -> list[Json]:
             and c.contribution.mode == entry["mode"]
             and c.confidence == entry["confidence"]
         ][:3]
-        certain = entry["confidence"] != "unbounded"
         if entry["basis"] == "escalation":
             how = "A step in system mode deletes them, so the agent user's permissions don't limit it."
-        elif certain:
-            how = "A step in user mode deletes them, with the agent user's own Delete permission."
         else:
-            how = (
-                "No analyzed step deletes them. But the agent user may delete them, and a step that "
-                "couldn't be analyzed may use that permission."
-            )
+            how = "A step in user mode deletes them, with the agent user's own Delete permission."
         findings.append(
             finding(
                 data,
@@ -45,8 +40,8 @@ def _delete_reach(data: RuleInput) -> list[Json]:
                 subject=entry["target"],
                 severity="high",
                 confidence=entry["confidence"],
-                title=f"Agent {'can' if certain else 'may be able to'} delete {name} records",
-                explanation=f"The agent {'can' if certain else 'may be able to'} delete {name} records. {how}",
+                title=f"Agent can delete {name} records",
+                explanation=f"The agent can delete {name} records. {how}",
                 fix=(
                     "Confirm that the agent needs to delete these records. If not, change or remove the "
                     "step. Removing the Delete permission alone doesn't stop a system-mode delete."

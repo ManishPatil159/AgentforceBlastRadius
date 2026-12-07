@@ -1,0 +1,16 @@
+{
+  "apiVersion": "68.0",
+  "contentHash": "sha256:9722709c3df9181879235d0696c781fffe9dfab8b469eb38763a3d0c262fb367",
+  "extractedAt": "built by scripts/build_template_fixture.py",
+  "fileCounts": {
+    "metadata": 6,
+    "records": 10
+  },
+  "orgId": "template-fixture",
+  "snapshotFormat": 1,
+  "source": "local",
+  "synthetic": [
+    "agent:Template_Service_Agent"
+  ],
+  "toolVersion": "0.1.0"
+}

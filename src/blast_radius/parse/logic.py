@@ -96,6 +96,8 @@ def _flow_records(snapshot: Snapshot, retrieved: set[str]) -> Json | None:
             continue
         active = versions.get(str(row.get("ActiveVersionId")), {})
         found[full_name] = {
+            "namespace": namespace,
+            "package": row.get("InstalledPackageName"),
             "manageableState": row.get("ManageableState"),
             "runInMode": active.get("RunInMode"),
             "apiVersion": active.get("ApiVersion"),

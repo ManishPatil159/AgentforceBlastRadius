@@ -7,18 +7,30 @@ All wording is generated from the scan: nothing here names a sample component.
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Iterator
+from dataclasses import dataclass
 
 from blast_radius.common import PLATFORM_KINDS, Json
 from blast_radius.graph.model import (
     MAY_SEND,
+    NOT_ANALYZED_OBJECT,
     SYSTEM_MODES,
     UNKNOWN_DESTINATION,
     action_type_label,
     not_analyzed_summary,
 )
 from blast_radius.report import map as layout
-from blast_radius.report_text import join_words, label_of
+from blast_radius.report_text import (
+    MANAGED_FLOW,
+    join_words,
+    label_of,
+    managed_fix,
+    namespace_words,
+    origin_note,
+    target_fix,
+    target_kind,
+)
 
 NUMBER_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
 OP_VERB = {"R": "reads", "C": "creates", "U": "edits", "D": "deletes", "send": "sends data to"}
@@ -80,7 +92,7 @@ class View:
 
     def __init__(self, report: Json) -> None:
         self.report = report
-        self.nodes: dict[str, Json] = {n["id"]: n for n in report["nodes"]}
+        self.nodes: dict[str, Json] = layout.map_nodes(report)
         self.edges: dict[str, Json] = {e["id"]: e for e in report["edges"]}
         self.content = layout.collect(report)
         self.synthetic = set(report["snapshot"]["synthetic"])
@@ -114,13 +126,16 @@ class View:
                 self.agents_of.get(link.source, set())
             )
         self.order = {a: i for i, a in enumerate(self.content.agents)}
+        self.groups = self._groups()
+        self.group_of = {m: g.id for g in self.groups for m in g.members}
+        for group in self.groups:
+            self.agents_of[group.id] = {group.agent}
         self._fixes: list[Json] | None = None
         # Agent actions and Flow action calls of a type that isn't analyzed, by owner and line.
         self.not_analyzed = report["coverage"]["notAnalyzed"]
         self.not_analyzed_at = {(i["owner"], i["line"]): i for i in self.not_analyzed}
-        # Logic that sends data out, and logic that may (a step that isn't analyzed).
+        # Logic that sends data out of the org.
         self.senders = {k.source for k in self.links if self.sends(k)}
-        self.maybe_senders = {k.source for k in self.links if self.maybe(k)} - self.senders
 
     # ----- names ---------------------------------------------------------------
 
@@ -135,8 +150,10 @@ class View:
             return "Unknown destination"
         if node["type"] == "unbounded":
             return "Any object"
-        if node["type"] == "action":
+        if node["type"] in ("action", "unresolvedTarget"):
             return label_of(self.nodes, node_id)
+        if node["type"] == "targetGroup":
+            return str(node["label"])
         return node_id.split(":", 1)[1]
 
     @staticmethod
@@ -224,6 +241,18 @@ class View:
         if node["type"] == "action":
             what = "not analyzed" if self.is_not_analyzed(node_id) else "can’t be resolved"
             return f"{self.type_label(node_id)} · {what}"
+        if node["type"] == "unresolvedTarget":
+            words = self.target_words(node_id)
+            text = " · ".join(words)
+            # On the box, keep what it is; the drawer has the rest.
+            while (
+                not full
+                and len(words) > 2
+                and layout.text_width(text, 11) > _box_text_width(node_id in self.content.parent)
+            ):
+                words = words[:-1]
+                text = " · ".join(words)
+            return text
         kind = "Flow" if node["type"] == "flow" else "Apex"
         modes = {k.mode for k in self.links if k.source == node_id}
         attrs = node["attrs"]
@@ -250,8 +279,40 @@ class View:
             text = " · ".join(words[1:])
         return text
 
+    def target_words(self, node_id: str) -> list[str]:
+        """What an unresolved target is, in the box's words (D-044)."""
+        node = self.nodes[node_id]
+        kind = node["attrs"].get("kind")
+        if kind == "managedFlow":
+            return [MANAGED_FLOW, namespace_words(node), "source not readable"]
+        if kind == "missingFlow":
+            return ["Flow", "not in the org"]
+        if kind == "missingClass":
+            return ["Apex class", "source not readable"]
+        return [target_kind(node), "not analyzed"]
+
+    def run_mode_words(self, node_id: str) -> str:
+        """A managed Flow's recorded run mode, from FlowVersionView, in words."""
+        attrs = self.nodes[node_id]["attrs"]
+        words = {
+            "SystemModeWithoutSharing": "system mode without sharing",
+            "SystemModeWithSharing": "system mode with sharing",
+            "UserMode": "user mode (User Context–Enforces User Permissions)",
+            "DefaultMode": "its default context, decided by how it is launched",
+        }
+        value = attrs.get("runInMode")
+        if not value:
+            return "not recorded (FlowVersionView.RunInMode is empty), so the worst case is assumed"
+        return words.get(str(value), str(value)) + f" (FlowVersionView.RunInMode {value})"
+
     def runs_text(self, node_id: str) -> str:
         """``runs in system mode, no sharing`` and the like, for evidence lines."""
+        if self.nodes[node_id]["type"] == "unresolvedTarget":
+            return (
+                "can’t be read"
+                if "source not readable" in self.target_words(node_id)
+                else "isn’t analyzed"
+            )
         words = self.mode_text(node_id, full=True).split(" · ")[1:]
         if words == ["user mode"]:
             return "runs in user mode"
@@ -299,6 +360,9 @@ class View:
         called = node_id in self.content.parent
         crumbs = [self.crumb(t, a) for _, t, a in self.content.actions.get(node_id, [])]
         crumbs = list(dict.fromkeys(crumbs))
+        if len(crumbs) > 1:
+            # One box per target, whatever actions use it: name their topics (D-044).
+            crumbs = [self.topics_line(node_id)]
         if called:
             top = (
                 f"Called · also {self.content.actions[node_id][0][2]}"
@@ -322,12 +386,19 @@ class View:
             "aria": f"{title}, {top}, {self.mode_text(node_id, full=True)}",
         }
 
+    def topics_line(self, node_id: str) -> str:
+        """``Case Management, Delivery Issues +2``: the topics of the actions that use it."""
+        uses = self.content.actions.get(node_id, [])
+        topics = list(dict.fromkeys(t or a for _, t, a in uses))
+        shown = ", ".join(topics[:2])
+        return shown + (f" +{len(topics) - 2}" if len(topics) > 2 else "")
+
     def data_box(self, node_id: str) -> Json:
         """A data box: an object, an unresolved target or an endpoint outside the org."""
         node = self.nodes[node_id]
         if node_id == UNKNOWN_DESTINATION:
             count = len({k.source for k in self.links if k.target == node_id})
-            sub = f"From {plural(count, 'step')} not analyzed"
+            sub = f"May send · from {plural(count, 'target')}"
             return {
                 "id": node_id,
                 "title": "Unknown destination",
@@ -335,6 +406,20 @@ class View:
                 "leaves": False,
                 "maybe": True,
                 "aria": f"Unknown destination, {sub}, may leave the org",
+            }
+        if node_id == NOT_ANALYZED_OBJECT:
+            count = len({k.source for k in self.links if k.target == node_id})
+            sub = f"From {plural(count, 'target')}"
+            return {
+                "id": node_id,
+                "title": "Any object",
+                "sub": sub,
+                "tag": "NOT ANALYZED",
+                "leaves": False,
+                "maybe": False,
+                # Its lines carry no operation icons: the box shows them once (D-045).
+                "ops": list(layout.ANY_OPS),
+                "aria": f"Any object, not analyzed, {_lower_first(sub)}: may be read, created, edited or deleted",
             }
         if node["type"] == "unbounded":
             owner_links = [k for k in self.links if k.target == node_id]
@@ -360,7 +445,8 @@ class View:
                 "aria": f"{self.name(node_id)}, {sub}, leaves the org",
             }
         fields = self.sensitive_fields(self.name(node_id))
-        sub = "Object" + (f" · {', '.join(fields)}" if fields else "")
+        # The count only: the fields are listed in the drawer.
+        sub = "Object" + (f" · {plural(len(fields), 'field')}" if fields else "")
         return {
             "id": node_id,
             "title": self.name(node_id),
@@ -491,21 +577,22 @@ class View:
 
     def details(self, node_id: str) -> Json:
         """The drawer for any box."""
-        kind = self.nodes[node_id]["type"]
-        if kind == "agent":
-            item = self.agent_details(node_id)
-        elif kind in ("flow", "apexClass"):
-            item = self.logic_details(node_id)
-        elif kind == "action":
-            item = self.action_details(node_id)
-        elif node_id == UNKNOWN_DESTINATION:
-            item = self.destination_details(node_id)
-        elif kind == "unbounded":
-            item = self.unresolved_details(node_id)
-        elif kind == "endpoint":
-            item = self.endpoint_details(node_id)
-        else:
-            item = self.object_details(node_id)
+        by_id = {
+            NOT_ANALYZED_OBJECT: self.not_analyzed_object_details,
+            UNKNOWN_DESTINATION: self.destination_details,
+        }
+        by_type = {
+            "agent": self.agent_details,
+            "flow": self.logic_details,
+            "apexClass": self.logic_details,
+            "action": self.action_details,
+            "unresolvedTarget": self.target_details,
+            "targetGroup": self.group_details,
+            "unbounded": self.unresolved_details,
+            "endpoint": self.endpoint_details,
+        }
+        drawer = by_id.get(node_id) or by_type.get(self.nodes[node_id]["type"], self.object_details)
+        item = drawer(node_id)
         if self.is_synthetic(node_id):
             item["kind"] += " · SYNTHETIC"
         return item
@@ -1150,7 +1237,10 @@ class View:
         )
         fields = self.sensitive_fields(name)
         if fields:
-            sub = f"Has a {', '.join(fields)} field · field-level reach not analyzed yet"
+            sub = (
+                f"{plural(len(fields), 'field')} with field permissions: {', '.join(fields)} · "
+                "field-level reach not analyzed yet"
+            )
         perm_rows = [
             f"{PERMISSION_WORDS[p['permission']]}: {_lower_first(self.permission_row(p)['text'])}"
             for p in self._object_rows(node_id)
@@ -1200,10 +1290,78 @@ class View:
         }
 
     def _unresolved_word(self, edge: Json) -> str:
+        if self.nodes[edge["from"]]["type"] == "unresolvedTarget":
+            return ", ".join(self.target_words(edge["from"])[1:])
         item = self.not_analyzed_at.get((edge["from"], edge["evidence"][0]["line"]))
         if item is not None:
             return f"{item['label']}, not analyzed"
         return "dynamic query" if "query" in str(edge["reason"]).lower() else "unresolved step"
+
+    def not_words(self) -> str:
+        """``27 not: 20 managed Flow, 6 standard action, 1 runtime query`` (D-045)."""
+        sites = self.report["coverage"]["unresolved"]
+        if not sites:
+            return ""
+        counts: dict[str, int] = {}
+        for site in sites:
+            category = self.site_category(site)
+            counts[category] = counts.get(category, 0) + 1
+        parts = [f"{n} {c}" for c, n in sorted(counts.items(), key=lambda x: (-x[1], x[0]))]
+        return f"{len(sites)} not: {', '.join(parts)}"
+
+    def site_category(self, site: Json) -> str:
+        """What kind of step a site is, in the figure's words."""
+        if site["target"]:
+            node = self.nodes[site["target"]]
+            kind = node["attrs"].get("kind")
+            if kind == "managedFlow":
+                return "managed Flow"
+            if kind == "missingFlow":
+                return "missing Flow"
+            if kind == "missingClass":
+                return "class without source"
+            return _kind_words(target_kind(node))
+        reason = str(site["reason"]).lower()
+        if "query" in reason:
+            return "runtime query"
+        if "endpoint" in reason:
+            return "runtime endpoint"
+        return "unresolved step"
+
+    def unresolved_lines(self) -> list[Json]:
+        """The coverage footer: per kind of target, each target with its count and lines;
+        then each other site (D-044)."""
+        grouped: dict[str, list[Json]] = {}
+        lines = []
+        for site in self.report["coverage"]["unresolved"]:
+            if site["target"]:
+                grouped.setdefault(site["target"], []).append(site)
+            else:
+                lines.append({"where": short_file(site), "what": self.unresolved_short(site)})
+        kinds: dict[str, list[str]] = {}
+        for target in sorted(grouped, key=lambda t: (-len(grouped[t]), t)):
+            kinds.setdefault(", ".join(self.target_words(target)), []).append(target)
+        targets = []
+        for kind, members in sorted(kinds.items()):
+            sites = [s for t in members for s in grouped[t]]
+            files = {short_file(s).rsplit(":", 1)[0] for s in sites}
+            one_file = len(files) == 1
+
+            def where(found: list[Json], one: bool = one_file) -> str:
+                if not one:
+                    return lines_of(found)
+                numbers = sorted({s["line"] for s in found})
+                return f"line{'s' if len(numbers) > 1 else ''} {', '.join(map(str, numbers))}"
+
+            items = [f"{self.name(t)} ×{len(grouped[t])} ({where(grouped[t])})" for t in members]
+            prefix = f"in {next(iter(files))}: " if one_file else ""
+            targets.append(
+                {
+                    "where": f"{kind}: {plural(len(members), 'target')}, {plural(len(sites), 'step')} —",
+                    "what": prefix + "; ".join(items),
+                }
+            )
+        return targets + lines
 
     def unresolved_short(self, site: Json) -> str:
         """One short phrase for an unresolved site; its full reason is in the drawer."""
@@ -1264,6 +1422,222 @@ class View:
             "steps": self._logic_steps(node_id, links),
             "perm": self.logic_perm(node_id, links),
             "fix": self.logic_fix(node_id, links),
+        }
+
+    def target_details(self, node_id: str) -> Json:
+        """The drawer for a target the tool can't follow: what is known, and what isn't."""
+        node = self.nodes[node_id]
+        attrs = node["attrs"]
+        links = [k for k in self.links if k.source == node_id]
+        uses = self.content.actions.get(node_id, [])
+        known = [
+            f"Agent: {self.agents_text(self.agents_of.get(node_id, set()))}",
+            *[f"Used by: {self.crumb(t, a)}" for _, t, a in uses],
+            *(
+                [f"Called by: {self.name(self.content.parent[node_id])}"]
+                if node_id in self.content.parent
+                else []
+            ),
+            f"Target: {self.name(node_id)}",
+            f"Type: {' · '.join(self.target_words(node_id))}",
+        ]
+        known += self.schema_lines(node_id)
+        if attrs.get("kind") == "managedFlow":
+            known += [origin_note(node), f"Run mode: {self.run_mode_words(node_id)}"]
+            if attrs.get("apiVersion"):
+                known.append(f"API version: {attrs['apiVersion']}")
+        unknown = ["Which objects it reads, creates, edits or deletes"]
+        sends = any(self.maybe(k) for k in links)
+        if sends:
+            unknown.append("Whether it sends data out of the org, and where to")
+        why = " ".join(
+            sorted(
+                {str(self.edges[e]["reason"]) for k in links if not self.maybe(k) for e in k.edges}
+            )
+        )
+        if sends:
+            why += " " + MAY_SEND
+        chips = [[self.target_words(node_id)[-1].capitalize(), "grey"]]
+        if sends:
+            chips.append(["May leave the org", "grey"])
+        if any(set(k.modes) & SYSTEM_MODES for k in links):
+            chips.append(["May run in system mode", "red"])
+        return {
+            "kind": " · ".join(self.target_words(node_id)[:1]).upper(),
+            "title": self.name(node_id),
+            "sub": self.topics_line(node_id) if len(uses) > 1 else self._logic_sub(node_id),
+            "chips": chips,
+            "known": known,
+            "unknown": unknown,
+            "why": why.strip(),
+            "steps": self._logic_steps(node_id, links),
+            "perm": ANY_GRANT,
+            "fix": target_fix(node),
+        }
+
+    def schema_lines(self, node_id: str) -> list[str]:
+        """``Takes a Contact (from the action's input schema)``: display only (D-045)."""
+        found: list[str] = []
+        for edge in self.report["edges"]:
+            if edge["to"] != node_id or edge["type"] != "invokes":
+                continue
+            for item in self.nodes[edge["from"]]["attrs"].get("schemaObjects", []):
+                verb = "Takes" if item["side"] == "input" else "Returns"
+                line = (
+                    f"{verb} {_article(item['object'])} (from the action’s {item['side']} schema)"
+                )
+                if line not in found:
+                    found.append(line)
+        return found
+
+    def sites_of(self, node_id: str) -> list[Json]:
+        """The unresolved steps that belong to a target."""
+        return [s for s in self.report["coverage"]["unresolved"] if s["target"] == node_id]
+
+    def _groups(self) -> list[TargetGroup]:
+        """Per agent, more than ``GROUP_MIN`` managed Flows of one namespace, or standard
+        action targets, become one box that expands (D-045). Only targets that agent alone
+        uses, and that no Flow or class calls, are grouped."""
+        found = []
+        for agent in self.content.agents:
+            buckets: dict[tuple[str, str], list[str]] = {}
+            for node_id in self.content.agent_logic[agent]:
+                node = self.nodes[node_id]
+                if node["type"] != "unresolvedTarget" or node_id in self.content.parent:
+                    continue
+                if {a for a, _, _ in self.content.actions.get(node_id, [])} != {agent}:
+                    continue
+                kind = node["attrs"].get("kind")
+                if kind == "managedFlow":
+                    key = ("managedFlow", str(node["attrs"].get("namespace") or ""))
+                elif node["attrs"].get("targetType") == "standardInvocableAction":
+                    key = ("standardAction", "")
+                else:
+                    continue
+                buckets.setdefault(key, []).append(node_id)
+            for (kind, namespace), members in sorted(buckets.items()):
+                if len(members) <= GROUP_MIN:
+                    continue
+                short = agent.removeprefix("agent:")
+                group_id = f"group:{short}:{kind}" + (f":{namespace}" if namespace else "")
+                label = (
+                    f"{len(members)} managed Flows"
+                    if kind == "managedFlow"
+                    else f"{len(members)} standard actions"
+                )
+                self.nodes[group_id] = {
+                    "id": group_id,
+                    "type": "targetGroup",
+                    "label": label,
+                    "source": None,
+                    "attrs": {"kind": kind, "namespace": namespace, "agent": agent},
+                }
+                found.append(TargetGroup(group_id, agent, tuple(members)))
+        return found
+
+    def group_box(self, group: TargetGroup, expanded: bool) -> Json:
+        """A group's box: what it holds, and that selecting it expands or collapses it."""
+        node = self.nodes[group.id]
+        uses = [u for m in group.members for u in self.content.actions.get(m, [])]
+        topics = list(dict.fromkeys(t or a for _, t, a in uses))
+        top = ", ".join(topics[:2]) + (f" +{len(topics) - 2}" if len(topics) > 2 else "")
+        namespace = node["attrs"]["namespace"]
+        text = f"{namespace} namespace" if namespace else "Not analyzed"
+        modes = [self.node_mode(m) for m in group.members]
+        mode = min(modes, key=layout.MODE_RANK.__getitem__) if modes else "pos"
+        verb = "collapse" if expanded else "show each one"
+        return {
+            "id": group.id,
+            "top": top,
+            "title": node["label"],
+            "modeText": text,
+            "mode": mode,
+            "toggle": True,
+            "expanded": expanded,
+            "aria": f"{node['label']}, {text}: select to {verb}",
+        }
+
+    def group_details(self, node_id: str) -> Json:
+        """The drawer for a group: each target with its topics, run mode and evidence."""
+        node = self.nodes[node_id]
+        group = next(g for g in self.groups if g.id == node_id)
+        managed = node["attrs"]["kind"] == "managedFlow"
+        namespace = node["attrs"]["namespace"]
+        steps = []
+        for member in group.members:
+            uses = self.content.actions.get(member, [])
+            where = (
+                self.topics_line(member) if len(uses) > 1 else self.crumb(uses[0][1], uses[0][2])
+            )
+            mode = ""
+            if managed:
+                value = self.nodes[member]["attrs"].get("runInMode")
+                mode = f" · run mode: {value or 'not recorded'}"
+            steps.append(
+                {
+                    "text": f"{self.name(member)} · {where}{mode}",
+                    "ev": lines_of(self.sites_of(member)),
+                }
+            )
+        count = sum(len(self.sites_of(m)) for m in group.members)
+        known = [
+            f"Agent: {self.name(group.agent)}",
+            f"Targets: {len(group.members)}, used by {plural(count, 'action')}",
+        ]
+        if managed:
+            known += [f"Namespace: {namespace}", origin_note(self.nodes[group.members[0]])]
+        return {
+            "kind": ("MANAGED FLOWS" if managed else "STANDARD ACTIONS"),
+            "title": str(node["label"]),
+            "sub": (f"{namespace} namespace · " if managed else "") + self.name(group.agent),
+            "chips": [
+                ["Source not readable" if managed else "Not analyzed", "grey"],
+                ["May leave the org", "grey"],
+            ],
+            "known": known,
+            "unknown": [
+                "Which objects each reads, creates, edits or deletes",
+                "Whether each sends data out of the org, and where to",
+            ],
+            "why": (
+                "The tool can’t follow these targets, so each is treated as the worst case: it "
+                "may read, create, edit or delete any object the agent user can, and any object "
+                f"at all in system mode. {MAY_SEND} Select the box to show each one."
+            ),
+            "steps": steps,
+            "perm": ANY_GRANT,
+            "fix": (
+                managed_fix(namespace, len(group.members))
+                if managed
+                else target_fix(self.nodes[group.members[0]])
+            ),
+        }
+
+    def not_analyzed_object_details(self, node_id: str) -> Json:
+        """The drawer for the shared box of every step that isn't analyzed."""
+        links = sorted((k for k in self.links if k.target == node_id), key=lambda k: k.source)
+        sources = [k.source for k in links]
+        return {
+            "kind": "NOT ANALYZED",
+            "title": "Any object",
+            "sub": f"From {plural(len(sources), 'step')} not analyzed",
+            "chips": [["Can’t be resolved", "grey"]],
+            "why": (
+                "The tool can’t follow these steps: their source can’t be read, or their type "
+                "isn’t analyzed. Each is treated as the worst case: it may read, create, edit or "
+                "delete any object the agent user can, and any object at all in system mode."
+            ),
+            "steps": [
+                {
+                    "text": f"{self.name(k.source)} ({' · '.join(self.target_words(k.source)[:1])})"
+                    if self.nodes[k.source]["type"] == "unresolvedTarget"
+                    else f"{self.name(k.source)}: unresolved step",
+                    "ev": lines_of([self.edges[e]["evidence"][0] for e in k.edges]),
+                }
+                for k in links
+            ],
+            "perm": ANY_GRANT,
+            "fix": "Review each target by hand, starting with the ones that may run in system mode.",
         }
 
     def destination_details(self, node_id: str) -> Json:
@@ -1347,9 +1721,12 @@ class View:
             escalation = all(
                 r["basis"] == "escalation"
                 for r in self.report["reach"]
-                if r["op"] == "D" and r["target"] == f"object:{obj}" and r["agent"] in agents
+                if r["op"] == "D"
+                and r["target"] == f"object:{obj}"
+                and r["agent"] in agents
+                and r["confidence"] != "unbounded"
             )
-            who = f"{number(len(agents), True)} agent{'s' if len(agents) > 1 else ''}"
+            who = f"{number(len(agents))} agent{'s' if len(agents) > 1 else ''}"
             clauses.append((f"{who} can delete {obj} records", escalation))
         return clauses
 
@@ -1369,9 +1746,8 @@ class View:
         clauses = []
         for names, agents in sorted(senders.items()):
             count = len(agents)
-            who = (
-                f"{number(count, True)} agent{'s' if count > 1 else ''}" if first else number(count)
-            )
+            # After a delete clause, "and one sends …": the agent is already the subject.
+            who = f"{number(count)} agent{'s' if count > 1 else ''}" if first else number(count)
             verb = "sends" if count == 1 else "send"
             clauses.append(
                 (f"{who} {verb} {names + ' ' if names else ''}data out of the org", True)
@@ -1380,42 +1756,63 @@ class View:
 
     def headline(self) -> str:
         """One sentence from the worst findings: deletes and data leaving the org first."""
+        # Declared and inferred reach only: steps not analyzed get their own line (D-044).
         clauses = self._delete_clauses()
         clauses += self._send_clauses(first=not clauses)
         if not clauses:
             writes = {
-                f["subject"] for f in self.findings if f["rule"] == "R1" and f["severity"] == "high"
+                f["subject"]
+                for f in self.findings
+                if f["rule"] == "R1" and f["severity"] == "high" and f["confidence"] != "unbounded"
             }
             if writes:
+                count = len(writes)
+                verb = "changes" if count == 1 else "change"
                 clauses.append(
-                    (f"{number(len(writes), True)} steps change records in system mode", True)
+                    (
+                        f"{number(count)} step{'s' if count != 1 else ''} {verb} records in system mode",
+                        True,
+                    )
                 )
         if not clauses:
+            if any(f["severity"] == "high" for f in self.findings):
+                return (
+                    "No analyzed step deletes records, sends data out of the org or changes "
+                    "records in system mode."
+                )
             if self.findings:
                 return f"{plural(len(self.findings), 'finding')}, none of them high. Review them below."
             return "No findings at the analyzed coverage. This doesn’t mean safe."
-        clauses = clauses[:2]
-        text = ", and ".join(c for c, _ in clauses) + "."
-        if all(e for _, e in clauses):
-            text += (
-                " Permissions stop neither." if len(clauses) == 2 else " Permissions don’t stop it."
-            )
-        return text[0].upper() + text[1:]
+        return join_clauses(clauses[:3])
+
+    def unresolved_note(self) -> str:
+        """The headline's second line: what steps that aren't analyzed may also do (D-044)."""
+        count = len(self.report["coverage"]["unresolved"])
+        if not count:
+            return ""
+        return (
+            f"{number(count, True)} step{'s' if count != 1 else ''} the tool can’t analyze may "
+            "also read, change or send data."
+        )
 
     def figures(self) -> list[Json]:
         """The key figures under the headline."""
         analyzed = self.content.agents
         users = {self.user_of[a]["userId"] for a in analyzed}
         counts = self.mode_counts()
-        total = sum(counts.values())
-        senders, maybe = self.senders, self.maybe_senders
+        # Declared and inferred reach only: lines that can't be resolved are in the
+        # headline's note, not in these figures (D-044).
+        total = counts["sys"] + counts["unv"] + counts["usr"]
+        senders = self.senders
         send_label = (
             "sends data out of the org" if len(senders) == 1 else "send data out of the org"
         )
-        if maybe:
-            send_label += f" · {len(maybe)} {'more ' if senders else ''}may"
-        logic = [n for n in self.content.logic if self.nodes[n]["type"] in ("flow", "apexClass")]
-        not_analyzed = not_analyzed_summary(self.not_analyzed)
+        logic = [
+            n
+            for n in self.content.logic
+            if self.nodes[n]["type"] in ("flow", "apexClass")
+            or self.nodes[n]["attrs"].get("kind") == "managedFlow"
+        ]
         every = [
             p for u in self.users for r in u["objects"] for p in r["permissions"] if p["grantedBy"]
         ]
@@ -1444,13 +1841,13 @@ class View:
             },
             {
                 "value": f"{counts['sys']} of {total}",
-                "label": "data connections bypass permissions",
+                "label": "known data connections bypass permissions",
                 "alert": counts["sys"] > 0,
             },
             {
                 "value": str(len(senders)),
                 "label": send_label,
-                "alert": bool(senders or maybe),
+                "alert": bool(senders),
             },
             {
                 "value": f"{len(unused)} of {len(grants)}",
@@ -1461,7 +1858,7 @@ class View:
             },
             {
                 "value": f"{coverage['resolved']} / {coverage['total']}",
-                "label": "steps analyzed" + (f" · {not_analyzed}" if not_analyzed else ""),
+                "label": "steps analyzed" + (f" · {self.not_words()}" if self.not_words() else ""),
                 "alert": False,
             },
         ]
@@ -1502,6 +1899,8 @@ class _Fixes:
         self.view = view
         self.items: list[Json] = []
         self.used: set[str] = set()
+        self.grouped: set[str] = set()
+        """Targets already covered by a card for several managed Flows."""
 
     def add(self, rank: int, severity: str, rule: str, select: str, **text: object) -> None:
         """One fix: ``text`` holds title, body, evidence, agents and covered."""
@@ -1607,9 +2006,38 @@ class _Fixes:
     def unresolved(self) -> None:
         """Unresolved reach: one fix per owner."""
         v = self.view
-        for f in self.open("R7"):
+        open_r7 = list(self.open("R7"))
+        self._managed(open_r7)
+        for f in open_r7:
             owner = f["subject"]
             links = [k for k in v.links if k.source == owner and k.mode == "pos"]
+            node = v.nodes[owner]
+            if owner in self.grouped:
+                continue
+            if node["type"] == "unresolvedTarget":
+                # Never the runtime-target advice for a target the tool can't read (D-044).
+                managed = node["attrs"].get("kind") == "managedFlow"
+                self.add(
+                    2,
+                    f["severity"],
+                    "R7",
+                    owner,
+                    title=(
+                        f"Confirm the agent needs {v.name(owner)}"
+                        if managed
+                        else f"Review {_kind_words(v.target_words(owner)[0])} {v.name(owner)} by hand"
+                    ),
+                    body=target_fix(node),
+                    # Several actions: their count; the lines are in the target's drawer.
+                    evidence=actions_in(v.sites_of(owner)),
+                    agents=v.agents_of.get(owner, set()),
+                    covered=[
+                        x["id"]
+                        for x in v.findings
+                        if x["subject"] == owner and x["rule"] in ("R1", "R7")
+                    ],
+                )
+                continue
             query = any(
                 "query" in str(v.edges[e]["reason"]).lower() for k in links for e in k.edges
             )
@@ -1640,6 +2068,39 @@ class _Fixes:
                     x["id"]
                     for x in v.findings
                     if x["subject"] == owner and x["rule"] in ("R1", "R7")
+                ],
+            )
+
+    def _managed(self, findings: list[Json]) -> None:
+        """One card for all managed Flows of one namespace: plural advice, count of actions;
+        the lines are in the drawer of the group box it selects (D-045)."""
+        v = self.view
+        by_namespace: dict[str, list[Json]] = {}
+        for f in findings:
+            node = v.nodes[f["subject"]]
+            if node["type"] == "unresolvedTarget" and node["attrs"].get("kind") == "managedFlow":
+                by_namespace.setdefault(str(node["attrs"].get("namespace") or ""), []).append(f)
+        for namespace, found in sorted(by_namespace.items()):
+            if len(found) < 2:
+                continue
+            owners = [f["subject"] for f in found]
+            self.grouped.update(owners)
+            where = actions_in([s for o in owners for s in v.sites_of(o)])
+            worst = min((f["severity"] for f in found), key=SEVERITY_RANK.__getitem__)
+            select = v.group_of.get(owners[0], owners[0])
+            self.add(
+                2,
+                worst,
+                "R7",
+                select,
+                title=f"Confirm the agent needs its {len(owners)} managed Flows ({namespace} namespace)",
+                body=managed_fix(namespace, len(owners)),
+                evidence=where,
+                agents=set().union(*(v.agents_of.get(o, set()) for o in owners)),
+                covered=[
+                    x["id"]
+                    for x in v.findings
+                    if x["subject"] in owners and x["rule"] in ("R1", "R7")
                 ],
             )
 
@@ -1752,25 +2213,25 @@ class _Fixes:
             )
 
 
-def build_map(report: Json) -> Json:
-    """The map's layout and every word the page shows, from the report."""
-    view = View(report)
-    permissions = {d: view.permission_box(d) for d in view.content.data}
-    # A note wraps to two lines: count it as two rows.
-    rows = {
-        d: sum(1 + len(g["rows"]) + 2 * bool(g.get("note")) for g in p["groups"]) - 1
-        for d, p in permissions.items()
-    }
-    external = {
-        d
-        for d in view.content.data
-        if view.nodes[d]["type"] == "endpoint" or d == UNKNOWN_DESTINATION
-    }
-    geometry = layout.layout(view.content, external, rows)
+def _layout(
+    view: View,
+    content: layout.Content,
+    external: set[str],
+    rows: dict[str, int],
+    permissions: dict[str, Json],
+    open_ids: frozenset[str],
+) -> Json:
+    """One layout of the map: its boxes, permission boxes and lines."""
+    geometry = layout.layout(content, external, rows)
     boxes = geometry.pop("boxes")
+    groups = {g.id: g for g in view.groups}
     agents = [{**view.agent_box(a), **boxes[a]} for a in geometry["agents"]]
     logic = [
-        {**view.logic_box(n), **boxes[n], "parent": view.content.parent.get(n)}
+        {
+            **(view.group_box(groups[n], n in open_ids) if n in groups else view.logic_box(n)),
+            **boxes[n],
+            "parent": content.parent.get(n),
+        }
         for n in geometry["logic"]
     ]
     data = [{**view.data_box(d), **boxes[d]} for d in geometry["data"]]
@@ -1799,10 +2260,6 @@ def build_map(report: Json) -> Json:
                     f"{view.name(line['from'])} may send data to an unknown destination, "
                     "through a step that can’t be resolved"
                 )
-    selectable = [*geometry["agents"], *geometry["logic"], *geometry["data"]]
-    counts = view.mode_counts()
-    total = sum(counts.values())
-    fixes = view.fix_items()[:MAX_FIXES]
     return {
         **{k: v for k, v in geometry.items() if k not in ("agents", "logic", "data")},
         "columns": [{"label": label, "x": x} for label, x in layout.COLUMNS],
@@ -1810,14 +2267,71 @@ def build_map(report: Json) -> Json:
         "logic": logic,
         "dataBoxes": data,
         "permissions": perms,
+    }
+
+
+def build_map(report: Json) -> Json:
+    """The map's layout and every word the page shows, from the report.
+
+    With groups (D-045), the top level is the layout with every group collapsed, and
+    ``variants`` holds the others, each with the ``open`` groups it expands: every
+    combination for up to ``MAX_GROUP_VARIANTS`` groups, else only all open.
+    """
+    view = View(report)
+    permissions = {d: view.permission_box(d) for d in view.content.data}
+    # A note wraps to two lines: count it as two rows.
+    rows = {
+        d: sum(1 + len(g["rows"]) + 2 * bool(g.get("note")) for g in p["groups"]) - 1
+        for d, p in permissions.items()
+    }
+    external = {
+        d
+        for d in view.content.data
+        if view.nodes[d]["type"] == "endpoint" or d == UNKNOWN_DESTINATION
+    }
+    ids = [g.id for g in view.groups]
+    if len(ids) <= MAX_GROUP_VARIANTS:
+        keys = [frozenset(c) for n in range(len(ids) + 1) for c in itertools.combinations(ids, n)]
+    else:
+        keys = [frozenset(), frozenset(ids)]
+    groups = [(g.id, g.agent, g.members) for g in view.groups]
+    layouts = [
+        (
+            key,
+            _layout(
+                view, layout.regroup(view.content, groups, key), external, rows, permissions, key
+            ),
+        )
+        for key in keys
+    ]
+    geometry = layouts[0][1]
+    selectable = list(
+        dict.fromkeys(
+            b["id"]
+            for _, found in layouts
+            for b in [*found["agents"], *found["logic"], *found["dataBoxes"]]
+        )
+    )
+    counts = view.mode_counts()
+    total = sum(counts.values())
+    fixes = view.fix_items()[:MAX_FIXES]
+    return {
+        **geometry,
+        "variants": [{"open": sorted(key), **found} for key, found in layouts[1:]],
+        "groups": ids,
+        "groupSizes": {g.id: len(g.members) for g in view.groups},
         "details": {n: view.details(n) for n in selectable},
         "headline": view.headline(),
+        "headlineNote": view.unresolved_note(),
+        "notWords": view.not_words(),
         "figures": view.figures(),
         "modes": [
             {"mode": m, "label": MODE_WORDS[m], "count": counts[m]}
             for m in ("sys", "unv", "usr", "pos")
         ],
         "connections": total,
+        # Known connections run in a known mode; the rest can't be resolved (D-045).
+        "knownConnections": total - counts["pos"],
         "fixes": [
             {k: f[k] for k in ("title", "body", "evidence", "select", "severity", "rule")}
             for f in fixes
@@ -1825,13 +2339,68 @@ def build_map(report: Json) -> Json:
         "notes": view.notes(),
         "rules": report["scope"]["rules"],
         "unresolved": report["coverage"]["unresolved"],
-        "unresolvedLines": [
-            {"where": short_file(u), "what": view.unresolved_short(u)}
-            for u in report["coverage"]["unresolved"]
-        ],
+        "unresolvedLines": view.unresolved_lines(),
         "notAnalyzed": not_analyzed_summary(report["coverage"]["notAnalyzed"]),
         "filters": [{"key": k, "label": label, "shown": shown} for k, label, shown in FILTERS],
     }
+
+
+GROUP_MIN = 3
+# The page holds one laid-out map per combination of open groups, so up to this many
+# groups each open and close on their own (2^3 = 8 layouts). With more, they open and
+# close together: two layouts, to keep the page small (D-045).
+MAX_GROUP_VARIANTS = 3
+
+
+@dataclass(frozen=True)
+class TargetGroup:
+    """More than ``GROUP_MIN`` targets of one kind that one agent uses: one box (D-045)."""
+
+    id: str
+    agent: str
+    members: tuple[str, ...]
+
+
+def actions_in(sites: list[Json]) -> str:
+    """A fix card's evidence for steps several actions make: ``20 actions in Lab_Agent_v1…``.
+
+    One step, or steps across files or inside Flows, keep their lines (D-045).
+    """
+    files = sorted({str(s["file"]).rsplit("/", 1)[-1] for s in sites})
+    if (
+        len(sites) > 1
+        and len(files) == 1
+        and all(str(s["site"]).startswith("action:") for s in sites)
+    ):
+        return f"{plural(len(sites), 'action')} in {files[0]}"
+    return lines_of(sites)
+
+
+def _kind_words(label: str) -> str:
+    """A type's label mid-sentence: ``standard action``, but ``External Service``."""
+    return label[:1].lower() + label[1:] if label[1:] == label[1:].lower() else label
+
+
+def _article(name: str) -> str:
+    """``a Contact``, ``an Account``."""
+    return f"{'an' if name[:1].lower() in 'aeiou' else 'a'} {name}"
+
+
+def join_clauses(clauses: list[tuple[str, bool]]) -> str:
+    """One sentence from up to three clauses, each ``(text, escalation)``.
+
+    ``A.`` / ``A, and b.`` / ``A, b, and c.``: only the sentence's first letter is a capital.
+    When permissions stop none of them, the sentence says so.
+    """
+    texts = [c for c, _ in clauses]
+    text = texts[0] if len(texts) == 1 else ", ".join(texts[:-1]) + f", and {texts[-1]}"
+    text += "."
+    if clauses and all(e for _, e in clauses):
+        text += {
+            1: " Permissions don’t stop it.",
+            2: " Permissions stop neither.",
+        }.get(len(clauses), " Permissions stop none of them.")
+    return text[0].upper() + text[1:]
 
 
 def unused_in(user: Json) -> bool:

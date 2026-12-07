@@ -7,6 +7,7 @@ unbounded instead of dropping it.
 
 from __future__ import annotations
 
+import json
 import re
 
 from blast_radius.common import Json, ScanError
@@ -43,6 +44,16 @@ _TOPIC_KNOWN = {
     "pluginType",
     "scope",
 }
+
+
+def _schema_folder(topic: str | None, topic_folder: str | None, element: xml.Element) -> str | None:
+    """``<topic developer name>/<action developer name>``: where its schemas are retrieved."""
+    action = xml.child_text(element, "developerName")
+    if topic is None or not topic_folder or not action:
+        return None
+    if not NAME.fullmatch(topic_folder) or not NAME.fullmatch(action):
+        return None
+    return f"{topic_folder}/{action}"
 
 
 def require_name(value: str | None, what: str, path: str) -> str:
@@ -145,9 +156,48 @@ def _read_planner(snapshot: Snapshot, path: str, agent: Json) -> None:
     for element in xml.children(xml.parse(snapshot.text(path), path, "GenAiPlannerBundle")):
         reader.planner_element(element)
     reader.check_links()
+    folder = path.rsplit("/", 1)[0]
+    for action in agent["actions"]:
+        where = action.pop("schemaFolder")
+        action["schemaObjects"] = (
+            _schema_objects(snapshot, f"{folder}/localActions/{where}") if where else []
+        )
     agent["topics"].sort(key=lambda t: t["name"])
     agent["actions"].sort(key=lambda a: (a["topic"] or "", a["name"]))
     agent["unsupported"].sort(key=lambda u: (u["file"], u["line"], u["reason"]))
+
+
+# A schema parameter that holds one record of a named object (SOURCES C32).
+_RECORD_TYPE = "lightning__recordInfoType"
+
+
+def _schema_objects(snapshot: Snapshot, folder: str) -> list[Json]:
+    """The objects an action's input and output schemas name, as retrieved (D-045).
+
+    Display only: a schema describes what the action takes and returns, not what its
+    target reads or writes. A file that isn't there, isn't JSON or names no valid
+    object adds nothing.
+    """
+    found = []
+    for side in ("input", "output"):
+        path = f"{folder}/{side}/schema.json"
+        if path not in snapshot.files:
+            continue
+        try:
+            data = json.loads(snapshot.text(path))
+        except ValueError:
+            continue
+        properties = data.get("properties") if isinstance(data, dict) else None
+        if not isinstance(properties, dict):
+            continue
+        for parameter, prop in sorted(properties.items()):
+            if not isinstance(prop, dict) or prop.get("lightning:type") != _RECORD_TYPE:
+                continue
+            info = prop.get("lightning:sObjectInfo")
+            name = info.get("apiName") if isinstance(info, dict) else None
+            if isinstance(name, str) and NAME.fullmatch(name) and NAME.fullmatch(str(parameter)):
+                found.append({"side": side, "object": name, "parameter": str(parameter)})
+    return found
 
 
 class _PlannerReader:
@@ -161,6 +211,8 @@ class _PlannerReader:
         self.defined_actions: set[str] = set()
         self.action_keys: set[tuple[str | None, str]] = set()
         self.links: list[tuple[xml.Element, str | None, str | None, set[str]]] = []
+        # The topic's folder under localActions/, as retrieved: its developer name.
+        self.topic_folder: str | None = None
 
     def planner_element(self, element: xml.Element) -> None:
         tag = xml.local_name(element)
@@ -187,6 +239,7 @@ class _PlannerReader:
             raise ScanError(f"{path}: two topics would get the same ID ({local})")
         self.topic_ids.add(local)
         self.defined_topics.add(xml.child_text(element, "fullName") or "")
+        self.topic_folder = xml.child_text(element, "developerName")
         self.agent["topics"].append(
             {
                 "name": local,
@@ -225,6 +278,7 @@ class _PlannerReader:
                 "target": xml.child_text(element, "invocationTarget"),
                 "file": path,
                 "line": xml.line(element),
+                "schemaFolder": _schema_folder(topic, self.topic_folder, element),
             }
         )
 

@@ -101,11 +101,13 @@ button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 main{max-width:1376px;margin:0 auto;padding:36px 32px 64px}
 .eyebrow{margin:0;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.08em;color:var(--red-text)}
 h1{margin:10px 0 0;max-width:980px;font-size:40px;line-height:46px;font-weight:600;letter-spacing:-0.03em}
+.lede{margin:10px 0 0;max-width:980px;font-size:17px;line-height:24px;color:var(--text2)}
 .figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;margin:28px 0 0;padding:0;list-style:none}
 .figures .v{font-size:28px;line-height:34px;font-weight:600;letter-spacing:-0.02em}
 .figures .v.alert{color:var(--red-text)}
 .figures .l{margin-top:2px;font-size:13px;line-height:18px;color:var(--text2)}
 .modebar{margin-top:20px}
+.modebar .cap{margin:0 0 8px;font-size:13px;line-height:18px;font-weight:600;color:var(--text2)}
 .modebar .bar{display:flex;gap:2px;border-radius:5px;overflow:hidden}
 .modebar .bar span{height:10px}
 .sw-sys{background:var(--red)}.sw-unv{background:var(--orange)}.sw-usr{background:var(--blue)}.sw-pos{background:var(--pos)}
@@ -123,14 +125,17 @@ h2{margin:0;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.01
 .legend .k{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .legend svg{flex:none;fill:none}
 .legend .op{--glyph:var(--text2)}
-:is(.legend,.ln .ic) .glyph path{fill:none;stroke:var(--glyph);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none}
-:is(.legend,.ln .ic) .glyph .pupil{fill:var(--glyph);stroke:none}
+:is(.legend,.lines .ic,.bops) .glyph path{fill:none;stroke:var(--glyph);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none}
+:is(.legend,.lines .ic,.bops) .glyph .pupil{fill:var(--glyph);stroke:none}
+.opk{min-height:44px;min-width:44px;margin:-14px 0;padding:0 8px;background:none;border:0;border-radius:8px;font:inherit;color:inherit;cursor:pointer}
+.opk[aria-pressed=true]{background:var(--chip);color:var(--text)}
+.opk:focus-visible{outline:2px solid var(--focus)}
 .lk{stroke-width:2.5;stroke-linecap:round}
 .lk.m-sys{stroke:var(--red)}.lk.m-unv{stroke:var(--orange)}.lk.m-usr{stroke:var(--blue)}.lk.m-pos{stroke:var(--pos);stroke-dasharray:4 3}
 .toolbar{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;padding:0 24px 16px}
 .agents{display:flex;gap:6px;flex:none}
 .toolbar .sep,.toolbar .show-label,.toolbar .chipbtn{flex:none;white-space:nowrap}
-.map-only .eyebrow,.map-only h1,.map-only .figures,.map-only .modebar{display:none}
+.map-only .eyebrow,.map-only h1,.map-only .lede,.map-only .figures,.map-only .modebar{display:none}
 .map-only main{padding-top:16px}.map-only .map-card{margin-top:0}
 .map-only .scroll{max-height:calc(100vh - 315px);overflow:auto}
 .agent-btn{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px 6px 7px;border-radius:22px;border:1px solid var(--border);background:var(--surface);text-align:left}
@@ -163,11 +168,19 @@ h2{margin:0;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.01
 .ln.m-sys path{stroke:var(--red)}.ln.m-unv path{stroke:var(--orange)}.ln.m-usr path{stroke:var(--blue)}
 .ln.m-pos path{stroke:var(--pos);stroke-dasharray:5 4}
 .ln{transition:opacity 140ms}
-.ln .ic rect{fill:var(--bg);stroke-width:1}
-.ln.m-sys .ic{--glyph:var(--red-text)}.ln.m-sys .ic rect{stroke:var(--red)}
-.ln.m-unv .ic{--glyph:var(--orange-text)}.ln.m-unv .ic rect{stroke:var(--orange)}
-.ln.m-usr .ic{--glyph:var(--blue-text)}.ln.m-usr .ic rect{stroke:var(--blue)}
-.ln.m-pos .ic{--glyph:var(--text2)}.ln.m-pos .ic rect{stroke:var(--pos)}
+.lines .ic rect{fill:var(--bg);stroke-width:1}
+.lines .ic{cursor:pointer;transition:opacity 140ms}.lines .ic:focus{outline:none}
+.lines .ic:focus-visible rect,.lines .ic[aria-pressed=true] rect{stroke:var(--focus);stroke-width:2.5}
+.ichit{fill:transparent;pointer-events:all;cursor:pointer}
+.lines .ic.m-sys{--glyph:var(--red-text)}.lines .ic.m-sys rect{stroke:var(--red)}
+.lines .ic.m-unv{--glyph:var(--orange-text)}.lines .ic.m-unv rect{stroke:var(--orange)}
+.lines .ic.m-usr{--glyph:var(--blue-text)}.lines .ic.m-usr rect{stroke:var(--blue)}
+.lines .ic.m-pos{--glyph:var(--text2)}.lines .ic.m-pos rect{stroke:var(--pos)}
+.box .leaves.na{color:var(--text3)}
+.bops{position:absolute;left:12px;bottom:8px;display:flex;gap:4px;--glyph:var(--text2)}
+.bops svg{fill:none}
+.canvas[hidden]{display:none}
+.box.group{box-shadow:3px 3px 0 -1px var(--box),3px 3px 0 0 var(--border),var(--shadow)}
 .box{position:absolute;background:var(--box);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);transition:opacity 140ms,border-color 140ms;overflow:hidden}
 .box.sel{border-color:var(--sel)}
 .box .hit{position:absolute;inset:0;display:flex;align-items:center;width:100%;padding:7px 10px;text-align:left;background:none;border:0;border-radius:inherit;color:inherit}
@@ -189,12 +202,14 @@ h2{margin:0;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.01
 .dot-sys{color:var(--red)}.dot-unv{color:var(--orange)}.dot-usr{color:var(--blue)}.dot-pos{color:var(--pos)}
 .perm{position:absolute;display:flex;align-items:center;padding:7px 10px;background:var(--box);border:1px solid var(--border);border-radius:var(--radius);transition:opacity 140ms;overflow:hidden}
 .perm .hd{display:block;font-size:11px;line-height:16px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.perm .row{display:block;font-size:12px;line-height:22px;white-space:nowrap}
+.perm .in{flex:1;min-width:0}
+.perm .row{display:block;font-size:12px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .perm .row b{display:inline-block;width:56px;color:var(--text)}
 .perm .note{display:block;margin-top:2px;font-size:12px;line-height:16px;color:var(--grey-text);white-space:normal}
 .t-blue{color:var(--blue-text)}.t-orange{color:var(--orange-text)}.t-red{color:var(--red-text)}.t-grey{color:var(--grey-text)}
 .dim{opacity:0.14}
-.drawer{position:absolute;top:0;right:0;bottom:0;width:400px;max-width:100%;padding:20px 24px 32px;overflow-y:auto;background:var(--surface);border-left:1px solid var(--border);box-shadow:var(--drawer-shadow)}
+.maybe{opacity:0.5}.ln.maybe path{stroke-dasharray:5 4}.box.maybe{border-style:dashed}
+.drawer{position:fixed;z-index:30;top:16px;right:24px;width:400px;max-width:calc(100vw - 48px);max-height:calc(100vh - 32px);padding:20px 24px 32px;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--drawer-shadow)}
 .drawer[hidden]{display:none}
 .drawer .head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .drawer .kind{font-size:11px;line-height:16px;letter-spacing:0.06em;font-weight:600;color:var(--text3)}
@@ -220,7 +235,7 @@ h2{margin:0;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.01
 .fixes>p{margin:4px 0 16px;font-size:13px;line-height:19px;color:var(--text2)}
 .fixes ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .fixes li{display:flex}
-.card{flex:1;display:block;min-width:0;padding:18px 20px;border-radius:12px;border:1px solid var(--border);background:var(--surface);text-align:left;box-shadow:var(--card-shadow);overflow-wrap:anywhere}
+.card{flex:1;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;min-width:0;padding:18px 20px;border-radius:12px;border:1px solid var(--border);background:var(--surface);text-align:left;box-shadow:var(--card-shadow);overflow-wrap:anywhere}
 .card .n{display:block;font-size:22px;line-height:26px;font-weight:600;color:var(--num)}
 .card .t{display:block;margin-top:6px;font-size:15px;line-height:21px;font-weight:600}
 .card .b{display:block;margin-top:4px;font-size:13px;line-height:19px;color:var(--text2)}
@@ -237,12 +252,18 @@ _JS = r"""
   var V = JSON.parse(document.getElementById("view-data").textContent);
   var root = document.documentElement;
   var original = "<!doctype html>\n" + root.outerHTML;
-  var S = { sel: -1, info: -1, sys: false, write: false, out: false, theme: "light", map: false };
+  var S = { sel: -1, info: -1, sys: false, write: false, out: false, theme: "light", map: false,
+    open: {}, op: "", opTo: null };
+  var OPS = ["R", "C", "U", "D", "send"];
+  var VERBS = { R: ["reads", "read"], C: ["creates", "create"], U: ["edits", "edit"],
+    D: ["deletes", "delete"], send: ["sends data to", "send data to"] };
   var n = V.ids.length;
   var preds = [], succs = [];
   for (var i = 0; i < n; i++) { preds.push([]); succs.push([]); }
   function link(a, b) { succs[a].push(b); preds[b].push(a); }
-  V.edges.forEach(function (e) { link(e.from, e.to); });
+  // Walks follow known edges; a line that can't be resolved is possible reach (D-045).
+  function unresolved(e) { return e.mode === "pos"; }
+  V.edges.forEach(function (e) { if (!unresolved(e)) link(e.from, e.to); });
   V.agentLinks.forEach(function (p) { link(p[0], p[1]); });
   V.calls.forEach(function (p) { link(p[0], p[1]); });
   function walk(start, next) {
@@ -258,12 +279,49 @@ _JS = r"""
     if (S.sys && !(e.mode === "sys" || e.mode === "unv")) return false;
     if (S.write && !e.ops.some(function (o) { return o === "C" || o === "U" || o === "D"; })) return false;
     if (S.out && e.ops.indexOf("send") < 0) return false;
+    // An operation from the legend: only lines that do it.
+    if (S.op && (e.ops.indexOf(S.op) < 0 || unresolved(e))) return false;
+    // An operation icon: only that operation on that object, traced back to the agents.
+    if (S.opTo && !(e.to === S.opTo.to && e.ops.indexOf(S.opTo.op) >= 0 && !unresolved(e))) return false;
     return true;
   }
-  function filtering() { return S.sys || S.write || S.out; }
+  function filtering() { return S.sys || S.write || S.out || !!S.op || !!S.opTo; }
+  function layoutKey() {
+    var key = V.groups.filter(function (k) { return S.open[k]; })
+      .map(function (k) { return V.ids[k]; }).sort().join(",");
+    if (V.layouts.indexOf(key) >= 0) return key;
+    return key ? V.layouts[V.layouts.length - 1] : "";
+  }
+  var header = document.querySelector("header.top");
+  function placeDrawer() {
+    if (drawer.hidden) return;
+    var top = Math.max(16, header.getBoundingClientRect().bottom + 8);
+    drawer.style.top = top + "px";
+    drawer.style.maxHeight = Math.max(160, window.innerHeight - top - 16) + "px";
+  }
+  var OBJECT_OPS = ["R", "C", "U", "D"];
+  // The lines that can't be resolved but may take part in the current trace.
+  function possible(e, down) {
+    if (!unresolved(e)) return false;
+    var op = S.opTo ? S.opTo.op : S.op;
+    if (op) return e.ops.indexOf(op) >= 0;
+    if (S.sel < 0) return false;
+    var kind = V.kinds[S.sel];
+    if (kind === "endpoint") return e.ops.indexOf("send") >= 0;
+    if (kind === "data") return e.ops.some(function (o) { return OBJECT_OPS.indexOf(o) >= 0; });
+    return !!down[e.from];
+  }
   function active() {
-    var up = null, down = null, fUp = null, fData = null;
+    var up = null, down = null, fUp = null, fData = null, pE = null, pN = null;
     if (S.sel >= 0) { up = walk(S.sel, preds); down = walk(S.sel, succs); }
+    if (S.op || S.opTo || S.sel >= 0) {
+      pE = {}; pN = {};
+      V.edges.forEach(function (e, k) {
+        if (!possible(e, down)) return;
+        pE[k] = true; pN[e.to] = true;
+        Object.keys(walk(e.from, preds)).forEach(function (a) { pN[a] = true; });
+      });
+    }
     if (filtering()) {
       fUp = {}; fData = {};
       V.edges.forEach(function (e, k) {
@@ -273,33 +331,46 @@ _JS = r"""
         Object.keys(anc).forEach(function (a) { fUp[a] = true; });
       });
     }
+    // Each returns "on" (known), "maybe" (possible reach only) or "dim".
+    function state(ok, maybe) { return ok ? "on" : maybe ? "maybe" : "dim"; }
     function pair(a, b) {
       var ok = true;
       if (up) ok = (up[a] && up[b]) || (down[a] && down[b]);
       if (ok && fUp) ok = fUp[a] && fUp[b];
-      return !!ok;
+      return state(!!ok, pN && pN[a] && pN[b]);
     }
     function node(a) {
       var ok = true;
       if (up) ok = up[a] || down[a];
       if (ok && fUp) ok = fUp[a] || fData[a];
-      return !!ok;
+      return state(!!ok, pN && pN[a]);
     }
     function edge(k) {
       var e = V.edges[k], ok = true;
-      if (up) ok = (up[e.from] && up[e.to]) || (down[e.from] && down[e.to]);
+      if (unresolved(e) && (up || fUp)) ok = false;
+      if (ok && up) ok = (up[e.from] && up[e.to]) || (down[e.from] && down[e.to]);
       if (ok && fUp) ok = !!fData["e" + k];
-      return !!ok;
+      return state(!!ok, pE && pE[k]);
     }
-    return { pair: pair, node: node, edge: edge, any: !!(up || fUp) };
+    return { pair: pair, node: node, edge: edge, any: !!(up || fUp), pE: pE || {} };
   }
   function $(sel) { return document.querySelector(sel); }
   function all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
-  function dim(el, on) { el.classList.toggle("dim", !on); }
+  function dim(el, on) {
+    var value = on === true ? "on" : on === false ? "dim" : on;
+    el.classList.toggle("dim", value === "dim");
+    el.classList.toggle("maybe", value === "maybe");
+  }
   var drawer = $("#drawer");
+  var shownInfo = -1;
   function render() {
     root.setAttribute("data-theme", S.theme);
     root.classList.toggle("map-only", S.map);
+    var key = layoutKey();
+    all(".canvas").forEach(function (cv) { cv.hidden = cv.getAttribute("data-layout") !== key; });
+    all("[data-toggle]").forEach(function (el) {
+      el.setAttribute("aria-expanded", String(!!S.open[+el.getAttribute("data-toggle")]));
+    });
     var A = active();
     all("[data-n]").forEach(function (el) {
       var k = +el.getAttribute("data-n");
@@ -314,14 +385,24 @@ _JS = r"""
     });
     all("[data-p]").forEach(function (el) { dim(el, A.node(+el.getAttribute("data-p"))); });
     all("[data-e]").forEach(function (el) { dim(el, A.edge(+el.getAttribute("data-e"))); });
+    all("[data-icop]").forEach(function (el) {
+      var op = el.getAttribute("data-icop"), to = +el.getAttribute("data-icto");
+      var mine = !!S.opTo && S.opTo.op === op && S.opTo.to === to;
+      if (el.hasAttribute("role")) el.setAttribute("aria-pressed", String(mine));
+      if ((S.op && op !== S.op) || (S.opTo && !mine)) el.classList.add("dim");
+    });
+    all("[data-lop]").forEach(function (el) {
+      el.setAttribute("aria-pressed", String(S.op === el.getAttribute("data-lop")));
+    });
     all("[data-pair]").forEach(function (el) {
       var p = el.getAttribute("data-pair").split(" ");
       dim(el, A.pair(+p[0], +p[1]));
     });
     all("[data-agent]").forEach(function (el) {
       var a = +el.getAttribute("data-agent");
-      var on = V.agentLinks.some(function (p) { return p[0] === a && A.pair(p[0], p[1]); });
-      dim(el, on || !V.agentLinks.some(function (p) { return p[0] === a; }));
+      var states = V.agentLinks.filter(function (p) { return p[0] === a; })
+        .map(function (p) { return A.pair(p[0], p[1]); });
+      dim(el, !states.length || states.indexOf("on") >= 0 ? "on" : states.indexOf("maybe") >= 0 ? "maybe" : "dim");
     });
     all("[data-pick]").forEach(function (el) {
       var k = +el.getAttribute("data-pick");
@@ -332,7 +413,25 @@ _JS = r"""
     });
     var tracing = S.sel >= 0 && !filtering();
     $("#st-hint").hidden = A.any;
-    $("#st-filter").hidden = !filtering();
+    $("#st-filter").hidden = !(S.sys || S.write || S.out);
+    $("#st-op").hidden = !S.op;
+    $("#st-opto").hidden = !S.opTo;
+    var shownCanvas = V.layouts.indexOf(key);
+    var maybe = {}, paths = 0;
+    Object.keys(A.pE).forEach(function (k) {
+      var e = V.edges[+k];
+      if (e.c === shownCanvas) maybe[e.from] = V.sizes[e.from] || 1;
+    });
+    var others = Object.keys(maybe).reduce(function (n, k) { return n + maybe[k]; }, 0);
+    var also = others ? " · " + others + " target" + (others === 1 ? "" : "s") + " not analyzed may also" : "";
+    all(".st-maybe").forEach(function (el) { el.textContent = also; });
+    if (S.op) $("#st-op-name").textContent = V.opNames[S.op];
+    if (S.opTo) {
+      V.edges.forEach(function (e, k) { if (e.c === shownCanvas && A.edge(k) === "on") paths++; });
+      var verb = VERBS[S.opTo.op][paths === 1 ? 0 : 1];
+      $("#st-opto-text").textContent = paths + " path" + (paths === 1 ? " " : "s ") + verb + " " +
+        V.titles[S.opTo.to] + also;
+    }
     $("#st-trace").hidden = !tracing;
     $("#st-shown").textContent = V.filters.filter(function (f) { return S[f.key]; })
       .map(function (f) { return f.shown; }).join(" · ");
@@ -342,14 +441,19 @@ _JS = r"""
       drawer.replaceChildren(tpl.content.cloneNode(true));
       drawer.hidden = false;
       drawer.querySelector(".close").addEventListener("click", function () { set({ info: -1 }); });
+      placeDrawer();
+      // A drawer that opens shows the top of its content, wherever the page is scrolled.
+      if (shownInfo !== S.info) drawer.scrollTop = 0;
+      shownInfo = S.info;
     } else {
+      shownInfo = -1;
       drawer.hidden = true;
       drawer.replaceChildren();
     }
     if (S.map) {
       var scroller = $(".scroll"), top = Infinity;
       if (A.any) {
-        all(".canvas [data-n]").forEach(function (el) {
+        all(".canvas:not([hidden]) [data-n]").forEach(function (el) {
           if (!el.classList.contains("dim")) top = Math.min(top, el.offsetTop);
         });
       }
@@ -365,13 +469,17 @@ _JS = r"""
     if (S.info >= 0) parts.push("info=" + encodeURIComponent(V.ids[S.info]));
     var shown = ["sys", "write", "out"].filter(function (f) { return S[f]; });
     if (shown.length) parts.push("show=" + shown.join(","));
+    var open = V.groups.filter(function (k) { return S.open[k]; });
+    if (open.length) parts.push("open=" + open.map(function (k) { return encodeURIComponent(V.ids[k]); }).join(","));
+    if (S.op) parts.push("op=" + S.op);
+    if (S.opTo) parts.push("trace=" + S.opTo.op + ":" + encodeURIComponent(V.ids[S.opTo.to]));
     var hash = parts.length ? "#" + parts.join("&") : "";
     if (location.hash !== hash) history.replaceState(null, "", location.pathname + location.search + hash);
   }
   function set(change) { Object.keys(change).forEach(function (k) { S[k] = change[k]; }); render(); }
   function readHash() {
     S.sel = -1; S.info = -1; S.sys = false; S.write = false; S.out = false;
-    S.theme = "light"; S.map = false;
+    S.theme = "light"; S.map = false; S.open = {}; S.op = ""; S.opTo = null;
     location.hash.replace(/^#/, "").split("&").forEach(function (part) {
       var kv = part.split("=");
       var value = decodeURIComponent(kv[1] || "");
@@ -382,6 +490,15 @@ _JS = r"""
       if (kv[0] === "show") value.split(",").forEach(function (f) {
         if (f === "sys" || f === "write" || f === "out") S[f] = true;
       });
+      if (kv[0] === "open") (kv[1] || "").split(",").forEach(function (id) {
+        var k = V.ids.indexOf(decodeURIComponent(id));
+        if (V.groups.indexOf(k) >= 0) S.open[k] = true;
+      });
+      if (kv[0] === "op" && OPS.indexOf(value) >= 0) S.op = value;
+      if (kv[0] === "trace") {
+        var at = value.indexOf(":"), op = value.slice(0, at), to = V.ids.indexOf(value.slice(at + 1));
+        if (at > 0 && OPS.indexOf(op) >= 0 && to >= 0) S.opTo = { op: op, to: to };
+      }
     });
   }
   function toMap() { $("#map-title").scrollIntoView({ block: "start" }); }
@@ -390,6 +507,33 @@ _JS = r"""
     el.addEventListener("click", function () {
       var k = +el.getAttribute("data-hit");
       set(S.sel === k && S.info === k ? { sel: -1, info: -1 } : { sel: k, info: k });
+    });
+  });
+  // A group box expands to its targets, and collapses again (D-045).
+  all("[data-toggle]").forEach(function (el) {
+    el.addEventListener("click", function () {
+      var k = +el.getAttribute("data-toggle"), open = {};
+      Object.keys(S.open).forEach(function (g) { open[g] = S.open[g]; });
+      open[k] = !open[k];
+      set({ open: open });
+    });
+  });
+  // An operation icon traces that operation on that object, back to the agents.
+  function traceOp(el) {
+    var op = el.getAttribute("data-icop"), to = +el.getAttribute("data-icto");
+    var same = !!S.opTo && S.opTo.op === op && S.opTo.to === to;
+    set({ opTo: same ? null : { op: op, to: to }, op: "" });
+  }
+  all("[data-icop]").forEach(function (el) {
+    el.addEventListener("click", function () { traceOp(el); });
+    if (el.hasAttribute("role")) el.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); traceOp(el); }
+    });
+  });
+  all("[data-lop]").forEach(function (el) {
+    el.addEventListener("click", function () {
+      var op = el.getAttribute("data-lop");
+      set({ op: S.op === op ? "" : op, opTo: null });
     });
   });
   all("[data-info]").forEach(function (el) {
@@ -404,7 +548,7 @@ _JS = r"""
   all("[data-go]").forEach(function (el) {
     el.addEventListener("click", function () {
       var k = +el.getAttribute("data-go");
-      set({ sel: k, info: k, sys: false, write: false, out: false });
+      set({ sel: k, info: k, sys: false, write: false, out: false, op: "", opTo: null });
       toMap();
     });
   });
@@ -412,12 +556,15 @@ _JS = r"""
     $("#f-" + f).addEventListener("click", function () { var c = {}; c[f] = !S[f]; set(c); });
   });
   all(".clear-all").forEach(function (el) {
-    el.addEventListener("click", function () { set({ sel: -1, info: -1, sys: false, write: false, out: false }); });
+    el.addEventListener("click", function () {
+      set({ sel: -1, info: -1, sys: false, write: false, out: false, op: "", opTo: null });
+    });
   });
   $("#theme").addEventListener("click", function () { set({ theme: S.theme === "dark" ? "light" : "dark" }); });
   document.addEventListener("keydown", function (event) {
     if (event.key !== "Escape") return;
     if (S.info >= 0) set({ info: -1 });
+    else if (S.opTo || S.op) set({ opTo: null, op: "" });
     else if (S.sel >= 0) set({ sel: -1 });
   });
   function save(text, type, name) {
@@ -438,6 +585,8 @@ _JS = r"""
   });
   // Back, forward, or an edited link: the hash is the state.
   window.addEventListener("hashchange", function () { readHash(); render(); });
+  window.addEventListener("scroll", placeDrawer, { passive: true });
+  window.addEventListener("resize", placeDrawer);
   readHash();
   render();
   if (!S.map && (S.sel >= 0 || filtering())) {
@@ -474,11 +623,26 @@ def _info(k: int, title: str) -> str:
     )
 
 
-def _box(k: int, kind: str, aria: str, title: str, inner: str) -> str:
-    """A map box: selecting it highlights its lineage; its info button opens the details."""
+def _box(
+    k: int,
+    kind: str,
+    aria: str,
+    title: str,
+    inner: str,
+    css_id: str | None = None,
+    toggle: bool | None = None,
+    expanded: bool | None = None,
+) -> str:
+    """A map box: selecting it highlights its lineage, or, for a group, expands or collapses
+    it (D-045); its info button opens the details."""
+    action = (
+        f'data-toggle="{k}" aria-expanded="{str(bool(expanded)).lower()}"'
+        if toggle
+        else f'data-hit="{k}" aria-pressed="false"'
+    )
     return (
-        f'<div class="box {kind}" id="n-{k}" data-n="{k}">'
-        f'<button type="button" class="hit" data-hit="{k}" aria-pressed="false" '
+        f'<div class="box {kind}" id="{css_id or f"n-{k}"}" data-n="{k}">'
+        f'<button type="button" class="hit" {action} '
         f'aria-label="{_e(aria)}"><span class="in">{inner}</span></button>{_info(k, title)}</div>'
     )
 
@@ -515,13 +679,35 @@ class _Page:
     def __init__(self, report: Json) -> None:
         self.report = report
         self.map: Json = report["map"]
-        self.ids: list[str] = (
-            [a["id"] for a in self.map["agents"]]
-            + [b["id"] for b in self.map["logic"]]
-            + [b["id"] for b in self.map["dataBoxes"]]
+        # The collapsed layout first, then one per set of expanded groups (D-045).
+        self.layouts: list[tuple[str, Json]] = [("", self.map)] + [
+            (",".join(v["open"]), v) for v in self.map.get("variants", [])
+        ]
+        self.ids: list[str] = list(
+            dict.fromkeys(
+                b["id"]
+                for _, found in self.layouts
+                for b in [*found["agents"], *found["logic"], *found["dataBoxes"]]
+            )
         )
         self.index = {node: i for i, node in enumerate(self.ids)}
         self.rules: list[str] = []
+        self.edges: list[Json] = []
+        self.agent_links: list[list[int]] = []
+        self.calls: list[list[int]] = []
+
+    def kinds(self) -> list[str]:
+        """Each node's column: ``agent``, ``logic``, ``data``, or ``endpoint`` (data that
+        leaves the org); a trace from it decides which unresolved lines may take part."""
+        found: dict[str, str] = {}
+        for _, layout in self.layouts:
+            found |= {a["id"]: "agent" for a in layout["agents"]}
+            found |= {b["id"]: "logic" for b in layout["logic"]}
+            found |= {
+                b["id"]: "endpoint" if b["leaves"] or b["maybe"] else "data"
+                for b in layout["dataBoxes"]
+            }
+        return [found[n] for n in self.ids]
 
     def place(self, css_id: str, x: float, y: float, w: float, h: float) -> None:
         self.rules.append(f"#{css_id}{{left:{_px(x)};top:{_px(y)};width:{_px(w)};height:{_px(h)}}}")
@@ -568,8 +754,14 @@ class _Page:
         return (
             '<p class="eyebrow">WHAT YOUR AGENTS CAN DO</p>'
             f"<h1>{_e(self.map['headline'])}</h1>"
-            f'<ul class="figures" aria-label="Key figures">{figures}</ul>'
-            f'<div class="modebar"><div class="bar" role="img" aria-label="{_e(aria)}">{bar}</div>'
+            + (
+                f'<p class="lede">{_e(self.map["headlineNote"])}</p>'
+                if self.map["headlineNote"]
+                else ""
+            )
+            + f'<ul class="figures" aria-label="Key figures">{figures}</ul>'
+            f'<div class="modebar"><p class="cap">Data connections ({total})</p>'
+            f'<div class="bar" role="img" aria-label="{_e(aria)}">{bar}</div>'
             f'<div class="key">{key}</div></div>'
         )
 
@@ -586,9 +778,12 @@ class _Page:
                 ("pos", "Can’t be resolved"),
             )
         )
+        # Each operation filters the map to the lines that do it (D-045).
         icons = "".join(
-            f'<span class="k"><svg class="op glyph" aria-hidden="true" width="16" height="16" '
-            f'viewBox="0 0 16 16">{ICONS[op]}</svg>{_e(OP_NAMES[op])}</span>'
+            f'<button type="button" class="k opk" data-lop="{op}" aria-pressed="false" '
+            f'aria-label="{_e("Show only " + OP_NAMES[op] + " lines")}">'
+            f'<svg class="op glyph" aria-hidden="true" width="16" height="16" '
+            f'viewBox="0 0 16 16">{ICONS[op]}</svg>{_e(OP_NAMES[op])}</button>'
             for op in ("R", "C", "U", "D", "send")
         )
         return (
@@ -622,49 +817,85 @@ class _Page:
             '<span id="st-filter" hidden><span>Showing only <b id="st-shown"></b>.</span> '
             '<button type="button" class="linkbtn clear-all">Show everything</button></span>'
             '<span id="st-trace" hidden><span>Tracing <b id="st-title"></b>: everything it depends on '
-            "and everything it reaches.</span> "
+            'and everything it reaches<span class="st-maybe"></span>.</span> '
+            '<button type="button" class="linkbtn clear-all">Clear</button></span>'
+            '<span id="st-op" hidden><span>Showing only <b id="st-op-name"></b> lines'
+            '<span class="st-maybe"></span>.</span> '
+            '<button type="button" class="linkbtn clear-all">Clear</button></span>'
+            '<span id="st-opto" hidden><span id="st-opto-text"></span> '
             '<button type="button" class="linkbtn clear-all">Clear</button></span></span></div>'
         )
 
     def canvas(self) -> str:
-        m = self.map
-        self.rules.append(f".canvas{{width:{_px(m['width'])};height:{_px(m['height'])}}}")
+        """Every layout's canvas; only the one for the open groups is shown (D-045)."""
+        canvases = "".join(
+            self._canvas(c, key, found) for c, (key, found) in enumerate(self.layouts)
+        )
+        return (
+            f'<div class="mapwrap"><div class="scroll">{canvases}</div>'
+            '<aside class="drawer" id="drawer" aria-label="Details" hidden></aside></div>'
+        )
+
+    def _canvas(self, c: int, key: str, m: Json) -> str:
+        def pid(base: str, k: int) -> str:
+            return f"{base}-{k}" if c == 0 else f"{base}{c}-{k}"
+
+        self.rules.append(f"#cv-{c}{{width:{_px(m['width'])};height:{_px(m['height'])}}}")
         parts = []
         for i, column in enumerate(m["columns"]):
-            self.rules.append(f"#col-{i}{{left:{_px(column['x'])}}}")
+            self.rules.append(f"#{pid('col', i)}{{left:{_px(column['x'])}}}")
             parts.append(
-                f'<div class="colhead" id="col-{i}" aria-hidden="true">{_e(column["label"])}</div>'
+                f'<div class="colhead" id="{pid("col", i)}" aria-hidden="true">{_e(column["label"])}</div>'
             )
-        parts.append(self.lines())
+        parts.append(self.lines(m, c))
         for agent in m["agents"]:
             k = self.index[agent["id"]]
-            self.place(f"n-{k}", agent["x"], agent["y"], agent["w"], agent["h"])
+            self.place(pid("n", k), agent["x"], agent["y"], agent["w"], agent["h"])
             inner = f'<span class="ttl">{_e(agent["title"])}</span><span class="ln3">{_e(agent["sub"])}</span>'
-            parts.append(_box(k, "agent", agent["aria"], agent["title"], inner))
+            parts.append(_box(k, "agent", agent["aria"], agent["title"], inner, pid("n", k)))
         for box in m["logic"]:
             k = self.index[box["id"]]
-            self.place(f"n-{k}", box["x"], box["y"], box["w"], box["h"])
+            self.place(pid("n", k), box["x"], box["y"], box["w"], box["h"])
             inner = (
                 f'<span class="ln1">{_e(box["top"])}</span><span class="ttl">{_e(box["title"])}</span>'
                 f'<span class="ln3"><span class="dot-{box["mode"]}" aria-hidden="true">● </span>'
                 f"{_e(box['modeText'])}</span>"
             )
-            parts.append(_box(k, "logic", box["aria"], box["title"], inner))
+            kind = "logic group" if box.get("toggle") else "logic"
+            parts.append(
+                _box(
+                    k,
+                    kind,
+                    box["aria"],
+                    box["title"],
+                    inner,
+                    pid("n", k),
+                    box.get("toggle"),
+                    box.get("expanded"),
+                )
+            )
         for box in m["dataBoxes"]:
             k = self.index[box["id"]]
-            self.place(f"n-{k}", box["x"], box["y"], box["w"], box["h"])
+            self.place(pid("n", k), box["x"], box["y"], box["w"], box["h"])
             leaves = '<span class="leaves">LEAVES THE ORG</span>' if box["leaves"] else ""
             if box["maybe"]:
                 leaves = '<span class="leaves may">MAY LEAVE THE ORG</span>'
+            if box.get("tag"):
+                leaves = f'<span class="leaves na">{_e(box["tag"])}</span>'
+            # The shared Not analyzed box shows its operations once; its lines show none.
+            ops = "".join(
+                f'<svg class="op glyph" width="16" height="16" viewBox="0 0 16 16">{ICONS[op]}</svg>'
+                for op in box.get("ops", [])
+            )
             inner = (
                 f'<span class="ttl">{_e(box["title"])}</span><span class="ln3">{_e(box["sub"])}</span>'
-                f"{leaves}"
+                f"{leaves}" + (f'<span class="bops" aria-hidden="true">{ops}</span>' if ops else "")
             )
             kind = "data maybe" if box["maybe"] else "data"
-            parts.append(_box(k, kind, box["aria"], box["title"], inner))
+            parts.append(_box(k, kind, box["aria"], box["title"], inner, pid("n", k)))
         for perm in m["permissions"]:
             k = self.index[perm["for"]]
-            self.place(f"p-{k}", perm["x"], perm["y"], perm["w"], perm["h"])
+            self.place(pid("p", k), perm["x"], perm["y"], perm["w"], perm["h"])
             groups = "".join(
                 f'<span class="hd">{_e(g["header"])}</span>'
                 + "".join(
@@ -677,22 +908,22 @@ class _Page:
             label = _e(PERMISSION_LABEL + self.map["details"][perm["for"]]["title"])
             title = self.map["details"][perm["for"]]["title"]
             parts.append(
-                f'<div class="perm" id="p-{k}" data-p="{k}" role="group" '
+                f'<div class="perm" id="{pid("p", k)}" data-p="{k}" role="group" '
                 f'aria-label="{label}"><span class="in">{groups}</span>{_info(k, title)}</div>'
             )
+        hidden = " hidden" if c else ""
         return (
-            '<div class="mapwrap"><div class="scroll"><div class="canvas" role="group" '
+            f'<div class="canvas" id="cv-{c}" data-layout="{_e(key)}" role="group"{hidden} '
             'aria-label="Map of every agent, the logic it runs, the data it touches and the agent user’s permission">'
-            f'{"".join(parts)}</div></div><aside class="drawer" id="drawer" aria-label="Details" hidden></aside></div>'
+            f"{''.join(parts)}</div>"
         )
 
-    def lines(self) -> str:
-        m = self.map
+    def lines(self, m: Json, c: int = 0) -> str:
+        """One layout's lines. Operation icons are drawn last, above 44 px hit areas, so each
+        is a button that traces its operation to its object (D-045)."""
         out = []
-        data_index = 0
-        self.edges: list[Json] = []
-        self.agent_links: list[list[int]] = []
-        self.calls: list[list[int]] = []
+        hits = []
+        icons = []
         for line in m["lines"]:
             d = _points(line["points"], line.get("hops"))
             if line["kind"] == "trunk":
@@ -706,26 +937,36 @@ class _Page:
                 self.calls.append(pair)
                 out.append(f'<path class="call" data-pair="{pair[0]} {pair[1]}" d="{d}"/>')
             else:
-                k = data_index
-                data_index += 1
+                k = len(self.edges)
+                to = self.index[line["to"]]
                 self.edges.append(
                     {
                         "from": self.index[line["from"]],
-                        "to": self.index[line["to"]],
+                        "to": to,
                         "mode": line["mode"],
                         "ops": line["ops"],
+                        "c": c,
                     }
                 )
-                icons = "".join(
-                    f'<g class="ic" transform="translate({i["x"]:g} {i["y"]:g})">'
-                    f'<rect x="0.5" y="0.5" width="17" height="17" rx="8"/>'
-                    f'<g class="glyph" transform="translate(1 1)">{ICONS[i["op"]]}</g>'
-                    f"<title>{_e(OP_NAMES[i['op']])}</title></g>"
-                    for i in line["icons"]
-                )
+                target = self.map["details"][line["to"]]["title"]
+                for i in line["icons"]:
+                    where = f'data-e="{k}" data-icop="{i["op"]}" data-icto="{to}"'
+                    hits.append(
+                        f'<rect class="ichit" {where} x="{i["x"] - 13:g}" y="{i["y"] - 13:g}" '
+                        'width="44" height="44" aria-hidden="true"/>'
+                    )
+                    label = _e(f"Trace {OP_NAMES[i['op']]} on {target}")
+                    icons.append(
+                        f'<g class="ic m-{line["mode"]}" {where} role="button" tabindex="0" '
+                        f'aria-pressed="false" aria-label="{label}" '
+                        f'transform="translate({i["x"]:g} {i["y"]:g})">'
+                        f'<rect x="0.5" y="0.5" width="17" height="17" rx="8"/>'
+                        f'<g class="glyph" transform="translate(1 1)">{ICONS[i["op"]]}</g>'
+                        f"<title>{label}</title></g>"
+                    )
                 out.append(
-                    f'<g class="ln m-{line["mode"]}" data-e="{k}" role="img" aria-label="{_e(line["aria"])}">'
-                    f'<title>{_e(line["aria"])}</title><path d="{d}"/>{icons}</g>'
+                    f'<g class="ln m-{line["mode"]}" data-e="{k}" role="group" aria-label="{_e(line["aria"])}">'
+                    f'<title>{_e(line["aria"])}</title><path d="{d}"/></g>'
                 )
         for perm in m["permissions"]:
             y = perm["y"] + perm["h"] / 2
@@ -734,8 +975,9 @@ class _Page:
                 f'<path class="pc" data-p="{k}" d="M {perm["x"] - 16:g} {y:g} L {perm["x"]:g} {y:g}"/>'
             )
         return (
-            f'<svg class="lines" aria-hidden="false" width="{m["width"]:g}" height="{m["height"]:g}" '
-            f'viewBox="0 0 {m["width"]:g} {m["height"]:g}">{"".join(out)}</svg>'
+            f'<svg class="lines" width="{m["width"]:g}" height="{m["height"]:g}" '
+            f'viewBox="0 0 {m["width"]:g} {m["height"]:g}">{"".join(out)}'
+            f'<g class="ichits">{"".join(hits)}</g><g class="icons">{"".join(icons)}</g></svg>'
         )
 
     # ----- details, fixes, footer ------------------------------------------------------
@@ -806,11 +1048,9 @@ class _Page:
         )
         coverage = self.report["coverage"]["overall"]
         notes = [" ".join(self.map["notes"]), f"Rules: {rules}."]
-        cover = f"Coverage: {coverage['resolved']} of {coverage['total']} steps resolved."
-        if self.map["notAnalyzed"]:
-            cover += f" {self.map['notAnalyzed']}, treated as the worst case."
-        if self.map["unresolvedLines"]:
-            cover += " Not resolved:"
+        cover = f"Coverage: {coverage['resolved']} of {coverage['total']} steps analyzed."
+        if self.map["notWords"]:
+            cover = cover[:-1] + f"; {self.map['notWords']}, treated as the worst case:"
         notes.append(cover)
         # One short line per site; the full reason is in the drawer of what owns it.
         notes += [f"{u['where']} {u['what']}" for u in self.map["unresolvedLines"]]
@@ -847,6 +1087,12 @@ def render(report: Json) -> str:
         "agentLinks": page.agent_links,
         "calls": page.calls,
         "filters": page.map["filters"],
+        "groups": [page.index[g] for g in page.map.get("groups", [])],
+        "layouts": [key for key, _ in page.layouts],
+        "kinds": page.kinds(),
+        # A group box stands for this many targets (D-045).
+        "sizes": {page.index[g]: n for g, n in page.map.get("groupSizes", {}).items()},
+        "opNames": OP_NAMES,
     }
     css = _CSS + "\n" + "\n".join(page.rules) + "\n"
     policy = (

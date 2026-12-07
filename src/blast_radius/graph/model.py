@@ -65,6 +65,10 @@ FLOW_ACTION_TYPES = {
 
 # One shared node for every place a step not analyzed may send data to.
 UNKNOWN_DESTINATION = "unbounded:unknown-destination"
+# The map's one shared box for every step that isn't analyzed (D-044). Only the map
+# has it: in the graph each such step keeps its own unbounded node and evidence.
+NOT_ANALYZED_OBJECT = "unbounded:not-analyzed"
+LOGIC_TYPES = ("flow", "apexClass", "unresolvedTarget")
 MAY_SEND = "It may also send data out of the org, to an unknown destination."
 
 

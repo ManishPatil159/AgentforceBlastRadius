@@ -30,6 +30,15 @@ _EDGE_FOR_ELEMENT = {
 }
 _EDGE_FOR_OP = {"R": "reads", "C": "creates", "U": "updates", "D": "deletes"}
 AGENT_KIND = {"flow": "Flow", "apex": "Apex"}
+# Node IDs of targets the tool can't follow: ``target:<target type>:<name>`` (D-044).
+TARGET_PREFIX = "target:"
+
+
+def _target_of(owner: State) -> str | None:
+    """The unresolved target a site's step belongs to, if it has one."""
+    return owner.node if owner.node.startswith(TARGET_PREFIX) else None
+
+
 _DATA_HOW = {"SOQL": "Query", "SOSL": "Search", "DML": "DML statement"}
 _MANAGED_MODES = {
     "SystemModeWithoutSharing": ("systemWithoutSharing",),
@@ -199,7 +208,11 @@ class Builder:
                 "action",
                 action["label"],
                 evidence,
-                {"targetType": action["targetType"], "target": action["target"]},
+                {
+                    "targetType": action["targetType"],
+                    "target": action["target"],
+                    "schemaObjects": action.get("schemaObjects", []),
+                },
             )
             action_state = State(action_id)
             edge = store.edge("hasAction", owner.node, action_id, evidence=evidence)
@@ -268,8 +281,46 @@ class Builder:
         )
         self.store.add_modes(edge, set(modes))
         self._step(walk, owner, Step(edge, None, modes))
-        walk.sites[site] = {"site": site, "file": file, "line": line, "reason": reason}
+        walk.sites[site] = {
+            "site": site,
+            "file": file,
+            "line": line,
+            "reason": reason,
+            "target": _target_of(owner),
+        }
         return edge
+
+    def _target(
+        self,
+        walk: AgentWalk,
+        owner: State,
+        edge_type: str,
+        evidence: Json,
+        site: str,
+        target_type: str,
+        name: str,
+        attrs: Json,
+    ) -> State:
+        """A target the tool can't follow, as one node per target (D-044).
+
+        The action or Flow element that invokes it points at it, and it owns the
+        worst-case step, so every action that uses one target shares one node.
+        """
+        node_id = f"{TARGET_PREFIX}{target_type}:{name}"
+        self.store.node(
+            node_id, "unresolvedTarget", name, None, {"targetType": target_type, **attrs}
+        )
+        state = State(node_id, owner.context, owner.assumed, owner.entry)
+        edge = self.store.edge(
+            edge_type,
+            owner.node,
+            node_id,
+            # A Flow's element name, so two calls on one line stay two edges.
+            discriminator=site.split("#", 1)[1] if "#" in site else None,
+            evidence={"file": evidence["file"], "line": evidence["line"]},
+        )
+        self._step(walk, owner, Step(edge, state))
+        return state
 
     def _flow_state(
         self, walk: AgentWalk, name: str, caller: State | None, pending: list[State]
@@ -346,15 +397,33 @@ class Builder:
                 f"Flow {name}, called on line {evidence['line']}, doesn't exist in the org "
                 "(it isn't listed in FlowDefinitionView)"
             )
+            target = self._target(
+                walk, owner, edge_type, evidence, site, "flow", name, {"kind": "missingFlow"}
+            )
             self._unbounded(
-                walk, owner, edge_type, evidence, unbounded_reason(cause, "", WORST_CASE), site
+                walk, target, edge_type, evidence, unbounded_reason(cause, "", WORST_CASE), site
             )
         elif row["manageableState"] and row["manageableState"] != "unmanaged":
             modes = self._managed_modes(row, owner)
             cause = f"Flow {name} is in a managed package, so its source can't be read"
+            run_in = row["runInMode"]
+            attrs = {
+                "kind": "managedFlow",
+                "namespace": row.get("namespace"),
+                "package": row.get("package"),
+                "manageableState": row["manageableState"],
+                "runInMode": run_in,
+                "apiVersion": row.get("apiVersion"),
+                # R1 reports a managed Flow only when its recorded run mode is system (D-044).
+                "knownSystem": run_in in ("SystemModeWithSharing", "SystemModeWithoutSharing"),
+            }
+            target = self._target(walk, owner, edge_type, evidence, site, "flow", name, attrs)
             self._unbounded(
-                walk, owner, edge_type, evidence, unbounded_reason(cause, "", modes), site, modes
+                walk, target, edge_type, evidence, unbounded_reason(cause, "", modes), site, modes
             )
+            # Its source can't be read, so it may also send data out, like an action that
+            # isn't analyzed (D-045).
+            self._possible_send(walk, target, evidence, site, "Managed Flow")
         else:
             self.unclassified.add(name)
 
@@ -387,13 +456,19 @@ class Builder:
             self._flow_without_source(walk, state, "invokes", target, evidence, site)
             return
         elif kind in ("flow", "apex"):
+            owner = state
             if not target:
                 what = "Flow" if kind == "flow" else "class"
                 cause = f"This {AGENT_KIND[kind]} action names no {what}"
             else:
                 cause = f"The source of Apex class {target} isn't in the snapshot"
+                owner = self._target(
+                    walk, state, "invokes", evidence, site, "apex", target, {"kind": "missingClass"}
+                )
             reason = unbounded_reason(cause, "", WORST_CASE)
-            self._unbounded(walk, state, "invokes", evidence, reason, site)
+            self._unbounded(walk, owner, "invokes", evidence, reason, site)
+            if owner is not state:
+                self._possible_send(walk, owner, evidence, site, "Apex class without source")
             return
         else:
             label = action_type_label(kind)
@@ -402,7 +477,13 @@ class Builder:
             if not kind:
                 cause = "This action has no target type, so its target isn't analyzed"
             item = {"kind": "agentAction", "actionType": kind, "label": label, "target": target}
-            self._not_analyzed(walk, state, "invokes", evidence, site, cause, item)
+            owner = state
+            if target:
+                attrs = {"kind": "notAnalyzed", "label": label}
+                owner = self._target(
+                    walk, state, "invokes", evidence, site, kind or "none", target, attrs
+                )
+            self._not_analyzed(walk, owner, "invokes", evidence, site, cause, item, state.node)
             return
         edge = self.store.edge("invokes", state.node, callee.node, evidence=evidence)
         self._step(walk, state, Step(edge, callee))
@@ -417,6 +498,7 @@ class Builder:
         site: str,
         cause: str,
         item: Json,
+        site_owner: str,
     ) -> None:
         """A step of a type the tool doesn't analyze: the worst case (ARCHITECTURE §6.1).
 
@@ -443,8 +525,39 @@ class Builder:
         self.store.edges[edge]["attrs"]["notAnalyzed"] = item["label"]
         self.store.add_modes(edge, set(WORST_CASE))
         self._step(walk, owner, Step(edge, None, WORST_CASE))
-        walk.sites[site] = {**where, "site": site, "reason": f"{reason} {MAY_SEND}"}
-        walk.not_analyzed[site] = {**where, "site": site, "owner": owner.node, **item}
+        walk.sites[site] = {
+            **where,
+            "site": site,
+            "reason": f"{reason} {MAY_SEND}",
+            "target": _target_of(owner),
+        }
+        walk.not_analyzed[site] = {**where, "site": site, "owner": site_owner, **item}
+
+    def _possible_send(
+        self, walk: AgentWalk, owner: State, evidence: Json, site: str, label: str
+    ) -> None:
+        """A target whose source can't be read may also send data out of the org (D-045).
+
+        The same shared Unknown destination as for a step of a type that isn't analyzed;
+        R7 says so and R6 doesn't fire, since nothing is known to be sent (D-038).
+        """
+        where = {"file": evidence["file"], "line": evidence["line"]}
+        self.store.node(UNKNOWN_DESTINATION, "unbounded", "Unknown destination")
+        edge = self.store.edge(
+            "sendsTo",
+            owner.node,
+            UNKNOWN_DESTINATION,
+            discriminator=site.split("#", 1)[1] if "#" in site else None,
+            evidence=where,
+            confidence="unbounded",
+            reason=f"Its source can't be read. {MAY_SEND}",
+        )
+        self.store.edges[edge]["attrs"]["notAnalyzed"] = label
+        self.store.add_modes(edge, set(WORST_CASE))
+        self._step(walk, owner, Step(edge, None, WORST_CASE))
+        found = walk.sites.get(site)
+        if found and MAY_SEND not in found["reason"]:
+            found["reason"] = f"{found['reason']} {MAY_SEND}"
 
     def _expand_flow(self, walk: AgentWalk, state: State, pending: list[State]) -> None:
         name = state.node.removeprefix("flow:")
@@ -488,10 +601,23 @@ class Builder:
                         f"Flow element {element['name']} on line {element['line']}: "
                         f"{element['reason']}"
                     )
+                    owner = state
                 else:
                     cause = f"The source of Apex class {target} isn't in the snapshot"
+                    owner = self._target(
+                        walk,
+                        state,
+                        "calls",
+                        evidence,
+                        site,
+                        "apex",
+                        target,
+                        {"kind": "missingClass"},
+                    )
                 reason = unbounded_reason(cause, "", WORST_CASE)
-                self._unbounded(walk, state, "calls", evidence, reason, site)
+                self._unbounded(walk, owner, "calls", evidence, reason, site)
+                if owner is not state:
+                    self._possible_send(walk, owner, evidence, site, "Apex class without source")
                 continue
             edge = self.store.edge(
                 "calls", state.node, callee.node, discriminator=element["name"], evidence=evidence
@@ -521,7 +647,20 @@ class Builder:
             "label": label,
             "target": element["target"],
         }
-        self._not_analyzed(walk, state, "calls", evidence, site, cause, item)
+        owner = state
+        if element["target"]:
+            attrs = {"kind": "notAnalyzed", "label": label, "flowAction": True}
+            owner = self._target(
+                walk,
+                state,
+                "calls",
+                evidence,
+                site,
+                action_type or "none",
+                element["target"],
+                attrs,
+            )
+        self._not_analyzed(walk, owner, "calls", evidence, site, cause, item, state.node)
 
     def _site_modes(self, reason: str, state: State) -> tuple[str, ...]:
         """The modes of a database operation, for reach, from its ``modeReason`` (§5.1 table 2).

@@ -1,0 +1,212 @@
+[
+  {
+    "ActiveVersionId": "synthtmpl__AddCaseComment-1",
+    "ApiName": "AddCaseComment",
+    "DurableId": "synthtmpl__AddCaseComment",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__BookReservation-1",
+    "ApiName": "BookReservation",
+    "DurableId": "synthtmpl__BookReservation",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__CancelOrder-1",
+    "ApiName": "CancelOrder",
+    "DurableId": "synthtmpl__CancelOrder",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__ChangeReservation-1",
+    "ApiName": "ChangeReservation",
+    "DurableId": "synthtmpl__ChangeReservation",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__CreateCase-1",
+    "ApiName": "CreateCase",
+    "DurableId": "synthtmpl__CreateCase",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__EscalateCase-1",
+    "ApiName": "EscalateCase",
+    "DurableId": "synthtmpl__EscalateCase",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__GetCaseByNumber-1",
+    "ApiName": "GetCaseByNumber",
+    "DurableId": "synthtmpl__GetCaseByNumber",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__GetCasesForContact-1",
+    "ApiName": "GetCasesForContact",
+    "DurableId": "synthtmpl__GetCasesForContact",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__GetDeliverySlots-1",
+    "ApiName": "GetDeliverySlots",
+    "DurableId": "synthtmpl__GetDeliverySlots",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__GetOrderByNumber-1",
+    "ApiName": "GetOrderByNumber",
+    "DurableId": "synthtmpl__GetOrderByNumber",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__GetOrdersByContact-1",
+    "ApiName": "GetOrdersByContact",
+    "DurableId": "synthtmpl__GetOrdersByContact",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__GetReservationSlots-1",
+    "ApiName": "GetReservationSlots",
+    "DurableId": "synthtmpl__GetReservationSlots",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__IdentifyCustomer-1",
+    "ApiName": "IdentifyCustomer",
+    "DurableId": "synthtmpl__IdentifyCustomer",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__LogEscalation-1",
+    "ApiName": "LogEscalation",
+    "DurableId": "synthtmpl__LogEscalation",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__ResetPassword-1",
+    "ApiName": "ResetPassword",
+    "DurableId": "synthtmpl__ResetPassword",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__SendVerificationCode-1",
+    "ApiName": "SendVerificationCode",
+    "DurableId": "synthtmpl__SendVerificationCode",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__SetDeliveryTime-1",
+    "ApiName": "SetDeliveryTime",
+    "DurableId": "synthtmpl__SetDeliveryTime",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__TrackShipment-1",
+    "ApiName": "TrackShipment",
+    "DurableId": "synthtmpl__TrackShipment",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__UpdateContact-1",
+    "ApiName": "UpdateContact",
+    "DurableId": "synthtmpl__UpdateContact",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__VerifyCode-1",
+    "ApiName": "VerifyCode",
+    "DurableId": "synthtmpl__VerifyCode",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  },
+  {
+    "ActiveVersionId": "synthtmpl__VerifyEmail-1",
+    "ApiName": "VerifyEmail",
+    "DurableId": "synthtmpl__VerifyEmail",
+    "InstalledPackageName": null,
+    "IsActive": true,
+    "ManageableState": "installed",
+    "NamespacePrefix": "synthtmpl",
+    "ProcessType": "AutoLaunchedFlow"
+  }
+]
