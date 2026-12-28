@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Output schema changes a
 
 ## Unreleased
 
+### Changed
+- **Subagents, not topics:** the report and docs use Salesforce's current name for agent topics, which it renamed to subagents as of April 2026 (SOURCES C33). An agent's subtitle reads "2 actions in 1 subagent", and the details of an action that isn't analyzed say "Subagent: <name>". The metadata still says `localTopics`, so the output schema is unchanged: node type `topic`, its IDs (`topic:<Agent>.<name>`) and the edge type `hasTopic` stay as they are.
+
 ## 0.2.1 - 2026-12-07
 
 Windows: `scan --org` and `extract` work from temporary folders whose path has `é`, `'`, `&` or `(`, or is long, and leave nothing behind.

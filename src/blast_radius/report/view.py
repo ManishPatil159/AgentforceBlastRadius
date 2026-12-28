@@ -733,7 +733,7 @@ class View:
             sub += f", shared with {self.agents_text(others)}"
         sub += f" · {plural(len(actions), 'action')}"
         if topics:
-            sub += f" in {plural(len(topics), 'topic')}"
+            sub += f" in {plural(len(topics), 'subagent')}"
         reached = [k for k in self.links if agent in self.agents_of.get(k.source, set())]
         mine = self._agent_findings(agent)
         return {
@@ -1391,7 +1391,7 @@ class View:
         topics = [t for _, t, _ in self.content.actions.get(node_id, []) if t]
         known = [
             f"Agent: {self.agents_text(self.agents_of.get(node_id, set()))}",
-            *([f"Topic: {topics[0]}"] if topics else []),
+            *([f"Subagent: {topics[0]}"] if topics else []),
             f"Action: {node['label']}",
             f"Target: {attrs.get('target') or 'none named'}",
             f"Type: {label}" + (f" ({attrs['targetType']})" if attrs.get("targetType") else ""),

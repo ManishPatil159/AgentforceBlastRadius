@@ -1,6 +1,6 @@
 # Architecture
 
-Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–24 are later corrections and decisions, each listed below. **0.2.1 (released 2026-12-07) builds what the table below marks Built; everything marked Planned, here and where it appears below, is design** (see CHANGELOG.md). Items marked **[verify]** depend on Salesforce behavior that has not yet been checked against an official source (see `docs/SOURCES.md`); they must be verified before the milestone that implements them.
+Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–25 are later corrections and decisions, each listed below. **0.2.1 (released 2026-12-07) builds what the table below marks Built; everything marked Planned, here and where it appears below, is design** (see CHANGELOG.md). Items marked **[verify]** depend on Salesforce behavior that has not yet been checked against an official source (see `docs/SOURCES.md`); they must be verified before the milestone that implements them.
 
 ## Built in 0.2.1 / Planned
 
@@ -30,6 +30,7 @@ Status: **accepted (2026-11-29)**, after Revision 3. Revisions 4–24 are later 
 
 ## Revision history
 
+- **Revision 25 (2026-12-26):** agent topics are called **subagents** in the report and docs, after Salesforce's rename (SOURCES C33). The metadata names, and so the node type `topic`, its IDs and the edge type `hasTopic`, are unchanged (§3.1).
 - **Revision 24 (2026-12-07, after 0.2.0):** §2.5 describes the rules as built (`RuleInput`; R3 and R8 per agent user, the others per agent); §10 lists `pipeline.py`, `common.py`, `config.py` and `report_text.py`, and `schema/` holds only the JSON Schemas; §2.1: on Windows the `sf` runner starts the CLI's own `node.exe` directly in a known install layout, so a temporary folder whose name has `é`, `'`, `&` or `(` works (D-040).
 - **Revision 23 (2026-12-06):** one vocabulary for the page and the CLI (steps: unresolved sites; targets: what they call); managed Flows labelled by namespace, with the Salesforce-template inference only in the drawer; a target whose source can't be read may also send data; more than three managed Flows (or standard action targets) of one agent collapse into one box that expands, with the state in the URL hash; operation icons and legend entries trace and filter; the drawer stays in the viewport; action schemas' record types shown in drawers, display only (D-045).
 - **Revision 22 (2026-12-06):** a real org's template agent on one page (D-044). A target the tool can't follow (managed or missing Flow, missing class, action target not analyzed) is one `unresolvedTarget` node, `target:<type>:<name>` (§3.1), whatever actions use it; R7 is one finding per target, R1 fires on a managed Flow only when its recorded run mode is system, and R2, the headline and the key figures use declared and inferred reach only, with steps not analyzed on their own line. The map has one logic box per target and one shared "Any object · Not analyzed" box. Report schema `0.4.0`.
@@ -347,7 +348,7 @@ Stable and human-readable, derived only from metadata names (never from timestam
 |---|---|---|
 | `agent` | `agent:<BotDeveloperName>` | `agent:Sample_Service_Agent` |
 | `identity` | `identity:agent-user:<AgentDeveloperName>` (fixed user); later `identity:invoking-user:<AgentDeveloperName>` | `identity:agent-user:Sample_Service_Agent` |
-| `topic` | `topic:<AgentDeveloperName>.<localDeveloperName>` for a topic defined in an agent's own bundle or Agent Script; `topic:<Name>` for a shared `GenAiPlugin` | `topic:Sample_Service_Agent.CaseManagement` |
+| `topic` | A subagent (called topics before April 2026, and `localTopics` in the metadata; SOURCES C33). `topic:<AgentDeveloperName>.<localDeveloperName>` for a subagent defined in an agent's own bundle or Agent Script; `topic:<Name>` for a shared `GenAiPlugin` | `topic:Sample_Service_Agent.CaseManagement` |
 | `action` | `action:<AgentDeveloperName>.<topicLocalName>.<actionLocalName>` for a local action; `action:<AgentDeveloperName>.<actionLocalName>` for a local action outside any topic; `action:<Name>` for a shared `GenAiFunction` | `action:Sample_Service_Agent.CaseManagement.AddCaseComment` |
 | `flow` | `flow:<ApiName>` | `flow:Close_Case` |
 | `apexClass` | `apex:<Class>` | `apex:CaseService` |
