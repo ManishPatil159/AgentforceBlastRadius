@@ -9,7 +9,7 @@ KIND_WORDS = {
     "flow": "Flow",
     "apexClass": "Apex class",
     "action": "Action",
-    "topic": "Topic",
+    "topic": "Subagent",
     "agent": "Agent",
     "object": "Object",
     "endpoint": "Endpoint",

@@ -2463,7 +2463,7 @@
             "text": "Cases › Close Case"
           }
         ],
-        "sub": "Service agent · runs as agent-user, shared with Sample Service Agent · 2 actions in 1 topic",
+        "sub": "Service agent · runs as agent-user, shared with Sample Service Agent · 2 actions in 1 subagent",
         "title": "Lab Agent",
         "why": "2 of its 3 data connections bypass the agent user’s permissions, because they run in system mode. It runs as the same user as Sample Service Agent, so it carries every grant the other agent needs. Through Close_Case it can delete Case records."
       },
@@ -2487,7 +2487,7 @@
             "text": "Orders › Track Order Shipment"
           }
         ],
-        "sub": "Service agent · runs as order-agent-user · 2 actions in 1 topic",
+        "sub": "Service agent · runs as order-agent-user · 2 actions in 1 subagent",
         "title": "Order Help Agent",
         "why": "Its 1 known data connection runs in user mode, so the agent user’s permissions apply to it. A step in Shipping_Tracker isn’t analyzed, so it may read or change any object, and send data out of the org to an unknown destination."
       },
@@ -2555,7 +2555,7 @@
             "text": "Leads › Search People"
           }
         ],
-        "sub": "Service agent · runs as agent-user, shared with Lab Agent · 11 actions in 3 topics",
+        "sub": "Service agent · runs as agent-user, shared with Lab Agent · 11 actions in 3 subagents",
         "title": "Sample Service Agent",
         "why": "9 of its 13 data connections bypass the agent user’s permissions, because they run in system mode. Through CustomerLookup it sends data to Billing_API, outside the org. It runs as the same user as Lab Agent, so it carries every grant the other agent needs. Through Close_Case it can delete Case records."
       },

@@ -2,7 +2,7 @@
 
 **See what your Agentforce agents can actually do, and as whom.**
 
-An Agentforce Service Agent runs as one fixed agent user. Through its topics and actions it calls Flows and Apex, and some of those run in **system mode**, where the agent user's permissions don't apply. None of this is visible in one place in Setup. `blast-radius` reads a **snapshot** of an org (its agent metadata source plus its permission records), built from the org with the Salesforce CLI or assembled by hand, traces every path from each agent through its actions and code to the data it reaches, and shows **what** each agent can read, create, edit or delete, **in which mode**, **through which path**, and **whether a permission actually limits it**. It runs locally, reads the org only through read-only Salesforce CLI commands, never changes it, and works without AI.
+An Agentforce Service Agent runs as one fixed agent user. Through its subagents and actions it calls Flows and Apex, and some of those run in **system mode**, where the agent user's permissions don't apply. None of this is visible in one place in Setup. `blast-radius` reads a **snapshot** of an org (its agent metadata source plus its permission records), built from the org with the Salesforce CLI or assembled by hand, traces every path from each agent through its actions and code to the data it reaches, and shows **what** each agent can read, create, edit or delete, **in which mode**, **through which path**, and **whether a permission actually limits it**. It runs locally, reads the org only through read-only Salesforce CLI commands, never changes it, and works without AI.
 
 ![The org map for the sample: three agents, the Flows and Apex classes they run, the objects and endpoint they touch, and whether the agent user's permission applies to each](docs/assets/showcase/map-light.png)
 
@@ -48,7 +48,7 @@ Exit codes: `0` reports (or the snapshot) written; findings don't change it. `1`
 flowchart LR
     org[("Salesforce org")] -->|"sf CLI, read-only<br/>(--org), or a retrieve<br/>and exported records"| snap
     snap["Snapshot<br/>metadata + permission records<br/>manifest with content hash"] --> parseStep
-    parseStep["Parse<br/>agents, topics, actions<br/>Flows, Apex (tree-sitter)<br/>permission sets"] --> graphStep
+    parseStep["Parse<br/>agents, subagents, actions<br/>Flows, Apex (tree-sitter)<br/>permission sets"] --> graphStep
     graphStep["Graph<br/>every reachable step<br/>with its run mode<br/>and confidence"] --> rulesStep
     rulesStep["Rules R1–R8<br/>least-privilege diff<br/>per agent user"] --> reportStep
     reportStep["Report<br/>JSON (versioned schema)<br/>HTML org map (offline, strict CSP)"]
@@ -60,7 +60,7 @@ Each stage passes plain JSON to the next; there is no database or server. The ru
 
 **Covers today**
 
-- Agentforce **Service Agents** (one fixed agent user), their active version, topics and actions.
+- Agentforce **Service Agents** (one fixed agent user), their active version, subagents (called topics before April 2026, and `localTopics` in the metadata) and actions.
 - Flows: run context, record operations, Apex actions and subflows.
 - Apex: sharing declarations and inheritance, user and system mode (including the API 67.0 user-mode default), SOQL, SOSL, DML, `Database` methods, callouts, calls between classes, and dynamic queries built from constants.
 - The agent user's object permissions, View All, Modify All, View All Data and Modify All Data, through permission sets, and every way each grant is used: in user mode, bypassed in system mode, or never.
